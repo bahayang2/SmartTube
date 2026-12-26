@@ -108,7 +108,7 @@ import okhttp3.Response;
 public class Utils {
     public static final String[] BACKUP_PREFS = {
             "com.liskovsoft.sharedutils.prefs.GlobalPreferences.xml",
-            "_preferences.xml" // before _ should be the app package name
+            "danmaku.xml"
     };
     public static final String[] BACKUP_DIRS = {
             "app_prefs",

@@ -86,8 +86,6 @@ public class LocalDriveBackupWorker extends Worker {
 
         Log.d(TAG, "Starting worker %s...", this);
 
-        new BackupAndRestoreManager(getApplicationContext()).backupData();
-
-        return Result.success();
+        return new BackupAndRestoreManager(getApplicationContext()).backupData() ? Result.success() : Result.failure();
     }
 }

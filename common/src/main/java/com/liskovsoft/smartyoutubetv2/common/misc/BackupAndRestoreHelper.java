@@ -20,8 +20,10 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
 
 public class BackupAndRestoreHelper implements OnResult {
     public static final String BACKUP_FOLDER_NAME = "SmartTubeBackup";
@@ -39,10 +41,9 @@ public class BackupAndRestoreHelper implements OnResult {
         mContext = context;
     }
 
-    public void exportAppMediaFolder() {
+    public boolean exportAppMediaFolder(File backup) {
         File mediaDir = FileHelpers.getExternalMediaDirectory(mContext);
-        File dataDir = new File(mediaDir, "data");
-        if (!dataDir.exists() || FileHelpers.isEmpty(dataDir) || VERSION.SDK_INT < 29) return;
+        if (!backup.isDirectory() || VERSION.SDK_INT < 29) return false;
 
         String backupZipName = getSavedBackupZipName();
 
@@ -62,14 +63,17 @@ public class BackupAndRestoreHelper implements OnResult {
 
         if (file.isWritable()) {
             final File zipFile = new File(mediaDir, backupZipName);
-            ZipHelper2.zipDirectory(dataDir, zipFile);
-
-            if (zipFile.exists()) {
-                file.copyFrom(zipFile);
-                // Delete temporary zip
+            if (!ZipHelper2.zipDirectory(backup, zipFile, "data/" + mContext.getPackageName() + "/Backup/")) return false;
+            try (OutputStream out = file.openOutputStream()) {
+                return out != null && Files.copy(zipFile.toPath(), out) == zipFile.length();
+            } catch (IOException | SecurityException error) {
+                error.printStackTrace();
+                return false;
+            } finally {
                 zipFile.delete();
             }
         }
+        return false;
 
         //Uri uri = FileProvider.getUriForFile(
         //        mContext,
