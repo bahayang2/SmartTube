@@ -30,6 +30,8 @@ import com.liskovsoft.smartyoutubetv2.common.utils.IntentExtractor;
 import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.bilibili.BiliServiceManager;
+import com.liskovsoft.bilibili.BiliMediaItemService;
+import io.reactivex.disposables.Disposable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +45,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     private boolean mRunPerInstance;
     private final List<IntentProcessor> mIntentChain = new ArrayList<>();
     private String mBridgePackageName;
+    private Disposable mPageLookup;
     private final Runnable mRunAppInitTasks = this::runAppInitTasks;
     private final Runnable mWarmUpCacheTask = () -> BiliServiceManager.instance().warmUpCacheIfNeeded();
 
@@ -66,6 +69,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
 
     public static void unhold() {
         if (sInstance != null) {
+            RxHelper.disposeActions(sInstance.mPageLookup);
             Utils.removeCallbacks(sInstance.mRunAppInitTasks, sInstance.mWarmUpCacheTask);
         }
         sInstance = null;
@@ -249,21 +253,16 @@ public class SplashPresenter extends BasePresenter<SplashView> {
             String videoId = IntentExtractor.extractVideoId(intent);
 
             if (videoId != null) {
-                long timeMs = IntentExtractor.extractVideoTimeMs(intent);
-                PlaybackPresenter playbackPresenter = PlaybackPresenter.instance(getContext());
-
-                // Something is playing (or paused) in the player: queue it instead of replacing it
-                if (IntentExtractor.isAddToQueueIntent(intent) && playbackPresenter.getView() != null && playbackPresenter.getVideo() != null) {
-                    addToPlaybackQueue(videoId, timeMs);
-                    return true;
+                int page = videoId.startsWith("BV") ? IntentExtractor.extractVideoPage(intent) : 1;
+                if (page < 1) {
+                    showPageError();
+                } else if (page == 1) {
+                    openVideoIntent(intent, videoId);
+                } else {
+                    mPageLookup = RxHelper.execute(
+                            RxHelper.fromCallable(() -> BiliMediaItemService.resolvePage(videoId, page)),
+                            id -> openVideoIntent(intent, id), error -> showPageError());
                 }
-
-                boolean finishOnEnded = IntentExtractor.hasFinishOnEndedFlag(intent);
-                boolean incognito = IntentExtractor.isIncognitoIntent(intent);
-                playbackPresenter.openVideo(videoId, finishOnEnded, timeMs, incognito);
-
-                enablePlayerOnlyModeIfNeeded(intent);
-
                 return true;
             }
 
@@ -312,6 +311,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     }
 
     public void applyNewIntent(Intent intent) {
+        RxHelper.disposeActions(mPageLookup);
         if (intent != null) {
             String oldBridgeName = mBridgePackageName;
             mBridgePackageName = intent.getStringExtra("bridge_package_name");
@@ -325,6 +325,22 @@ public class SplashPresenter extends BasePresenter<SplashView> {
                 break;
             }
         }
+    }
+
+    private void openVideoIntent(Intent intent, String videoId) {
+        long timeMs = IntentExtractor.extractVideoTimeMs(intent);
+        PlaybackPresenter player = PlaybackPresenter.instance(getContext());
+        if (IntentExtractor.isAddToQueueIntent(intent) && player.getView() != null && player.getVideo() != null) {
+            addToPlaybackQueue(videoId, timeMs);
+            return;
+        }
+        player.openVideo(videoId, IntentExtractor.hasFinishOnEndedFlag(intent), timeMs, IntentExtractor.isIncognitoIntent(intent));
+        enablePlayerOnlyModeIfNeeded(intent);
+    }
+
+    private void showPageError() {
+        MessageHelpers.showLongMessage(getContext(), "無法開啟指定的分 P，請確認連結或稍後再試");
+        if (getViewManager().getTopView() == null) getViewManager().startDefaultView();
     }
 
     private void checkMasterPassword(Runnable onSuccess) {

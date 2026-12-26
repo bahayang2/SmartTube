@@ -25,6 +25,16 @@ public final class BiliMediaItemService implements MediaItemService {
     public BiliMediaItemService() {}
     public static BiliMediaItemService instance() { return INSTANCE; }
 
+    public static String resolvePage(String bv, int number) {
+        BiliVideoDetails video = BiliVideoDetails.load(bv);
+        if (number <= 0 || video.pages == null || number > video.pages.length())
+            throw new IllegalStateException("找不到指定的分 P");
+        org.json.JSONObject page = video.pages.optJSONObject(number - 1);
+        if (page == null || page.optInt("page", number) != number || page.optLong("cid") <= 0)
+            throw new IllegalStateException("找不到指定的分 P");
+        return video.bvid + ":" + page.optLong("cid");
+    }
+
     @Override public MediaItemFormatInfo getFormatInfo(MediaItem item) { return getFormatInfo(item.getVideoId()); }
     @Override public MediaItemFormatInfo getFormatInfo(String id) { return BiliPlayback.resolve(id); }
     @Override public MediaItemFormatInfo getFormatInfo(String id, String tracking) { return getFormatInfo(id); }

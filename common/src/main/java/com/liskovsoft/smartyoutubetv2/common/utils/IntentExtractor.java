@@ -26,7 +26,16 @@ public class IntentExtractor {
         }
         if (path.size() != 2 || !"video".equals(path.get(0)) || !path.get(1).matches("BV[0-9a-zA-Z]{10}")) return null;
         String cid = uri.getQueryParameter("cid");
-        return path.get(1) + (cid != null && cid.matches("[0-9]+") ? ":" + cid : "");
+        if (cid != null && !cid.matches("[1-9][0-9]{0,17}")) return null;
+        return path.get(1) + (cid != null ? ":" + cid : "");
+    }
+
+    public static int extractVideoPage(Intent intent) {
+        Uri uri = extractUri(intent);
+        if (uri == null || uri.getQueryParameter("cid") != null) return 1;
+        String page = uri.getQueryParameter("p");
+        if (page == null) return 1;
+        return page.matches("[1-9][0-9]{0,5}") ? Integer.parseInt(page) : -1;
     }
 
     public static String extractSearchText(Intent intent) {
