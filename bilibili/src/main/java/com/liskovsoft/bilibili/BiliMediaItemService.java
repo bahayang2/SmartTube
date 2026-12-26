@@ -121,7 +121,7 @@ public final class BiliMediaItemService implements MediaItemService {
     @Override public void renamePlaylist(String fid, String name) { new BiliFavorites().rename(fid, name); }
     @Override public void removePlaylist(String fid) { new BiliFavorites().delete(fid); }
     @Override public Observable<List<PlaylistInfo>> getPlaylistsInfoObserve(String id) {
-        return RxHelper.fromCallable(() -> getPlaylistsInfo(id));
+        return BiliContentService.page(() -> getPlaylistsInfo(id));
     }
     @Override public Observable<Void> addToPlaylistObserve(String fid, String id) {
         return BiliActions.observe(action -> new BiliFavorites(action).change(fid, id, true));
