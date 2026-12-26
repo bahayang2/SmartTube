@@ -104,13 +104,7 @@ public final class BiliInteraction {
     }
 
     private JSONObject post(String path, String form) {
-        BiliSignInService session = BiliSignInService.instance();
-        String cookie;
-        synchronized (session) {
-            account.checkSession();
-            cookie = session.cookie();
-            if (cookie.isEmpty() || account.csrf.isEmpty()) throw new IllegalStateException("請重新登入 Bilibili");
-        }
+        String cookie = account.checkedCookie();
         Request request = new Request.Builder().url(API + path).tag(this)
                 .header("User-Agent", BiliHttp.USER_AGENT).header("Referer", "https://www.bilibili.com/")
                 .header("Origin", "https://www.bilibili.com").header("Cookie", cookie)
@@ -121,7 +115,7 @@ public final class BiliInteraction {
                 throw uncertain();
             }
             JSONObject result = new JSONObject(response.body().string());
-            if (!cookie.equals(session.cookie())) throw uncertain();
+            if (!cookie.equals(BiliSignInService.instance().cookie())) throw uncertain();
             return BiliHttp.checked(result);
         } catch (IOException | JSONException failure) {
             throw uncertain();

@@ -84,15 +84,13 @@ public final class BiliSeries {
         return flag(status, "follow");
     }
 
-    static void follow(String key, boolean follow) {
+    static void follow(String key, boolean follow, BiliActions action) {
         String id = seasonId(key);
-        BiliActions action = new BiliActions();
         boolean before = isFollowing(key);
         action.checkSession();
         if (before == follow) return;
-        if (action.csrf.isEmpty()) throw new IllegalStateException("請重新登入 Bilibili");
         BiliHttp.post(API + "web/follow/" + (follow ? "add" : "del"),
-                "season_id=" + id + "&csrf=" + BiliHttp.encode(action.csrf));
+                "season_id=" + id + "&csrf=" + BiliHttp.encode(action.csrf), action);
         BiliVideoDetails.clear();
         action.checkSession();
         boolean after = isFollowing(key);

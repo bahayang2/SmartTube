@@ -55,6 +55,10 @@ public final class BiliSignInService implements SignInService {
         }
     }
 
+    BiliSession currentSession() {
+        return accounts.current();
+    }
+
     public String cookie() {
         BiliSession session = accounts.current();
         return session == null ? "" : session.cookie;

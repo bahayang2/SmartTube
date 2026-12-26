@@ -6,28 +6,32 @@ import static com.liskovsoft.bilibili.BiliVideoDetails.API;
 
 /** Bound to one operation, never retained on the service singleton. */
 final class BiliActions {
-    private final BiliSignInService session = BiliSignInService.instance();
+    private final BiliSession login;
     final String mid;
     final String csrf;
 
     BiliActions() {
-        synchronized (session) {
-            mid = session.mid();
-            csrf = session.csrf();
-            if (!BiliItem.numeric(mid) || session.cookie().isEmpty()) throw new IllegalStateException("請先登入 Bilibili");
-        }
+        login = BiliSignInService.instance().currentSession();
+        if (login == null || !BiliItem.numeric(login.mid) || login.cookie.isEmpty())
+            throw new IllegalStateException("請先登入 Bilibili");
+        mid = login.mid;
+        csrf = login.csrf;
     }
 
     void checkSession() {
-        if (!mid.equals(session.mid()) || !csrf.equals(session.csrf()) || Thread.currentThread().isInterrupted()) {
+        if (login != BiliSignInService.instance().currentSession() || Thread.currentThread().isInterrupted()) {
             throw new IllegalStateException("操作已取消或登入狀態已變更");
         }
     }
 
-    JSONObject post(String path, String form) {
+    String checkedCookie() {
         checkSession();
         if (csrf.isEmpty()) throw new IllegalStateException("請重新登入 Bilibili");
-        return BiliHttp.post(API + path, form + "&csrf=" + BiliHttp.encode(csrf));
+        return login.cookie;
+    }
+
+    JSONObject post(String path, String form) {
+        return BiliHttp.post(API + path, form + "&csrf=" + BiliHttp.encode(csrf), this);
     }
 
     void like(String id, boolean like) {
@@ -83,7 +87,7 @@ final class BiliActions {
     void follow(String target, boolean follow) {
         if (target != null && target.startsWith("pgc:")) {
             checkSession();
-            BiliSeries.follow(target, follow);
+            BiliSeries.follow(target, follow, this);
             return;
         }
         if (!BiliItem.numeric(target) || mid.equals(target)) throw new IllegalArgumentException("無效的關注對象");

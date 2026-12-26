@@ -65,8 +65,7 @@ public final class DanmakuSend {
             WbiSigner signer = WbiSigner.fromImageUrls(keys.optString("img_url"), keys.optString("sub_url"));
             url = BiliVideoDetails.API + "v2/dm/post?" + signer.sign(Collections.singletonMap("csrf", account.csrf), now / 1000);
         }
-        account.checkSession();
-        JSONObject result = BiliHttp.post(url, body);
+        JSONObject result = BiliHttp.post(url, body, account);
         JSONObject data = result.optJSONObject("data");
         if (live) {
             String notice = BiliItem.text(result, "message", "msg");

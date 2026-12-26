@@ -91,10 +91,7 @@ final class BiliLibrary {
     }
 
     static void historyAction(String path, String form) {
-        String owner = account();
-        String csrf = BiliSignInService.instance().csrf();
-        if (csrf.isEmpty()) throw new IllegalStateException("請重新登入 Bilibili");
-        check(owner);
-        BiliHttp.post(API + "v2/history/" + path, form + "csrf=" + BiliHttp.encode(csrf));
+        BiliActions action = new BiliActions();
+        BiliHttp.post(API + "v2/history/" + path, form + "csrf=" + BiliHttp.encode(action.csrf), action);
     }
 }
