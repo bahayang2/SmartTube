@@ -1,6 +1,12 @@
 package com.liskovsoft.smartyoutubetv2.common.misc;
 
 import android.content.Context;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.ListView;
+
 import androidx.appcompat.app.AlertDialog;
 
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
@@ -53,8 +59,7 @@ public final class SearchShortcutManager {
         String query = shortcuts.queries().get(index);
         List<Integer> actions = new ArrayList<>();
         actions.add(R.string.shortcut_edit);
-        if (index > 0) actions.add(R.string.shortcut_up);
-        if (index + 1 < shortcuts.queries().size()) actions.add(R.string.shortcut_down);
+        if (shortcuts.queries().size() > 1) actions.add(R.string.shortcut_reorder);
         actions.add(R.string.shortcut_delete);
         String[] labels = new String[actions.size()];
         for (int i = 0; i < labels.length; i++) labels[i] = context.getString(actions.get(i));
@@ -72,11 +77,54 @@ public final class SearchShortcutManager {
                                     save(Math.min(index + 1, shortcuts.queries().size()));
                                 }).show();
                     } else {
-                        int target = index + (action == R.string.shortcut_up ? -1 : 1);
-                        shortcuts.move(index, target);
-                        save(target + 1);
+                        reorder(index);
                     }
                 }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void reorder(int index) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.SearchShortcutDialog);
+        ArrayAdapter<String> rows = new ArrayAdapter<>(builder.getContext(),
+                android.R.layout.simple_list_item_single_choice, shortcuts.queries());
+        AlertDialog dialog = builder.setTitle(R.string.shortcut_moving).setSingleChoiceItems(rows, index, null).show();
+        ListView list = dialog.getListView();
+        list.requestFocus();
+        list.setSelection(index);
+
+        class Reorder implements AdapterView.OnItemClickListener, View.OnKeyListener {
+            int position = index;
+            boolean moving = true;
+
+            @Override
+            public void onItemClick(AdapterView<?> parent, View view, int selected, long id) {
+                position = selected;
+                moving = !moving;
+                dialog.setTitle(moving ? R.string.shortcut_moving : R.string.shortcut_pick);
+                if (!moving) {
+                    list.clearChoices();
+                    rows.notifyDataSetChanged();
+                }
+                list.setSelection(position);
+            }
+
+            @Override
+            public boolean onKey(View view, int key, KeyEvent event) {
+                if (!moving || (key != KeyEvent.KEYCODE_DPAD_UP && key != KeyEvent.KEYCODE_DPAD_DOWN)) return false;
+                int target = position + (key == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
+                if (event.getAction() == KeyEvent.ACTION_DOWN && target >= 0 && target < rows.getCount()) {
+                    shortcuts.move(position, target);
+                    position = target;
+                    rows.notifyDataSetChanged();
+                    list.setItemChecked(target, true);
+                    list.setSelection(target);
+                }
+                return true;
+            }
+        }
+        Reorder reorder = new Reorder();
+        list.setOnItemClickListener(reorder);
+        list.setOnKeyListener(reorder);
+        dialog.setOnCancelListener(d -> save(reorder.position + 1));
     }
 
     private void save(int position) {

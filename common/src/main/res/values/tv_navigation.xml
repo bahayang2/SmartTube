@@ -6,8 +6,9 @@
     <string name="shortcut_add">Add keyword</string>
     <string name="shortcut_hint">Search keyword</string>
     <string name="shortcut_edit">Edit keyword</string>
-    <string name="shortcut_up">Move up</string>
-    <string name="shortcut_down">Move down</string>
+    <string name="shortcut_reorder">Reorder searches</string>
+    <string name="shortcut_moving">↑↓ Move · OK Place · Back Save &amp; exit</string>
+    <string name="shortcut_pick">↑↓ Select · OK Move · Back Save &amp; exit</string>
     <string name="shortcut_delete">Delete</string>
     <string name="shortcut_confirm">Remove “%1$s” from custom searches?</string>
     <string name="shortcut_blank">Enter a keyword</string>

@@ -6,8 +6,9 @@
     <string name="shortcut_add">新增关键词</string>
     <string name="shortcut_hint">输入搜索关键词</string>
     <string name="shortcut_edit">编辑关键词</string>
-    <string name="shortcut_up">上移</string>
-    <string name="shortcut_down">下移</string>
+    <string name="shortcut_reorder">调整顺序</string>
+    <string name="shortcut_moving">↑↓ 移动 · 确认放下 · 返回保存并退出</string>
+    <string name="shortcut_pick">↑↓ 选择 · 确认拿起 · 返回保存并退出</string>
     <string name="shortcut_delete">删除</string>
     <string name="shortcut_confirm">从自定义搜索删除“%1$s”？</string>
     <string name="shortcut_blank">请输入关键词</string>
