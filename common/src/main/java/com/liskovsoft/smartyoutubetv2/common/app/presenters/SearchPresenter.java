@@ -82,6 +82,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         mSearchText = null;
         mSearchType = SearchOptions.TYPE_VIDEO;
         mIsVoice = false;
+        mStartPlay = false;
     }
 
     @Override
@@ -147,6 +148,9 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     public void onSearch(String searchText) {
+        // An external query can fire both text-change and submit before the response arrives.
+        if (!mStartPlay && searchText != null && searchText.equals(mSearchText) && RxHelper.isAnyActionRunning(mLoadAction)) return;
+        if (mStartPlay && (searchText == null || !searchText.equals(mSearchText))) mStartPlay = false;
         // Restore the search in case the view unloaded from the memory
         mSearchText = searchText;
 
@@ -160,6 +164,8 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void loadSearchResult(String searchText) {
+        boolean autoPlay = mStartPlay;
+        mStartPlay = false;
         disposeActions();
         getView().showProgressBar(true);
 
@@ -170,13 +176,17 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         mLoadAction = contentService.getSearchObserve(searchText, mSearchType)
                 .subscribe(
                         mediaGroups -> {
+                            boolean playNext = autoPlay;
                             for (MediaGroup mediaGroup : mediaGroups) {
                                 VideoGroup group = VideoGroup.from(mediaGroup);
                                 if (group.isEmpty()) {
                                     MessageHelpers.showMessage(getContext(), R.string.nothing_found);
                                     continue;
                                 }
-                                startPlayFirstVideo(group);
+                                if (playNext) {
+                                    playNext = false;
+                                    startPlayFirstVideo(group);
+                                }
                                 getView().updateSearch(group);
                             }
                         },
@@ -269,9 +279,10 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void startSearch(String searchText, boolean isVoice, boolean startPlay) {
+        disposeActions();
         mSearchText = searchText;
         mIsVoice = isVoice;
-        mStartPlay = startPlay;
+        mStartPlay = startPlay && searchText != null && !searchText.trim().isEmpty();
 
         getViewManager().startView(SearchView.class);
         startSearchInt();
@@ -335,12 +346,6 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void startPlayFirstVideo(VideoGroup group) {
-        if (!mStartPlay || group == null || group.isEmpty()) {
-            return;
-        }
-
-        mStartPlay = false;
-
         for (Video video : group.getVideos()) {
             if (video.videoId != null) {
                 PlaybackPresenter.instance(getContext()).openVideo(video);
