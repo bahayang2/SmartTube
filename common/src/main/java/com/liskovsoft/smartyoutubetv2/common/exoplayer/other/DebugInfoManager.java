@@ -42,9 +42,6 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.app.models.AppInfo;
-import com.liskovsoft.youtubeapi.common.helpers.AppClient;
-import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -215,8 +212,6 @@ public final class DebugInfoManager implements Runnable, Player.EventListener {
         appendMemoryInfo();
         //appendWebViewInfo();
         //appendClientType();
-        appendWebClientInfo();
-        appendPlayerVersion();
         appendAccountInfo();
 
         // Schedule next update
@@ -384,9 +379,6 @@ public final class DebugInfoManager implements Runnable, Player.EventListener {
             case PlayerConstants.PROTOCOL_DASH:
                 protocol = "DASH";
                 break;
-            case PlayerConstants.PROTOCOL_SABR:
-                protocol = "SABR";
-                break;
             case PlayerConstants.PROTOCOL_HLS:
                 protocol = "HLS";
                 break;
@@ -410,34 +402,7 @@ public final class DebugInfoManager implements Runnable, Player.EventListener {
         //appendRow("Max heap memory (MB)", DeviceHelpers.getMaxHeapMemoryMB()); // Growth Limit
         //appendRow("Allocated heap memory (MB)", DeviceHelpers.getAllocatedHeapMemoryMB());
         appendRow("Memory (Alloc/Max, MB)", DeviceHelpers.getAllocatedHeapMemoryMB() + "/" + DeviceHelpers.getMaxHeapMemoryMB());
-    }
-
-    private void appendPlayerVersion() {
-        AppInfo appInfo = Helpers.firstNonNull(MediaServiceData.instance().getFailedAppInfo(), MediaServiceData.instance().getAppInfo());
-        String playerUrl = appInfo != null ? appInfo.getPlayerUrl() : null;
-        if (playerUrl != null) {
-            String playerVersion = UrlQueryStringFactory.parse(Uri.parse(playerUrl)).get("player");
-            String shortPlayerUrl = playerVersion != null ? playerUrl.split(playerVersion)[1] : null;
-            boolean isFailed = MediaServiceData.instance().getFailedAppInfo() != null;
-            //appendRow("Player version", isFailed ? Utils.color(playerVersion, Color.RED) : playerVersion);
-            //appendRow("Player url", isFailed ? Utils.color(shortPlayerUrl, Color.RED) : shortPlayerUrl);
-
-            shortPlayerUrl = shortPlayerUrl != null ? shortPlayerUrl.split("/")[1] : null;
-            CharSequence coloredVersion = isFailed ? Utils.color(playerVersion, Color.RED) : playerVersion;
-            CharSequence coloredType = isFailed ? Utils.color(shortPlayerUrl, Color.RED) : shortPlayerUrl;
-            appendRow("Web player (Version/Type)", TextUtils.concat(coloredVersion, "/", coloredType));
-        }
-    }
-
-    private void appendWebClientInfo() {
-        String clientType = getClientType();
-        //CharSequence playerVersion = getPlayerVersion();
-        boolean potSupported = MediaServiceData.instance().isPotSupported();
-
-        appendRow("Web info", "client=" + clientType + ";pot=" + potSupported);
-    }
-
-    private void appendAccountInfo() {
+    }    private void appendAccountInfo() {
         appendRow("Account info", MediaServiceManager.instance().printAccountDebugInfo());
     }
 
@@ -566,25 +531,4 @@ public final class DebugInfoManager implements Runnable, Player.EventListener {
 
     private String getColorRangeString(byte[] hdrInfo) {
         return hdrInfo != null ? "HDR" : "SDR";
-    }
-
-    private String getClientType() {
-        int clientType = MediaServiceData.instance().getClientType();
-        String clientTypeName = clientType != -1 && clientType < AppClient.values().length ? AppClient.values()[clientType].name() : "default";
-
-        return clientTypeName;
-    }
-
-    private CharSequence getPlayerVersion() {
-        CharSequence result = NOT_AVAILABLE;
-        AppInfo appInfo = Helpers.firstNonNull(MediaServiceData.instance().getFailedAppInfo(), MediaServiceData.instance().getAppInfo());
-        String playerUrl = appInfo != null ? appInfo.getPlayerUrl() : null;
-        if (playerUrl != null) {
-            String playerVersion = UrlQueryStringFactory.parse(Uri.parse(playerUrl)).get("player");
-            boolean isFailed = MediaServiceData.instance().getFailedAppInfo() != null;
-            result = isFailed ? Utils.color(playerVersion, Color.RED) : playerVersion;
-        }
-
-        return result;
-    }
-}
+    }}

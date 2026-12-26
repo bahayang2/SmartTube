@@ -3,43 +3,34 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu;
 import android.content.Context;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
-import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
-import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
-import com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter.VideoMenuCallback;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
-import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
+import com.liskovsoft.bilibili.BiliMediaItemService;
 import io.reactivex.Observable;
-
-import java.util.List;
 
 public abstract class BaseMenuPresenter extends BasePresenter<Void> {
     private final MediaServiceManager mServiceManager;
     private boolean mIsPinToSidebarEnabled;
-    private boolean mIsSaveRemovePlaylistEnabled;
+    private boolean mIsRemovePlaylistEnabled;
     private boolean mIsCreatePlaylistEnabled;
     private boolean mIsAccountSelectionEnabled;
     private boolean mIsAddToNewPlaylistEnabled;
     private boolean mIsToggleHistoryEnabled;
     private boolean mIsClearHistoryEnabled;
-    private boolean mIsUpdateCheckEnabled;
-    private boolean mIsExcludeFromContentBlockEnabled;
     private boolean mIsRenamePlaylistEnabled;
 
     protected BaseMenuPresenter(Context context) {
@@ -185,106 +176,26 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
                 ));
     }
 
-    protected void appendSaveRemovePlaylistButton() {
-        if (!mIsSaveRemovePlaylistEnabled) {
+    private boolean isFavoriteFolder(Video video) {
+        return video != null && !video.hasVideo() && video.belongsToUserPlaylists() && AppDialogUtil.isBiliNumber(video.playlistId);
+    }
+
+    protected void appendRemovePlaylistButton() {
+        Video video = getVideo();
+        if (!mIsRemovePlaylistEnabled || !isFavoriteFolder(video)) {
             return;
         }
 
-        Video original = getVideo();
-
-        if (original == null || (!original.hasPlaylist() && !original.isPlaylistAsChannel() && !original.belongsToUserPlaylists())) {
-            return;
-        }
-
-        getDialogPresenter().appendSingleButton(
-                UiOptionItem.from(
-                        getContext().getString(original.belongsToUserPlaylists()? R.string.remove_playlist : R.string.save_playlist),
-                        optionItem -> {
-                            if (original.hasPlaylist()) {
-                                syncToggleSaveRemovePlaylist(original, null);
-                            } else if (original.belongsToUserPlaylists()) {
-                                // NOTE: Can't get empty playlist id. Empty playlist doesn't contain videos.
-                                mServiceManager.loadChannelUploads(
-                                        original,
-                                        mediaGroup -> {
-                                            String playlistId = getFirstPlaylistId(mediaGroup);
-
-                                            if (playlistId != null) {
-                                                syncToggleSaveRemovePlaylist(original, playlistId);
-                                            } else {
-                                                // Empty playlist fix. Get 'add to playlist' infos
-                                                mServiceManager.getPlaylistInfos(playlistInfos -> {
-                                                    List<PlaylistInfo> infos = Helpers.filter(playlistInfos, value -> Helpers.equals(
-                                                            value.getTitle(), original.getTitle()));
-
-                                                    String playlistId2 = null;
-
-                                                    // Multiple playlists may share same name
-                                                    if (infos != null && infos.size() == 1) {
-                                                        playlistId2 = infos.get(0).getPlaylistId();
-                                                    }
-
-                                                    syncToggleSaveRemovePlaylist(original, playlistId2);
-                                                });
-                                            }
-                                        }
-                                );
-                            } else {
-                                mServiceManager.loadChannelPlaylist(
-                                        original,
-                                        mediaGroup -> syncToggleSaveRemovePlaylist(original, getFirstPlaylistId(mediaGroup))
-                                );
-                            }
-                        }
-                ));
-    }
-
-    private void syncToggleSaveRemovePlaylist(Video original, String playlistId) {
-        Video video = Video.from(original);
-
-        // Need correct playlist title to further comparison (decide whether save or remove)
-        if (original.getGroup() != null && original.belongsToSamePlaylistGroup()) {
-            video.title = original.getGroup().getTitle();
-        }
-
-        if (!original.hasPlaylist() && playlistId != null) {
-            video.playlistId = playlistId;
-        }
-
-        toggleSaveRemovePlaylist(video);
-    }
-
-    private void toggleSaveRemovePlaylist(Video video) {
-        mServiceManager.loadPlaylists(video, group -> {
-            if (group.getMediaItems() == null)
-                return;
-
-            boolean isSaved = false;
-
-            for (MediaItem playlist : group.getMediaItems()) {
-                if (playlist.getTitle().contains(video.getTitle())) {
-                    isSaved = true;
-                    break;
-                }
-            }
-
-            if (isSaved && video.belongsToUserPlaylists()) { // allow deletion only from the Playlists section
-                if (video.playlistId == null) {
-                    MessageHelpers.showMessage(getContext(), R.string.cant_delete_empty_playlist);
-                } else {
-                    AppDialogUtil.showConfirmationDialog(getContext(), getContext().getString(R.string.remove_playlist_fmt, video.title), () -> {
-                        removePlaylist(video);
-                        closeDialog();
-                    });
-                }
-            } else {
-                savePlaylist(video);
-            }
-        });
+        getDialogPresenter().appendSingleButton(UiOptionItem.from(getContext().getString(R.string.remove_playlist),
+                optionItem -> AppDialogUtil.showConfirmationDialog(getContext(),
+                        getContext().getString(R.string.remove_playlist_fmt, video.getTitle()), () -> {
+                            removePlaylist(video);
+                            closeDialog();
+                        })));
     }
 
     private void removePlaylist(Video video) {
-        MediaItemService manager = YouTubeMediaItemService.instance();
+        MediaItemService manager = BiliMediaItemService.instance();
         Observable<Void> action = manager.removePlaylistObserve(video.playlistId);
         RxHelper.execute(action,
                 (error) -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()),
@@ -292,28 +203,9 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
                     if (getCallback() != null) {
                         getCallback().onItemAction(getVideo(), VideoMenuCallback.ACTION_REMOVE);
                     }
-                    GeneralData.instance(getContext()).setPlaylistOrder(video.playlistId, -1);
                     MessageHelpers.showMessage(getContext(), getContext().getString(R.string.removed_from_playlists));
                 }
         );
-    }
-
-    private void savePlaylist(Video video) {
-        MediaItemService manager = YouTubeMediaItemService.instance();
-        Observable<Void> action = video.mediaItem != null && video.mediaItem.getPlaylistId() != null ? manager.savePlaylistObserve(video.mediaItem) : manager.savePlaylistObserve(video.playlistId);
-        RxHelper.execute(action,
-                (error) -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()),
-                () -> MessageHelpers.showMessage(getContext(), getContext().getString(R.string.saved_to_playlists))
-        );
-    }
-
-    private String getFirstPlaylistId(MediaGroup mediaGroup) {
-        if (mediaGroup != null && mediaGroup.getMediaItems() != null) {
-            MediaItem first = mediaGroup.getMediaItems().get(0);
-            return first.getPlaylistId();
-        }
-
-        return null;
     }
 
     protected void appendCreatePlaylistButton() {
@@ -343,7 +235,7 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
 
         Video original = getVideo() != null ? getVideo() : new Video();
 
-        if (!original.hasVideo()) {
+        if (!AppDialogUtil.isArchive(original)) {
             return;
         }
 
@@ -359,16 +251,10 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
         SimpleEditDialog.show(
                 getContext(),
                 getContext().getString(R.string.create_playlist),
-                getContext().getString(R.string.create_playlist_note),
                 null,
                 newValue -> {
-                    MediaItemService manager = YouTubeMediaItemService.instance();
-                    MediaItem mediaItem = null;
-                    if (video.hasVideo()) {
-                        mediaItem = video.mediaItem != null ? video.mediaItem : SimpleMediaItem.from(video);
-                    }
-                    Observable<Void> action =
-                            manager.createPlaylistObserve(newValue, mediaItem);
+                    MediaItemService manager = BiliMediaItemService.instance();
+                    Observable<Void> action = manager.createPlaylistObserve(newValue, video.videoId);
                     RxHelper.execute(
                             action,
                             (error) -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()),
@@ -391,9 +277,7 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
 
         Video original = getVideo();
 
-        BrowsePresenter presenter = BrowsePresenter.instance(getContext());
-
-        if (original == null || !(presenter.isPlaylistsSection() && presenter.inForeground())) {
+        if (!isFavoriteFolder(original)) {
             return;
         }
 
@@ -405,36 +289,6 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
     }
 
     private void showRenamePlaylistDialog(Video video) {
-        if (video.hasPlaylist()) {
-            showRenamePlaylistDialogSimple(video);
-        } else {
-            showRenamePlaylistDialogUploads(video);
-        }
-    }
-
-    private void showRenamePlaylistDialogUploads(Video video) {
-        MessageHelpers.showMessage(getContext(), R.string.wait_data_loading);
-        mServiceManager.loadChannelUploads(
-                video,
-                mediaGroup -> {
-                    if (mediaGroup.getMediaItems() == null) { // crash fix
-                        return;
-                    }
-
-                    MediaItem firstItem = mediaGroup.getMediaItems().get(0);
-                    video.playlistId = firstItem.getPlaylistId();
-
-                    showRenamePlaylistDialogSimple(video);
-                }
-        );
-    }
-
-    private void showRenamePlaylistDialogSimple(Video video) {
-        if (video.getPlaylistId() == null) {
-            MessageHelpers.showMessage(getContext(), R.string.cant_rename_empty_playlist);
-            return;
-        }
-
         closeDialog();
 
         SimpleEditDialog.show(
@@ -442,11 +296,11 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
                 getContext().getString(R.string.rename_playlist),
                 video.getTitle(),
                 newValue -> {
-                    MediaItemService manager = YouTubeMediaItemService.instance();
-                    Observable<Void> action = manager.renamePlaylistObserve(video.getPlaylistId(), newValue);
+                    MediaItemService manager = BiliMediaItemService.instance();
+                    Observable<Void> action = manager.renamePlaylistObserve(video.playlistId, newValue);
                     RxHelper.execute(
                             action,
-                            (error) -> MessageHelpers.showMessage(getContext(), R.string.owned_playlist_warning),
+                            error -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()),
                             () -> {
                                 video.title = newValue;
                                 BrowsePresenter.instance(getContext()).syncItem(video);
@@ -505,42 +359,16 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
                         })));
     }
 
-    protected void appendUpdateCheckButton() {
-        if (!mIsUpdateCheckEnabled) {
-            return;
-        }
-
-        getDialogPresenter().appendSingleButton(UiOptionItem.from(
-                getContext().getString(R.string.check_for_updates),
-                option -> AppUpdatePresenter.instance(getContext()).start(true)));
-    }
-
-    protected void appendToggleExcludeFromContentBlockButton() {
-        if (!mIsExcludeFromContentBlockEnabled) {
-            return;
-        }
-
-        Video original = getVideo();
-
-        if (original == null || !(original.hasChannel() || original.hasVideo())) {
-            return;
-        }
-
-        getDialogPresenter().appendSingleButton(AppDialogUtil.createExcludeFromContentBlockButton(getContext(), original, mServiceManager, this::closeDialog));
-    }
-
     protected void updateEnabledMenuItems() {
         MainUIData mainUIData = MainUIData.instance(getContext());
         
         mIsPinToSidebarEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_PIN_TO_SIDEBAR);
-        mIsSaveRemovePlaylistEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_SAVE_REMOVE_PLAYLIST);
+        mIsRemovePlaylistEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_SAVE_REMOVE_PLAYLIST);
         mIsCreatePlaylistEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_CREATE_PLAYLIST);
         mIsRenamePlaylistEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_RENAME_PLAYLIST);
         mIsAccountSelectionEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_SELECT_ACCOUNT);
         mIsAddToNewPlaylistEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_ADD_TO_NEW_PLAYLIST);
         mIsToggleHistoryEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_TOGGLE_HISTORY);
         mIsClearHistoryEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_CLEAR_HISTORY);
-        mIsUpdateCheckEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_UPDATE_CHECK);
-        mIsExcludeFromContentBlockEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_EXCLUDE_FROM_CONTENT_BLOCK);
     }
 }

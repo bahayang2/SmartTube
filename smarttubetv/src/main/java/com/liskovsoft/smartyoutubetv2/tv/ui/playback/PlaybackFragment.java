@@ -86,7 +86,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.playback.previewtimebar.StoryboardSe
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.chat.LiveChatView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.time.DateTimeView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.time.EndingTimeView;
-import com.liskovsoft.googlecommon.common.helpers.YouTubeHelper;
+import com.liskovsoft.bilibili.ServiceHelper;
 
 import java.io.InputStream;
 import java.util.HashMap;
@@ -883,7 +883,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         CharSequence result = null;
 
         if (video != null) {
-            result = YouTubeHelper.createInfo(video.getTitle(), video.getAuthor());
+            result = ServiceHelper.createInfo(video.getTitle(), video.getAuthor());
         }
 
         return result;
@@ -947,21 +947,6 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     // Begin Engine Events
 
     @Override
-    public void openSabr(MediaItemFormatInfo formatInfo) {
-        mExoPlayerController.openSabr(formatInfo);
-    }
-
-    @Override
-    public boolean refreshSabr(MediaItemFormatInfo formatInfo) {
-        return mExoPlayerController != null && mExoPlayerController.refreshSabr(formatInfo);
-    }
-
-    @Override
-    public void openDash(MediaItemFormatInfo formatInfo) {
-        mExoPlayerController.openDash(formatInfo);
-    }
-
-    @Override
     public void openDash(InputStream dashManifest) {
         mExoPlayerController.openDash(dashManifest);
     }
@@ -979,11 +964,6 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public void openUrlList(List<String> urlList) {
         mExoPlayerController.openUrlList(urlList);
-    }
-
-    @Override
-    public void openMerged(MediaItemFormatInfo formatInfo, String hlsPlaylistUrl) {
-        mExoPlayerController.openMerged(formatInfo, hlsPlaylistUrl);
     }
 
     @Override
@@ -1169,11 +1149,6 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public void setVideoGravity(int gravity) {
         setGravity(gravity);
-    }
-
-    @Override
-    public Throwable getUnthrownError() {
-        return mExoPlayerController.getUnthrownError();
     }
 
     // End Engine Events

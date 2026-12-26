@@ -254,6 +254,12 @@ public class TrackErrorFixer extends DefaultMediaSourceEventListener {
     @Override
     public void onLoadError(int windowIndex, @Nullable MediaPeriodId mediaPeriodId, LoadEventInfo loadEventInfo,
                             MediaLoadData mediaLoadData, IOException error, boolean wasCanceled) {
+        if (!wasCanceled) {
+            Throwable cause = error;
+            while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
+            String reason = error instanceof InvalidResponseCodeException ? "HTTP " + ((InvalidResponseCodeException) error).responseCode : cause.getClass().getSimpleName();
+            Log.e(TAG, "Media load failed: " + reason);
+        }
         fixError(error);
     }
 }

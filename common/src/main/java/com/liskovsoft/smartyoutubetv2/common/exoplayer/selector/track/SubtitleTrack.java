@@ -1,7 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track;
 
 import com.liskovsoft.sharedutils.helpers.Helpers;
-import com.liskovsoft.youtubeapi.videoinfo.models.TranslatedCaptionTrack;
 
 import java.util.regex.Pattern;
 
@@ -9,7 +8,6 @@ public class SubtitleTrack extends MediaTrack {
     private static final Pattern AUTO_PATTERN = Pattern.compile(" \\(.*\\)$"); // May have mismatches e.g. 'English (United Kingdom)'
     private static final Pattern TRIM_PATTERN1 = Pattern.compile(" \\(.*\\) - .*");
     private static final Pattern TRIM_PATTERN2 = Pattern.compile(" - .*");
-    private static final Pattern MARKER_PATTERN = Pattern.compile(".$");
 
     public SubtitleTrack(int rendererIndex) {
         super(rendererIndex);
@@ -105,8 +103,8 @@ public class SubtitleTrack extends MediaTrack {
      * Removes auto translate marker
      */
     private static String trimMarker(String language) {
-        if (language != null && language.endsWith(TranslatedCaptionTrack.TRANSLATE_MARKER)) {
-            return Helpers.replace(language, MARKER_PATTERN, "");
+        if (hasMarker(language)) {
+            return language.substring(3);
         } else {
             return language;
         }
@@ -117,6 +115,6 @@ public class SubtitleTrack extends MediaTrack {
     }
 
     private static boolean hasMarker(String language) {
-        return language != null && language.endsWith(TranslatedCaptionTrack.TRANSLATE_MARKER);
+        return language != null && language.startsWith("ai-");
     }
 }

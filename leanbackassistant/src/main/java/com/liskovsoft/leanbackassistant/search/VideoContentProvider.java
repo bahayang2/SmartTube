@@ -15,10 +15,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
-import com.liskovsoft.sharedutils.rx.AppSchedulerProvider;
-import com.liskovsoft.sharedutils.rx.SchedulerProvider;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
-import io.reactivex.disposables.CompositeDisposable;
+import com.liskovsoft.bilibili.BiliServiceManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,10 +55,7 @@ public class VideoContentProvider extends ContentProvider {
                 MockDatabase.KEY_ACTION,
                 SearchManager.SUGGEST_COLUMN_INTENT_DATA_ID
     };
-    private CompositeDisposable mDisposable;
-    private SchedulerProvider mSchedulerProvider;
-    private static List<MediaItem> sCachedMediaItems = new ArrayList<>();
-    private MediaGroup mSearch;
+    private static volatile List<MediaItem> sCachedMediaItems = new ArrayList<>();
 
     @Override
     public boolean onCreate() {
@@ -69,7 +63,6 @@ public class VideoContentProvider extends ContentProvider {
 
         // Init the global ctx in case the app isn't started yet
         // Testing. Stop the app and run:
-        // adb shell content query --uri content://org.smarttube.stable/search/search_suggest_query/test
         GlobalPreferences.instance(getContext());
 
         return true;
@@ -105,7 +98,6 @@ public class VideoContentProvider extends ContentProvider {
             @Nullable String[] selectionArgs,
             @Nullable String sortOrder) {
 
-        Log.d(TAG, uri.toString());
 
         if (mUriMatcher.match(uri) == SEARCH_SUGGEST) {
             Log.d(TAG, "Search suggestions requested.");
@@ -136,70 +128,22 @@ public class VideoContentProvider extends ContentProvider {
     private Cursor search(String query, int limit) {
         MatrixCursor matrixCursor = new MatrixCursor(queryProjection);
 
-        List<MediaGroup> searchRows = YouTubeServiceManager.instance().getContentService().getSearch(query);
-        mSearch = searchRows != null && !searchRows.isEmpty() ? searchRows.get(0) : null;
-
-        if (mSearch != null) {
-            List<MediaItem> mediaItems = mSearch.getMediaItems();
-
-            Log.d(TAG, "Search result received: " + mediaItems);
-
-            sCachedMediaItems.clear();
-
-            apply(matrixCursor, mediaItems, limit);
-        } else {
-            Log.e(TAG, "Search is empty");
+        if (query == null || query.trim().isEmpty() || query.length() > 200) return matrixCursor;
+        List<MediaItem> results = new ArrayList<>();
+        try {
+            List<MediaGroup> rows = BiliServiceManager.instance().getContentService().getSearch(query);
+            if (rows != null && !rows.isEmpty()) {
+                for (MediaItem item : rows.get(0).getMediaItems()) {
+                    if (results.size() >= limit) break;
+                    matrixCursor.addRow(convertVideoIntoRow(item));
+                    results.add(item);
+                }
+            }
+            sCachedMediaItems = results;
+        } catch (IllegalStateException failure) {
+            Log.e(TAG, "Bilibili search unavailable: " + failure.getMessage());
         }
-
-
         return matrixCursor;
-    }
-
-    private void nextSearch(MatrixCursor cursor, int limit) {
-        mSearch = YouTubeServiceManager.instance().getContentService().continueGroup(mSearch);
-
-        if (mSearch != null) {
-            List<MediaItem> mediaItems = mSearch.getMediaItems();
-
-            Log.d(TAG, "Next search result received: " + mediaItems);
-
-            apply(cursor, mediaItems, limit);
-        } else {
-            Log.e(TAG, "Next search is empty");
-        }
-    }
-
-    private void apply(MatrixCursor matrixCursor, List<MediaItem> mediaItems, int limit) {
-        if (mediaItems != null) {
-            int idx = 0;
-
-            for (MediaItem mediaItem : mediaItems) {
-                matrixCursor.addRow(convertVideoIntoRow(mediaItem));
-                idx++;
-            }
-
-            sCachedMediaItems.addAll(mediaItems);
-
-            if (idx < limit) {
-                nextSearch(matrixCursor, limit - idx);
-            }
-        }
-    }
-
-    private SchedulerProvider getSchedulerProvider() {
-        if (mSchedulerProvider == null) {
-            mSchedulerProvider = new AppSchedulerProvider();
-        }
-
-        return mSchedulerProvider;
-    }
-
-    private CompositeDisposable getCompositeDisposable() {
-        if (mDisposable == null) {
-            mDisposable = new CompositeDisposable();
-        }
-
-        return mDisposable;
     }
 
     private Object[] convertVideoIntoRow(MediaItem mediaItem) {

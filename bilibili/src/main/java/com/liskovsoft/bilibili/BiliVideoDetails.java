@@ -1,0 +1,105 @@
+package com.liskovsoft.bilibili;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.LinkedHashMap;
+
+/** One verified archive and the exact part requested by the player. */
+final class BiliVideoDetails {
+    static final String API = "https://api.bilibili.com/x/";
+    final String id;
+    final String bvid;
+    final long aid;
+    final long cid;
+    final JSONObject view;
+    final JSONArray pages;
+    final int index;
+    final int seconds;
+
+    static String bvid(String id) {
+        if (id == null || !id.matches("BV[a-zA-Z0-9]{10}(:[1-9][0-9]*)?")) {
+            throw new IllegalArgumentException("影片編號無效");
+        }
+        return id.substring(0, 12);
+    }
+
+    // The player and suggestions panel open the same archive concurrently.
+    private static volatile BiliVideoDetails last;
+    private static long loadedAt;
+    private static String owner;
+    private static final LinkedHashMap<String, JSONObject> archives = new LinkedHashMap<>();
+
+    // Popular and regional lists already include the complete single-part archive.
+    static void remember(JSONObject row) {
+        if (row.optLong("aid") <= 0 || row.optLong("cid") <= 0 || row.optInt("videos") != 1
+                || row.optJSONObject("owner") == null || row.optInt("duration") <= 0) return;
+        synchronized (archives) {
+            archives.put(row.optString("bvid"), row);
+            if (archives.size() > 150) archives.remove(archives.keySet().iterator().next());
+        }
+    }
+
+    static void clear() {
+        last = null;
+        synchronized (archives) { archives.clear(); }
+    }
+
+    static synchronized BiliVideoDetails load(String id) {
+        String key = bvid(id);
+        String mid = BiliSignInService.instance().mid();
+        BiliVideoDetails cached = last;
+        if (cached != null && key.equals(cached.bvid) && mid.equals(owner)
+                && System.nanoTime() - loadedAt < 30_000_000_000L) {
+            return id.equals(cached.id) ? cached : new BiliVideoDetails(id, cached.view);
+        }
+        JSONObject archive;
+        synchronized (archives) { archive = archives.get(id); }
+        if (archive == null) archive = BiliHttp.get(API + "web-interface/view?bvid=" + key).optJSONObject("data");
+        BiliVideoDetails result = new BiliVideoDetails(id, archive);
+        owner = mid;
+        loadedAt = System.nanoTime();
+        last = result;
+        return result;
+    }
+
+    BiliVideoDetails(String id, JSONObject view) {
+        this.id = id;
+        bvid = bvid(id);
+        if (view == null || !bvid.equals(view.optString("bvid")) || view.optLong("aid") <= 0) {
+            throw new IllegalStateException("無法確認影片資料");
+        }
+        this.view = view;
+        aid = view.optLong("aid");
+        pages = view.optJSONArray("pages");
+        boolean implicit = id.equals(bvid);
+        long requested = implicit ? view.optLong("cid") : Long.parseLong(id.substring(bvid.length() + 1));
+        int selected = -1;
+        for (int i = 0; pages != null && i < pages.length(); i++) {
+            JSONObject page = pages.optJSONObject(i);
+            if (page == null || page.optLong("cid") <= 0) continue;
+            if (implicit || page.optLong("cid") == requested) {
+                selected = i;
+                break;
+            }
+        }
+        cid = selected < 0 ? requested : pages.optJSONObject(selected).optLong("cid");
+        if (cid <= 0 || (selected < 0 && ((pages != null && pages.length() > 0) || cid != view.optLong("cid")))) {
+            throw new IllegalStateException("找不到指定的分 P");
+        }
+        index = selected;
+        seconds = (index < 0 ? view : pages.optJSONObject(index)).optInt("duration");
+    }
+
+    boolean multiple() { return pages != null && pages.length() > 1; }
+
+    String partTitle(int i) {
+        return "P" + (i + 1) + " " + pages.optJSONObject(i).optString("part");
+    }
+
+    int progress(JSONObject player) {
+        if (player == null || seconds <= 0 || player.optLong("last_play_cid") != cid) return 0;
+        long ms = player.optLong("last_play_time");
+        if (ms == -1) return 100;
+        return (int) Math.min(100, Math.max(0, ms) / (seconds * 10L));
+    }
+}

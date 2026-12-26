@@ -17,9 +17,9 @@ public class ClipService {
     private static final String RECOMMENDED_PROGRAMS_IDS = "recommended_programs_ids";
     private static final String HISTORY_CHANNEL_ID = "history_channel_id";
     private static final String HISTORY_PROGRAMS_IDS = "history_programs_ids";
-    private static final String SUBSCRIPTIONS_URL = "https://www.youtube.com/tv#/zylon-surface?c=FEsubscriptions&resume";
-    private static final String HISTORY_URL = "https://www.youtube.com/tv#/zylon-surface?c=FEmy_youtube&resume";
-    private static final String RECOMMENDED_URL = "https://www.youtube.com/tv#/zylon-surface?c=default&resume";
+    private static final String SUBSCRIPTIONS_URL = "https://t.bilibili.com/";
+    private static final String HISTORY_URL = "https://www.bilibili.com/account/history";
+    private static final String RECOMMENDED_URL = "https://www.bilibili.com/";
     @SuppressLint("StaticFieldLeak")
     private static ClipService mInstance;
     private final Context mContext;

@@ -8,7 +8,6 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 
 public class PlayerTweaksData implements ProfileChangeListener {
     private static final String VIDEO_PLAYER_TWEAKS_DATA = "video_player_tweaks_data";
@@ -45,7 +44,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
     public static final int PLAYER_BUTTON_VIDEO_FLIP = 1 << 27;
     public static final int PLAYER_BUTTON_DEFAULT = PLAYER_BUTTON_SEARCH | PLAYER_BUTTON_PIP | PLAYER_BUTTON_SCREEN_DIMMING | PLAYER_BUTTON_VIDEO_SPEED |
             PLAYER_BUTTON_VIDEO_STATS | PLAYER_BUTTON_OPEN_CHANNEL | PLAYER_BUTTON_SUBTITLES | PLAYER_BUTTON_SUBSCRIBE |
-            PLAYER_BUTTON_LIKE | PLAYER_BUTTON_DISLIKE | PLAYER_BUTTON_ADD_TO_PLAYLIST | PLAYER_BUTTON_PLAY_PAUSE |
+            PLAYER_BUTTON_LIKE | PLAYER_BUTTON_ADD_TO_PLAYLIST | PLAYER_BUTTON_PLAY_PAUSE |
             PLAYER_BUTTON_REPEAT_MODE | PLAYER_BUTTON_NEXT | PLAYER_BUTTON_PREVIOUS | PLAYER_BUTTON_HIGH_QUALITY |
             PLAYER_BUTTON_VIDEO_INFO | PLAYER_BUTTON_CHAT;
     public static final int DNS_TYPE_SYSTEM = GlobalPreferences.DNS_TYPE_SYSTEM;
@@ -64,8 +63,6 @@ public class PlayerTweaksData implements ProfileChangeListener {
     private boolean mIsSetOutputSurfaceWorkaroundEnabled;
     private boolean mIsAudioSyncFixEnabled;
     private boolean mIsKeepFinishedActivityEnabled;
-    private boolean mIsHlsStreamsForced;
-    private boolean mIsDashUrlStreamsForced;
     private boolean mIsPlaybackNotificationsDisabled;
     private boolean mIsTunneledPlaybackEnabled;
     private int mPlayerButtons;
@@ -73,7 +70,6 @@ public class PlayerTweaksData implements ProfileChangeListener {
     private boolean mIsRememberPositionOfShortVideosEnabled;
     private boolean mIsRememberPositionOfLiveVideosEnabled;
     private boolean mIsSuggestionsDisabled;
-    private boolean mIsAvcOverVp9Preferred;
     private boolean mIsChatPlacedLeft;
     private boolean mIsCommentsPlacedLeft;
     private boolean mIsRealChannelIconEnabled;
@@ -94,17 +90,12 @@ public class PlayerTweaksData implements ProfileChangeListener {
     private int mScreenOffDimmingPercents;
     private boolean mIsUIAnimationsEnabled;
     private boolean mIsLikesCounterEnabled;
-    private boolean mIsChapterNotificationEnabled;
     private boolean mIsPlayerUiOnNextEnabled;
     private boolean mIsPlayerAutoVolumeEnabled;
     private boolean mIsSyncRowButtonIndexEnabled;
     private boolean mIsUnsafeAudioFormatsEnabled;
-    private boolean mIsLoopShortsEnabled;
-    private boolean mIsQuickSkipShortsEnabled;
-    private boolean mIsQuickSkipShortsAltEnabled;
     private boolean mIsQuickSkipVideosEnabled;
     private boolean mIsQuickSkipVideosAltEnabled;
-    private boolean mIsQuickSkipChaptersEnabled;
     private boolean mIsOculusQuestFixEnabled;
     private boolean mIsAudioFocusEnabled;
     private boolean mIsNetworkErrorFixingDisabled;
@@ -229,23 +220,11 @@ public class PlayerTweaksData implements ProfileChangeListener {
     }
 
     public boolean isHlsStreamsForced() {
-        return mIsHlsStreamsForced;
-    }
-
-    public void setHlsStreamsForced(boolean enable) {
-        mIsHlsStreamsForced = enable;
-        mIsDashUrlStreamsForced = false;
-        persistData();
+        return false;
     }
 
     public boolean isDashUrlStreamsForced() {
-        return mIsDashUrlStreamsForced;
-    }
-
-    public void setDashUrlStreamsForced(boolean enable) {
-        mIsDashUrlStreamsForced = enable;
-        mIsHlsStreamsForced = false;
-        persistData();
+        return false;
     }
 
     public boolean isPlaybackNotificationsDisabled() {
@@ -308,12 +287,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
     }
 
     public boolean isAvcOverVp9Preferred() {
-        return mIsAvcOverVp9Preferred;
-    }
-
-    public void setAvcOverVp9Preferred(boolean prefer) {
-        mIsAvcOverVp9Preferred = prefer;
-        persistData();
+        return false;
     }
 
     public boolean isRememberPositionOfShortVideosEnabled() {
@@ -527,12 +501,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
     }
 
     public boolean isChapterNotificationEnabled() {
-        return mIsChapterNotificationEnabled;
-    }
-
-    public void setChapterNotificationEnabled(boolean enable) {
-        mIsChapterNotificationEnabled = enable;
-        persistData();
+        return false;
     }
 
     public boolean isPlayerUiOnNextEnabled() {
@@ -572,37 +541,15 @@ public class PlayerTweaksData implements ProfileChangeListener {
     }
 
     public boolean isLoopShortsEnabled() {
-        return mIsLoopShortsEnabled;
-    }
-
-    public void setLoopShortsEnabled(boolean enable) {
-        mIsLoopShortsEnabled = enable;
-        persistData();
+        return false;
     }
 
     public boolean isQuickSkipShortsEnabled() {
-        return mIsQuickSkipShortsEnabled;
-    }
-
-    public void setQuickSkipShortsEnabled(boolean enable) {
-        resetSkipShortsSettings();
-        mIsQuickSkipShortsEnabled = enable;
-        persistData();
+        return false;
     }
 
     public boolean isQuickSkipShortsAltEnabled() {
-        return mIsQuickSkipShortsAltEnabled;
-    }
-
-    public void setQuickSkipShortsAltEnabled(boolean enable) {
-        resetSkipShortsSettings();
-        mIsQuickSkipShortsAltEnabled = enable;
-        persistData();
-    }
-
-    private void resetSkipShortsSettings() {
-        mIsQuickSkipShortsEnabled = false;
-        mIsQuickSkipShortsAltEnabled = false;
+        return false;
     }
 
     public boolean isQuickSkipVideosEnabled() {
@@ -626,40 +573,22 @@ public class PlayerTweaksData implements ProfileChangeListener {
     }
 
     public boolean isQuickSkipChaptersEnabled() {
-        return mIsQuickSkipChaptersEnabled;
-    }
-
-    public void setQuickSkipChaptersEnabled(boolean enable) {
-        resetDpadUpDownSettings();
-        mIsQuickSkipChaptersEnabled = enable;
-        persistData();
+        return false;
     }
 
     private void resetQuickSkipVideosSettings() {
         mIsQuickSkipVideosEnabled = false;
         mIsQuickSkipVideosAltEnabled = false;
-        mIsQuickSkipChaptersEnabled = false;
     }
 
     public void resetDpadLeftRightSettings() {
-        mIsQuickSkipShortsEnabled = false;
         mIsQuickSkipVideosEnabled = false;
         persistData();
     }
 
     public void resetDpadUpDownSettings() {
-        mIsQuickSkipShortsAltEnabled = false;
         mIsQuickSkipVideosAltEnabled = false;
-        mIsQuickSkipChaptersEnabled = false;
         persistData();
-    }
-
-    public boolean isHighBitrateFormatsEnabled() {
-        return MediaServiceData.instance().isFormatEnabled(MediaServiceData.FORMATS_EXTENDED_HLS);
-    }
-
-    public void setHighBitrateFormatsEnabled(boolean enable) {
-        MediaServiceData.instance().setFormatEnabled(MediaServiceData.FORMATS_EXTENDED_HLS, enable);
     }
 
     public int getPreferredDnsType() {
@@ -732,7 +661,6 @@ public class PlayerTweaksData implements ProfileChangeListener {
         mIsSetOutputSurfaceWorkaroundEnabled = Helpers.parseBoolean(split, 7, true);
         mIsAudioSyncFixEnabled = Helpers.parseBoolean(split, 8, false);
         mIsKeepFinishedActivityEnabled = Helpers.parseBoolean(split, 9, false);
-        mIsHlsStreamsForced = Helpers.parseBoolean(split, 10, false);
         mIsPlaybackNotificationsDisabled = Helpers.parseBoolean(split, 11, false);
         mIsTunneledPlaybackEnabled = Helpers.parseBoolean(split, 12, false);
         mPlayerButtons = Helpers.parseInt(split, 13, PLAYER_BUTTON_DEFAULT);
@@ -740,7 +668,6 @@ public class PlayerTweaksData implements ProfileChangeListener {
         mIsAltPresetsEnabled = Helpers.parseBoolean(split, 15, false);
         mIsRememberPositionOfShortVideosEnabled = Helpers.parseBoolean(split, 16, false);
         mIsSuggestionsDisabled = Helpers.parseBoolean(split, 17, false);
-        mIsAvcOverVp9Preferred = Helpers.parseBoolean(split, 18, false);
         mIsChatPlacedLeft = Helpers.parseBoolean(split, 19, false);
         mIsRealChannelIconEnabled = Helpers.parseBoolean(split, 20, true);
         mPixelRatio = Helpers.parseFloat(split, 21, 1.0f);
@@ -751,7 +678,6 @@ public class PlayerTweaksData implements ProfileChangeListener {
         mPlayerDataSource = Helpers.parseInt(split, 26, Utils.getFasterDataSource());
         //mPlayerDataSource = Helpers.parseInt(split, 26, PLAYER_DATA_SOURCE_DEFAULT);
         mUnlockAllFormats = Helpers.parseBoolean(split, 27, false);
-        mIsDashUrlStreamsForced = Helpers.parseBoolean(split, 28, false);
         mIsSonyFrameDropFixEnabled = Helpers.parseBoolean(split, 29, false);
         mIsBufferOnStreamsDisabled = Helpers.parseBoolean(split, 30, false);
         // Cause severe garbage collector stuttering
@@ -760,16 +686,12 @@ public class PlayerTweaksData implements ProfileChangeListener {
         mScreenOffTimeoutSec = Helpers.parseInt(split, 33, 0);
         mIsUIAnimationsEnabled = Helpers.parseBoolean(split, 34, false);
         mIsLikesCounterEnabled = Helpers.parseBoolean(split, 35, true);
-        mIsChapterNotificationEnabled = Helpers.parseBoolean(split, 36, false);
         mScreenOffDimmingPercents = Helpers.parseInt(split, 37, 100);
         mIsBootScreenOffEnabled = Helpers.parseBoolean(split, 38, false);
         mIsPlayerUiOnNextEnabled = Helpers.parseBoolean(split, 39, false);
         mIsPlayerAutoVolumeEnabled = Helpers.parseBoolean(split, 40, true);
         mIsSyncRowButtonIndexEnabled = Helpers.parseBoolean(split, 41, true);
         mIsUnsafeAudioFormatsEnabled = Helpers.parseBoolean(split, 42, true);
-        //mIsHighBitrateFormatsEnabled = Helpers.parseBoolean(split, 43, false);
-        mIsLoopShortsEnabled = Helpers.parseBoolean(split, 44, true);
-        mIsQuickSkipShortsEnabled = Helpers.parseBoolean(split, 45, true);
         mIsRememberPositionOfLiveVideosEnabled = Helpers.parseBoolean(split, 46, true);
         mIsOculusQuestFixEnabled = Helpers.parseBoolean(split, 47, Utils.isOculusQuest());
         // mPlayerDataSource was here
@@ -779,17 +701,13 @@ public class PlayerTweaksData implements ProfileChangeListener {
         mIsQuickSkipVideosEnabled = Helpers.parseBoolean(split, 50, false);
         mIsNetworkErrorFixingDisabled = Helpers.parseBoolean(split, 51, false);
         mIsCommentsPlacedLeft = Helpers.parseBoolean(split, 52, false);
-        //mIsPersistentAntiBotFixEnabled = Helpers.parseBoolean(split, 53, false);
         mIsAudioFocusEnabled = Helpers.parseBoolean(split, 54, true);
         mIsDontResizeVideoToFitDialogEnabled = Helpers.parseBoolean(split, 55, false);
         mIsSuggestionsHorizontallyScrolled = Helpers.parseBoolean(split, 56, false);
-        mIsQuickSkipShortsAltEnabled = Helpers.parseBoolean(split, 57, false);
         mIsQuickSkipVideosAltEnabled = Helpers.parseBoolean(split, 58, false);
         mIsAudioTimeStretchingEnabled = Helpers.parseBoolean(split, 59, true);
         mIsQueueRespectsPlaybackMode = Helpers.parseBoolean(split, 60, false);
-        //mIsSabrLiveEnabled = Helpers.parseBoolean(split, 61, false);
         mIsLiveEdgeEnabled = Helpers.parseBoolean(split, 62, false);
-        mIsQuickSkipChaptersEnabled = Helpers.parseBoolean(split, 63, false);
 
         updateDefaultValues();
     }
@@ -806,23 +724,26 @@ public class PlayerTweaksData implements ProfileChangeListener {
         mPrefs.setProfileData(VIDEO_PLAYER_TWEAKS_DATA, Helpers.mergeData(
                 mIsAmlogicFixEnabled, mIsAmazonFrameDropFixEnabled, mIsSnapToVsyncDisabled,
                 mIsProfileLevelCheckSkipped, mIsSWDecoderForced, mIsTextureViewEnabled,
-                null, mIsSetOutputSurfaceWorkaroundEnabled, mIsAudioSyncFixEnabled, mIsKeepFinishedActivityEnabled, mIsHlsStreamsForced,
+                null, mIsSetOutputSurfaceWorkaroundEnabled, mIsAudioSyncFixEnabled, mIsKeepFinishedActivityEnabled, null,
                 mIsPlaybackNotificationsDisabled, mIsTunneledPlaybackEnabled, mPlayerButtons,
                 null, mIsAltPresetsEnabled, mIsRememberPositionOfShortVideosEnabled, mIsSuggestionsDisabled,
-                mIsAvcOverVp9Preferred, mIsChatPlacedLeft, mIsRealChannelIconEnabled, mPixelRatio, mIsQualityInfoBitrateEnabled,
+                null, mIsChatPlacedLeft, mIsRealChannelIconEnabled, mPixelRatio, mIsQualityInfoBitrateEnabled,
                 mIsSpeedButtonOldBehaviorEnabled, mIsButtonLongClickEnabled, mIsLongSpeedListEnabled, mPlayerDataSource, mUnlockAllFormats,
-                mIsDashUrlStreamsForced, mIsSonyFrameDropFixEnabled, mIsBufferOnStreamsDisabled, mIsSectionPlaylistEnabled,
-                mIsScreenOffTimeoutEnabled, mScreenOffTimeoutSec, mIsUIAnimationsEnabled, mIsLikesCounterEnabled, mIsChapterNotificationEnabled,
+                null, mIsSonyFrameDropFixEnabled, mIsBufferOnStreamsDisabled, mIsSectionPlaylistEnabled,
+                mIsScreenOffTimeoutEnabled, mScreenOffTimeoutSec, mIsUIAnimationsEnabled, mIsLikesCounterEnabled, null,
                 mScreenOffDimmingPercents, mIsBootScreenOffEnabled, mIsPlayerUiOnNextEnabled, mIsPlayerAutoVolumeEnabled, mIsSyncRowButtonIndexEnabled,
-                mIsUnsafeAudioFormatsEnabled, null, mIsLoopShortsEnabled, mIsQuickSkipShortsEnabled, mIsRememberPositionOfLiveVideosEnabled,
+                mIsUnsafeAudioFormatsEnabled, null, null, null, mIsRememberPositionOfLiveVideosEnabled,
                 mIsOculusQuestFixEnabled, null, mIsExtraLongSpeedListEnabled, mIsQuickSkipVideosEnabled, mIsNetworkErrorFixingDisabled, mIsCommentsPlacedLeft,
                 null, mIsAudioFocusEnabled, mIsDontResizeVideoToFitDialogEnabled, mIsSuggestionsHorizontallyScrolled,
-                mIsQuickSkipShortsAltEnabled, mIsQuickSkipVideosAltEnabled, mIsAudioTimeStretchingEnabled, mIsQueueRespectsPlaybackMode, null,
-                mIsLiveEdgeEnabled, mIsQuickSkipChaptersEnabled
+                null, mIsQuickSkipVideosAltEnabled, mIsAudioTimeStretchingEnabled, mIsQueueRespectsPlaybackMode, null,
+                mIsLiveEdgeEnabled, null
                 ));
     }
 
     private void updateDefaultValues() {
+        // Older profiles may still contain buttons with no Bili action.
+        mPlayerButtons &= ~(PLAYER_BUTTON_DISLIKE | PLAYER_BUTTON_CONTENT_BLOCK);
+
         // Enable only certain buttons (not all, like it was)
         if (mPlayerButtons >>> 30 == 0b1) { // check leftmost bit (old format)
             int bits = 32 - 24;

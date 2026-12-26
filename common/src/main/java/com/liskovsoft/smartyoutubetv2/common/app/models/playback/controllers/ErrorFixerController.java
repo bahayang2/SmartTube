@@ -2,10 +2,6 @@ package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
 import android.annotation.SuppressLint;
 
-import com.google.android.exoplayer2.source.sabr.parser.exceptions.PoTokenError;
-import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrBackoffError;
-import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrReloadPlayerError;
-import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrStreamError;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -19,7 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.BufferingDetector.OnLongBuffer
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import com.liskovsoft.bilibili.BiliServiceManager;
 
 import java.util.List;
 
@@ -27,11 +23,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private static final String TAG = ErrorFixerController.class.getSimpleName();
     private static final long STREAM_END_THRESHOLD_MS = 180_000;
     private static final long VIDEO_END_THRESHOLD_MS = 3_000;
-    private static final int MAX_SABR_ERROR_FIX_ATTEMPTS = 1;
     private final BufferingDetector mBufferingDetector = new BufferingDetector(this);
     private VideoLoaderController mVideoLoaderController;
-    private String mSabrErrorFixVideoId;
-    private int mSabrErrorFixAttempts;
 
     @Override
     public void onInit() {
@@ -48,27 +41,13 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onTickle() {
-        handleTickleErrorsIfNeeded();
     }
-
-    private void handleTickleErrorsIfNeeded() {
-        // Handle only those errors that happened without a buffering
-        if (getPlayer() == null || !getPlayer().getPlayWhenReady() || getPlayer().isPlaying() || mBufferingDetector.isBuffering()) {
-            return;
-        }
-
-        handleUnthrownErrors();
-    }
-
     @Override
     public void onLongBuffering() {
         if (getPlayer() == null || !getPlayer().getPlayWhenReady()) {
             return;
         }
 
-        if (handleUnthrownErrors()) {
-            return;
-        }
 
         if (isStreamEnded() || isVideoNearEnd()) {
             // SABR may never deliver the tail of the last segment, so the engine never reaches STATE_ENDED.
@@ -85,7 +64,6 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             boolean isCustomDnsEnabled = getPlayerTweaksData().getPreferredDnsType() == customDns;
             boolean isCustomDnsActive = isCustomEngineEnabled && isCustomDnsEnabled;
             if (getPlayer().getPositionMs() == 0 && !isCustomDnsActive && !getPlayerTweaksData().isNetworkErrorFixingDisabled()) {
-                // Exclude possible PoToken errors. Upon resume there's no 60 sec PoToken attestation window, so a resumed video fails instantly.
                 // Wrong DNS resolving could cause hanging at start
                 // Do switch to only engine that respects custom DNS settings
                 MessageHelpers.showLongMessage(getContext(), "Fixing incorrect DNS resolution. App restart needed...");
@@ -100,7 +78,6 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             } else {
                 // Also, some clients like ANDROID_REEL may just hang at start
                 MessageHelpers.showLongMessage(getContext(), "Fixing stalled client...");
-                YouTubeServiceManager.instance().switchNextClientNow();
                 mVideoLoaderController.reloadVideo();
             }
         } else {
@@ -109,7 +86,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             //lowerVideoQuality();
             //mVideoLoaderController.restartEngine();
 
-            YouTubeServiceManager.instance().invalidateFormatCache();
+            BiliServiceManager.instance().invalidateFormatCache();
             mVideoLoaderController.reloadVideo();
         }
     }
@@ -130,7 +107,6 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     @Override
     public void onPlay() {
         mBufferingDetector.onStopBuffering();
-        mSabrErrorFixAttempts = 0;
     }
 
     @Override
@@ -171,52 +147,10 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             error = error.getCause();
         }
 
-        if (applySabrErrorAction(error)) {
-            return;
-        }
 
         applyEngineErrorAction(type, rendererIndex, error);
     }
-    
-    private boolean applySabrErrorAction(Throwable error) {
-        Video video = getVideo();
-
-        if (!(error instanceof SabrStreamError) || video == null || checkAttempts(video)) {
-            return false;
-        }
-
-        if (error instanceof SabrReloadPlayerError) {
-            // SABR server sent ReloadPlayerResponse. It won't send any media until the player response is re-fetched with the token.
-            SabrReloadPlayerError reloadError = (SabrReloadPlayerError) error;
-            YouTubeServiceManager.instance().reloadPlayerResponse(video.videoId, reloadError.reloadPlaybackToken);
-        } else if (error instanceof SabrBackoffError) {
-            // The server told us to back off, honor it instead of re-requesting
-            // immediately - otherwise we burn exactly the waiting period the server asked for.
-            // SABR may hang if the server issues a high backoffTime
-            YouTubeServiceManager.instance().invalidateFormatCache();
-        } else if (error instanceof PoTokenError) {
-            // SABR server stopped sending media pending the poToken's attestation
-            YouTubeServiceManager.instance().switchNextClient();
-        } else {
-            return false;
-        }
-
-        MessageHelpers.showLongMessage(getContext(), "%s. Attempt: %s", error.getMessage(), mSabrErrorFixAttempts);
-        mVideoLoaderController.reloadVideo();
-        return true;
-    }
-
-    private boolean checkAttempts(Video video) {
-        if (!Helpers.equals(video.videoId, mSabrErrorFixVideoId)) {
-            mSabrErrorFixVideoId = video.videoId;
-            mSabrErrorFixAttempts = 0;
-        }
-
-        // Reload doesn't help. Fallback to the common error handling (switch the client).
-        return ++mSabrErrorFixAttempts > MAX_SABR_ERROR_FIX_ATTEMPTS;
-    }
-
-    private void applyEngineErrorAction(int type, int rendererIndex, Throwable error) {
+        private void applyEngineErrorAction(int type, int rendererIndex, Throwable error) {
         boolean restartEngine = true;
         boolean showMessage = true;
         String errorContent = error != null ? error.getMessage() : null;
@@ -265,15 +199,9 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             boolean isGeneralError = Helpers.startsWithAny(errorContent, "Response code: 429", "Response code: 500");
             if (isGeneralError && isSubtitlesEnabled()) {
                 disableSubtitles(); // Response code: 429
-            } else if (isGeneralError && getPlayerTweaksData().isHighBitrateFormatsEnabled()) {
-                getPlayerTweaksData().setHighBitrateFormatsEnabled(false); // Response code: 429
             } else if (!mBufferingDetector.isPlayable()) { // Response code: 403
-                // The stream fails instantly if nParam isn't correct.
-                // Note, nParam generation strictly tied to the client but some reported that OkHttp could help.
-                YouTubeServiceManager.instance().switchNextClientNow();
                 showMessage = true;
             } else {
-                YouTubeServiceManager.instance().switchNextClient(); // Response code: 403
             }
         } else if (type == PlayerEventListener.ERROR_TYPE_RENDERER && rendererIndex == PlayerEventListener.RENDERER_INDEX_SUBTITLE) {
             // "Response code: 429" (subtitle error)
@@ -291,13 +219,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             getPlayerData().setFormat(FormatItem.AUDIO_HQ_MP4A);
             restartEngine = false;
         } else if (type == PlayerEventListener.ERROR_TYPE_UNEXPECTED) {
-            if (error instanceof PoTokenError) {
-                YouTubeServiceManager.instance().switchNextClient();
-            } else if (error instanceof NullPointerException) {
-                // SABR extractor throws NPE on subtitle error
-                // NOTE: the engine should be restarted
-                disableSubtitles();
-            } else if (Helpers.startsWithAny(errorContent,
+            if (Helpers.startsWithAny(errorContent,
                     "Buffer too small", "Invalid to call at Released state; only valid in executing state")) {
                 // IllegalStateException: Buffer too small (5242880 < 7208383)
                 // NOTE: The bug. Avoid calling reloadVideo() after lowering the quality.
@@ -382,33 +304,12 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             return;
         }
 
-        String message = error.getMessage();
-        String className = error.getClass().getSimpleName();
-        String fullMsg = String.format("loadFormatInfo error: %s: %s", className, Utils.getStackTraceAsString(error));
-        Log.e(TAG, fullMsg);
-
-        if (!Helpers.containsAny(message, "fromNullable result is null")) {
-            MessageHelpers.showLongMessage(getContext(), fullMsg);
-            if (getPlayer() != null) {
-                getPlayer().setTitle(fullMsg);
-            }
-        }
-
-        if (Utils.fixRetrofitErrors(getContext(), error)) {
-            return;
-        }
-
-        if (Helpers.containsAny(message, "Unexpected token", "Syntax error", "invalid argument") || // temporal fix
-                Helpers.equalsAny(className, "PoTokenException", "BadWebViewException")) {
-            YouTubeServiceManager.instance().switchNextClient();
-            mVideoLoaderController.reloadVideo();
-        } else if (Helpers.containsAny(message, "is not defined")) {
-            YouTubeServiceManager.instance().invalidateCache();
-            mVideoLoaderController.reloadVideo();
-        } else {
-            Log.e(TAG, "Probably no internet connection");
-            mVideoLoaderController.reloadVideo();
-        }
+        String reason = error instanceof IllegalStateException ? error.getMessage() : null;
+        if (reason == null || reason.contains("http")) reason = getContext().getString(R.string.msg_cant_load_content);
+        Log.e(TAG, "Bilibili playback: " + reason);
+        getPlayer().showProgressBar(false);
+        MessageHelpers.showLongMessage(getContext(), reason);
+        getPlayer().finish();
     }
 
     /**
@@ -507,23 +408,5 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             // This helps to persist the format between engine restart
             getPlayerData().setTempVideoFormat(formatItem);
         }
-    }
-
-    private boolean handleUnthrownErrors() {
-        if (getPlayer() == null) {
-            return false;
-        }
-
-        Throwable error = getPlayer().getUnthrownError();
-
-        if (error != null) {
-            if (error instanceof PoTokenError && getPlayer().getPositionMs() < 58_000) {
-                return true;
-            }
-            runEngineErrorAction(PlayerEventListener.ERROR_TYPE_UNEXPECTED, PlayerEventListener.RENDERER_INDEX_UNKNOWN, error);
-            return true;
-        }
-
-        return false;
     }
 }

@@ -15,6 +15,7 @@ import android.app.Service;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
+import com.liskovsoft.bilibili.ServiceHelper;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
@@ -82,8 +83,6 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem.Video
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.TrackSelectorUtil;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.MediaTrack;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
-import com.liskovsoft.smartyoutubetv2.common.misc.RemoteControlService;
-import com.liskovsoft.smartyoutubetv2.common.misc.RemoteControlWorker;
 import com.liskovsoft.smartyoutubetv2.common.misc.ScreensaverManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
@@ -91,8 +90,6 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.HiddenPrefs;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
-import com.liskovsoft.smartyoutubetv2.common.prefs.RemoteControlData;
-import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
@@ -118,7 +115,6 @@ public class Utils {
     };
     public static final String[] BACKUP_PREFS = {
             "yt_service_prefs.xml",
-            "com.liskovsoft.appupdatechecker2.preferences.xml",
             "com.liskovsoft.sharedutils.prefs.GlobalPreferences.xml",
             "_preferences.xml" // before _ should be the app package name
     };
@@ -129,10 +125,8 @@ public class Utils {
     };
     private static final String SUPER_PASSWD = "smarttube";
     private static final int RANDOM_FAIL_REPEAT_TIMES = 10;
-    private static final String REMOTE_CONTROL_RECEIVER_CLASS_NAME = "com.liskovsoft.smartyoutubetv2.common.misc.RemoteControlReceiver";
     private static final String UPDATE_CHANNELS_RECEIVER_CLASS_NAME = "com.liskovsoft.leanbackassistant.channels.UpdateChannelsReceiver";
     private static final String BOOTSTRAP_ACTIVITY_CLASS_NAME = "com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity";
-    private static final String TASK_ID = RemoteControlWorker.class.getSimpleName();
     private static final String TAG = Utils.class.getSimpleName();
     private static final String QR_CODE_URL_TEMPLATE = "https://api.qrserver.com/v1/create-qr-code/?data=%s";
     private static final int GLOBAL_VOLUME_TYPE = AudioManager.STREAM_MUSIC;
@@ -207,29 +201,29 @@ public class Utils {
     }
 
     /**
-     * https://youtu.be/nragduYePsQ?t=193<br/>
-     * https://www.youtube.com/watch?v=nragduYePsQ&t=193
      */
     public static Uri convertToFullVideoUrl(String videoId, int posSec) {
-        String url = String.format("https://youtu.be/%s?t=%s", videoId, posSec);
+        String url = ServiceHelper.videoIdToFullUrl(videoId);
+        if (posSec > 0) url += (url.contains("?") ? "&" : "?") + "t=" + posSec;
         return Uri.parse(url);
     }
 
     /**
-     * https://www.youtube.com/embed/nragduYePsQ?start=193
      */
     public static Uri convertToEmbedVideoUrl(String videoId, int posSec) {
-        String url = String.format("https://www.youtube.com/embed/%s?start=%s", videoId, posSec);
+        String url = ServiceHelper.videoIdToFullUrl(videoId);
+        if (posSec > 0) url += (url.contains("?") ? "&" : "?") + "t=" + posSec;
         return Uri.parse(url);
     }
 
     public static Uri convertToFullChannelUrl(String channelId) {
-        String url = String.format("https://www.youtube.com/channel/%s", channelId);
+        String url = ServiceHelper.channelIdToFullUrl(channelId);
         return Uri.parse(url);
     }
 
     public static Uri convertToPlaylistUrl(String playlistId) {
-        String url = String.format("https://www.youtube.com/playlist?list=%s", playlistId);
+        String url = "watchlater".equals(playlistId) ? "https://www.bilibili.com/watchlater/" :
+                "https://www.bilibili.com/list/ml" + Uri.encode(playlistId);
         return Uri.parse(url);
     }
 
@@ -244,20 +238,6 @@ public class Utils {
     public static boolean checkActivity(Activity activity) {
         return activity != null && !activity.isDestroyed() && !activity.isFinishing();
     }
-
-    public static void updateRemoteControlService(Context context) {
-        if (context == null || VERSION.SDK_INT <= 19) { // Eltex NPE fix
-            return;
-        }
-
-        if (RemoteControlData.instance(context).isRemoteListeningEnabled()) {
-            // Service that prevents the app from destroying
-            startService(context, RemoteControlService.class);
-        } else {
-            stopService(context, RemoteControlService.class);
-        }
-    }
-
     private static void bindService(Context context, Intent serviceIntent) {
         // https://medium.com/@debuggingisfun/android-auto-stop-background-service-336e8b3ff03c
         // https://medium.com/@debuggingisfun/android-o-work-around-background-service-limitation-e697b2192bc3
@@ -273,22 +253,6 @@ public class Utils {
             }
         }, Context.BIND_AUTO_CREATE);
     }
-
-    public static void startRemoteControlWorkRequest(Context context) {
-        PeriodicWorkRequest workRequest =
-                new PeriodicWorkRequest.Builder(
-                        RemoteControlWorker.class, 30, TimeUnit.MINUTES
-                ).build();
-
-        SafeWorkManager
-                .getInstance(context)
-                .enqueueUniquePeriodicWork(
-                        TASK_ID,
-                        ExistingPeriodicWorkPolicy.KEEP,
-                        workRequest
-                );
-    }
-
     /**
      * Volume: 0 - 100
      */
@@ -936,11 +900,6 @@ public class Utils {
     public static void updateChannels(Context context) {
         startReceiver(context, UPDATE_CHANNELS_RECEIVER_CLASS_NAME);
     }
-
-    public static void startRemoteControl(Context context) {
-        startReceiver(context, REMOTE_CONTROL_RECEIVER_CLASS_NAME);
-    }
-
     /**
      * Finish the app but remain running services
      */
@@ -989,7 +948,7 @@ public class Utils {
         try {
             Intent intent = new Intent(
                     Intent.ACTION_VIEW,
-                    Uri.parse(String.format("https://www.youtube.com/watch?v=%s&t=%ss", video.videoId, posMs / 1_000)),
+                    convertToFullVideoUrl(video.videoId, (int) (posMs / 1000)),
                     context,
                     Class.forName(BOOTSTRAP_ACTIVITY_CLASS_NAME)
             );
@@ -1312,7 +1271,6 @@ public class Utils {
 
     public static boolean fixRetrofitErrors(@NonNull Context context, Throwable error) {
         if (error != null && Helpers.contains(error.getMessage(), "No address associated with hostname")) {
-            // java.net.UnknownHostException: Unable to resolve host "www.youtube.com": No address associated with hostname
             PlayerTweaksData playerTweaksData = PlayerTweaksData.instance(context);
             int customDns = PlayerTweaksData.DNS_TYPE_IPV4;
             if (playerTweaksData.getPreferredDnsType() != customDns) {
@@ -1355,8 +1313,6 @@ public class Utils {
         PlayerTweaksData.instance(context).persistNow();
         MainUIData.instance(context).persistNow();
         GeneralData.instance(context).persistNow();
-        MediaServiceData mediaServiceData = MediaServiceData.instance();
-        mediaServiceData.persistNow();
         BlockedChannelData.instance(context).persistNow();
     }
 }

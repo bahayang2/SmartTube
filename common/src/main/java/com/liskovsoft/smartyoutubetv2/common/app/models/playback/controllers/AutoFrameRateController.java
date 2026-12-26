@@ -32,7 +32,6 @@ public class AutoFrameRateController extends BasePlayerController implements Aut
     private static final int AUTO_FRAME_RATE_VIDEO_PAUSE_ID = 22;
     private static final int AUTO_FRAME_RATE_MODES_ID = 23;
     private static final long SHORTS_DURATION_MIN_MS = 30 * 1_000;
-    private static final long SHORTS_DURATION_MAX_MS = 61 * 1_000;
     private final AutoFrameRateHelper mAutoFrameRateHelper;
     private final ModeSyncManager mModeSyncManager;
     private final Runnable mApplyAfr = this::applyAfr;
@@ -286,7 +285,6 @@ public class AutoFrameRateController extends BasePlayerController implements Aut
         String resolutionSwitch = context.getString(R.string.resolution_switch);
         String doubleRefreshRate = context.getString(R.string.double_refresh_rate);
         String skip24Rate = context.getString(R.string.skip_24_rate);
-        String skipShorts = context.getString(R.string.skip_shorts);
         List<OptionItem> options = new ArrayList<>();
 
         OptionItem afrEnableOption = UiOptionItem.from(afrEnable, afrEnableDesc, optionItem -> {
@@ -309,22 +307,17 @@ public class AutoFrameRateController extends BasePlayerController implements Aut
             playerData.setSkip24RateEnabled(optionItem.isSelected());
             onSkip24RateCallback.run();
         }, playerData.isSkip24RateEnabled());
-        OptionItem skipShortsOption = UiOptionItem.from(skipShorts, optionItem -> {
-            playerData.setSkipShortsEnabled(optionItem.isSelected());
-        }, playerData.isSkipShortsEnabled());
 
         afrResSwitchOption.setRequired(afrEnableOption);
         afrFpsCorrectionOption.setRequired(afrEnableOption);
         doubleRefreshRateOption.setRequired(afrEnableOption);
         skip24RateOption.setRequired(afrEnableOption);
-        skipShortsOption.setRequired(afrEnableOption);
 
         options.add(afrEnableOption);
         options.add(afrResSwitchOption);
         options.add(afrFpsCorrectionOption);
         options.add(doubleRefreshRateOption);
         options.add(skip24RateOption);
-        options.add(skipShortsOption);
 
         return OptionCategory.from(AUTO_FRAME_RATE_ID, OptionCategory.TYPE_CHECKBOX_LIST, afrEnable, options);
     }
@@ -371,10 +364,6 @@ public class AutoFrameRateController extends BasePlayerController implements Aut
         }
 
         // NOTE: Avoid detecting shorts by Video.isShorts. Because this is working only in certain places (e.g. Shorts section).
-        return isEmbedPlayer() || getPlayer().getDurationMs() <= SHORTS_DURATION_MIN_MS || isSkipShortsPrefs();
-    }
-
-    private boolean isSkipShortsPrefs() {
-        return getPlayerData().isSkipShortsEnabled() && (getPlayer().getVideo().isShorts || getPlayer().getDurationMs() <= SHORTS_DURATION_MAX_MS);
+        return isEmbedPlayer() || getPlayer().getDurationMs() <= SHORTS_DURATION_MIN_MS;
     }
 }

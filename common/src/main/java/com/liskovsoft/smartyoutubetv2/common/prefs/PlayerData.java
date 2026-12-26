@@ -61,7 +61,6 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     private float mAspectRatio;
     private int mRotationAngle;
     private boolean mIsVideoFlipEnabled;
-    private int mSeekPreviewMode;
     private float mSpeed;
     private float mLastSpeed;
     private boolean mIsAfrEnabled;
@@ -88,7 +87,6 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     private float mSubtitlePosition;
     private boolean mIsNumberKeySeekEnabled;
     private boolean mIsSkip24RateEnabled;
-    private boolean mIsSkipShortsEnabled;
     private boolean mIsLiveChatEnabled;
     private List<FormatItem> mLastSubtitleFormats;
     private List<String> mEnabledSubtitlesPerChannel;
@@ -163,12 +161,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     }
 
     public int getSeekPreviewMode() {
-        return mSeekPreviewMode;
-    }
-
-    public void setSeekPreviewMode(int mode) {
-        mSeekPreviewMode = mode;
-        persistState();
+        return SEEK_PREVIEW_NONE;
     }
 
     public boolean isSeekConfirmPauseEnabled() {
@@ -692,15 +685,6 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         persistState();
     }
 
-    public boolean isSkipShortsEnabled() {
-        return mIsSkipShortsEnabled;
-    }
-
-    public void setSkipShortsEnabled(boolean enable) {
-        mIsSkipShortsEnabled = enable;
-        persistState();
-    }
-
     public boolean isLiveChatEnabled() {
         return mIsLiveChatEnabled;
     }
@@ -788,7 +772,6 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         mOKButtonBehavior = Helpers.parseInt(split, 0, OK_ONLY_UI);
         mUiHideTimeoutSec = Helpers.parseInt(split, 1, 3);
         // mIsAbsoluteDateEnabled
-        mSeekPreviewMode = Helpers.parseInt(split, 3, SEEK_PREVIEW_SINGLE);
         mIsSeekConfirmPauseEnabled = Helpers.parseBoolean(split, 4, false);
         mIsClockEnabled = Helpers.parseBoolean(split, 5, true);
         mIsRemainingTimeEnabled = Helpers.parseBoolean(split, 6, true);
@@ -843,7 +826,6 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         mIsSpeedPerChannelEnabled = Helpers.parseBoolean(split, 56, true);
         String[] speeds = Helpers.parseArray(split, 57);
         mPitch = Helpers.parseFloat(split, 58, 1.0f);
-        mIsSkipShortsEnabled = Helpers.parseBoolean(split, 59, false);
         mLastAudioLanguages = Helpers.parseStrList(split, 60);
         mIsVideoFlipEnabled = Helpers.parseBoolean(split, 61, false);
         mIsAudioDelayEnabled = Helpers.parseBoolean(split, 62, false);
@@ -875,7 +857,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
 
     private void persistStateInt() {
         mPrefs.setProfileData(VIDEO_PLAYER_DATA, Helpers.mergeData(mOKButtonBehavior, mUiHideTimeoutSec, null,
-                mSeekPreviewMode, mIsSeekConfirmPauseEnabled, mIsClockEnabled, mIsRemainingTimeEnabled, mBackgroundMode, null,
+                null, mIsSeekConfirmPauseEnabled, mIsClockEnabled, mIsRemainingTimeEnabled, mBackgroundMode, null,
                 mVideoFormat, mAudioFormat, mSubtitleFormat, mVideoBufferType, mSubtitleStyleIndex, mResizeMode, mSpeed,
                 mIsAfrEnabled, mIsAfrFpsCorrectionEnabled, mIsAfrResSwitchEnabled, null, mAudioDelayMs, mIsAllSpeedEnabled, null, null,
                 mIsLegacyCodecsForced, mSleepTimerHours, null, null, mIsQualityInfoEnabled, mIsSpeedPerVideoEnabled, mAspectRatio,
@@ -883,7 +865,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
                 mIsSeekConfirmPlayEnabled, mSeekIncrementMs, null, mSubtitleScale, mPlayerVolume, mIsTooltipsEnabled, mSubtitlePosition,
                 mIsNumberKeySeekEnabled, mIsSkip24RateEnabled, mAfrPauseMs, mIsLiveChatEnabled, mLastSubtitleFormats, mLastSpeed, mRotationAngle,
                 mZoomPercents, mPlaybackMode, mAudioLanguage, mSubtitleLanguage, mEnabledSubtitlesPerChannel, mIsSubtitlesPerChannelEnabled,
-                mIsSpeedPerChannelEnabled, Helpers.mergeArray(mSpeeds.values().toArray()), mPitch, mIsSkipShortsEnabled, mLastAudioLanguages,
+                mIsSpeedPerChannelEnabled, Helpers.mergeArray(mSpeeds.values().toArray()), mPitch, null, mLastAudioLanguages,
                 mIsVideoFlipEnabled, mIsAudioDelayEnabled
         ));
     }

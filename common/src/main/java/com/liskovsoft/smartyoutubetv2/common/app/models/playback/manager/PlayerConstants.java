@@ -5,7 +5,6 @@ import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
 public interface PlayerConstants {
     int PROTOCOL_NONE = 0;
     int PROTOCOL_DASH = 1;
-    int PROTOCOL_SABR = 2;
     int PROTOCOL_HLS = 3;
     int PLAYBACK_MODE_PAUSE = 0;
     int PLAYBACK_MODE_CLOSE = 1;

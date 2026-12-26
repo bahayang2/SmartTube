@@ -54,11 +54,11 @@ android {
     
     defaultConfig {
         // values linked with applicationId: searchable.searchSuggestAuthority, searchable.searchSuggestIntentData, VideoContract.CONTENT_AUTHORITY
-        applicationId "app.smarttube"
-        minSdkVersion project.properties.minSdkVersion
+        applicationId "app.smarttube.bilibili"
+        minSdkVersion 26
         targetSdkVersion project.properties.targetSdkVersion
-        versionCode 2492
-        versionName "33.02"
+        versionCode 2494
+        versionName "33.02.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
 
@@ -160,16 +160,21 @@ android {
     // NOTE: The main goal of prefixing a flavor is to group flavors' folders together
     productFlavors {
         stbeta {
-            applicationId "org.smarttube.beta"
+            applicationId "app.smarttube.bilibili.beta"
+            resValue "string", "search_authority", "app.smarttube.bilibili.beta.search"
+            resValue "string", "search_video_uri", "content://app.smarttube.bilibili.beta.search/video"
             targetSdkVersion project.properties.compileSdkVersion
         }
         ststable {
-            applicationId "org.smarttube.stable"
+            applicationId "app.smarttube.bilibili.stable"
+            resValue "string", "search_authority", "app.smarttube.bilibili.stable.search"
+            resValue "string", "search_video_uri", "content://app.smarttube.bilibili.stable.search/video"
             targetSdkVersion project.properties.compileSdkVersion
         }
         stfdroid {
-            applicationId "app.smarttube.fdroid"
-            minSdkVersion 21
+            applicationId "app.smarttube.bilibili"
+            resValue "string", "search_authority", "app.smarttube.bilibili.search"
+            resValue "string", "search_video_uri", "content://app.smarttube.bilibili.search/video"
             targetSdkVersion project.properties.compileSdkVersion
 
             // The content of Universal apk
@@ -229,7 +234,7 @@ dependencies {
     implementation project(':common')
     implementation project(':sharedutils')
     implementation project(':mediaserviceinterfaces')
-    implementation project(':youtubeapi')
+    implementation project(':bilibili')
     implementation project(':chatkit')
     implementation project(':doubletapplayerview')
 

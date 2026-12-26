@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        minSdkVersion project.ext.minSdkVersion
+        minSdkVersion 26
         targetSdkVersion project.ext.targetSdkVersion
         versionCode 2
         versionName "0.2"
@@ -48,7 +48,7 @@ dependencies {
     implementation project(':leanback-1.0.0')
     implementation project(':sharedutils')
     implementation project(':mediaserviceinterfaces')
-    implementation project(':youtubeapi')
+    implementation project(':bilibili')
 
     //implementation 'com.android.support:leanback-v17:' + supportLibraryVersion
     implementation 'androidx.leanback:leanback:' + leanbackXVersion

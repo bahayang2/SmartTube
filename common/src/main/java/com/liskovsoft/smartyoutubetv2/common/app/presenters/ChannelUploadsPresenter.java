@@ -5,14 +5,10 @@ import android.content.Context;
 import android.text.TextUtils;
 
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
-import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
-import com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
@@ -21,7 +17,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMe
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter.VideoMenuCallback;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelUploadsView;
-import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.OnComplete;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.OnError;
@@ -30,13 +25,10 @@ import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.OnMediaGro
 import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 
-import java.util.List;
-
 public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> implements VideoGroupPresenter {
     private static final String TAG = ChannelUploadsPresenter.class.getSimpleName();
     @SuppressLint("StaticFieldLeak")
     private static ChannelUploadsPresenter sInstance;
-    private final BrowseProcessorManager mBrowseProcessor;
     private Disposable mUpdateAction;
     private Disposable mScrollAction;
     private Video mChannel;
@@ -45,7 +37,6 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
 
     public ChannelUploadsPresenter(Context context) {
         super(context);
-        mBrowseProcessor = new BrowseProcessorManager(getContext(), this::syncItem);
     }
 
     public static ChannelUploadsPresenter instance(Context context) {
@@ -134,7 +125,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
 
     public void openChannel(Video item) {
         // Working with uploads or playlists
-        if (item == null || (!item.hasNestedItems() && !item.hasPlaylist())) {
+        if (item == null || (!item.hasChannel() && !item.hasPlaylist() && !item.hasReloadPageKey())) {
             return;
         }
 
@@ -154,9 +145,26 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
     }
 
     public void obtainGroup(Video item, OnMediaGroup callback, OnError onError, OnComplete onComplete) {
-        if (item != null && item.mediaItem != null) {
-            obtainGroup(item.mediaItem, callback, onError, onComplete);
+        if (item == null) {
+            return;
         }
+
+        disposeActions();
+        mUpdateAction = obtainUploadsObservable(item)
+                .subscribe(
+                        callback::onMediaGroup,
+                        error -> {
+                            Log.e(TAG, "obtainGroup error: %s", error.getMessage());
+                            if (onError != null) {
+                                onError.onError(error);
+                            }
+                        },
+                        () -> {
+                            if (onComplete != null) {
+                                onComplete.onComplete();
+                            }
+                        }
+                );
     }
 
     public Observable<MediaGroup> obtainUploadsObservable(Video item) {
@@ -164,18 +172,14 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
             return null;
         }
 
-        if (item.mediaItem == null) {
-            item.mediaItem = SimpleMediaItem.from(item);
+        // Pins restored from preferences have IDs but no MediaItem.
+        if (item.hasPlaylist()) {
+            return getContentService().getGroupObserve(item.playlistId);
         }
-
-        disposeActions();
-
-        return item.hasNestedItems() || item.isChannel() ?
-               getContentService().getGroupObserve(item.mediaItem != null ? item.mediaItem : SimpleMediaItem.from(item)) :
-               item.hasReloadPageKey() ?
-               getContentService().getGroupObserve(item.getReloadPageKey()) :
-               getMediaItemService().getMetadataObserve(item.videoId, item.playlistId, 0, item.playlistParams)
-                       .flatMap(mediaItemMetadata -> Observable.just(findPlaylistRow(mediaItemMetadata)));
+        if (item.hasChannel()) {
+            return getContentService().getGroupObserve("channel:" + item.channelId);
+        }
+        return getContentService().getGroupObserve(item.getReloadPageKey());
     }
 
     public Video getChannel() {
@@ -189,7 +193,6 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
     private void disposeActions() {
         RxHelper.disposeActions(mUpdateAction, mScrollAction);
         MediaServiceManager.instance().disposeActions();
-        mBrowseProcessor.dispose();
     }
 
     private void continueGroup(VideoGroup group) {
@@ -219,7 +222,6 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
                             VideoGroup newGroup = VideoGroup.from(group, continueMediaGroup);
                             if (!continueMediaGroup.isEmpty()) {
                                 getView().update(newGroup);
-                                mBrowseProcessor.process(newGroup);
                             }
                         },
                         error -> {
@@ -233,12 +235,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
     }
 
     private void update(Video item) {
-        // Liked music fix - not all videos displayed. The behavior with other playlists is buggy.
-        if (Helpers.equals(item.playlistId, Video.PLAYLIST_LIKED_MUSIC)) {
-            update(item.getGroup());
-        } else {
-            update(obtainUploadsObservable(item));
-        }
+        update(obtainUploadsObservable(item));
     }
 
     private void update(Observable<MediaGroup> group) {
@@ -254,6 +251,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
                         error -> {
                             Log.e(TAG, "update error: %s", error.getMessage());
                             getView().showProgressBar(false);
+                            MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
                         },
                         () -> getView().showProgressBar(false)
                 );
@@ -276,60 +274,15 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
     }
 
     private void update(VideoGroup group) {
-        disposeActions();
-
         if (getView() == null || group == null) {
             return;
         }
 
         getView().update(group);
-        mBrowseProcessor.process(group);
-
-        // Hide loading as long as first group received
-        if (!group.isEmpty()) {
-            getView().showProgressBar(false);
+        getView().showProgressBar(false);
+        if (group.isEmpty()) {
+            MessageHelpers.showMessage(getContext(), R.string.section_is_empty);
         }
-    }
-
-    private void obtainGroup(MediaItem mediaItem, OnMediaGroup callback, OnError onError, OnComplete onComplete) {
-        Log.d(TAG, "obtainGroup: Start loading group...");
-
-        disposeActions();
-
-        mUpdateAction = obtainUploadsObservable(Video.from(mediaItem))
-                .subscribe(
-                        callback::onMediaGroup,
-                        error -> {
-                            Log.e(TAG, "obtainGroup error: %s", error.getMessage());
-                            if (onError != null) {
-                                onError.onError(error);
-                            }
-                        },
-                        () -> {
-                            if (onComplete != null) {
-                                onComplete.onComplete();
-                            }
-                        }
-                );
-    }
-
-    /**
-     * Playlist usually is the first row with media items.<br/>
-     * NOTE: before playlist may be the video description row
-     */
-    private MediaGroup findPlaylistRow(MediaItemMetadata mediaItemMetadata) {
-        if (mediaItemMetadata == null || mediaItemMetadata.getSuggestions() == null) {
-            return null;
-        }
-
-        for (MediaGroup group : mediaItemMetadata.getSuggestions()) {
-            List<MediaItem> mediaItems = group.getMediaItems();
-            if (mediaItems != null && !mediaItems.isEmpty()) {
-                return group;
-            }
-        }
-
-        return null;
     }
 
     public void clear() {
@@ -347,6 +300,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
             return;
         }
 
+        mBaseGroup = null;
         if (mPendingGroup != null) {
             getView().clear();
             update(mPendingGroup);

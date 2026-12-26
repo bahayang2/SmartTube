@@ -14,7 +14,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter.ChannelHeaderCallback;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.MultipleRowsFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
-import com.liskovsoft.googlecommon.common.helpers.YouTubeHelper;
+import com.liskovsoft.bilibili.ServiceHelper;
 
 public class ChannelFragment extends MultipleRowsFragment implements ChannelView {
     private static final String TAG = ChannelFragment.class.getSimpleName();
@@ -59,7 +59,7 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
                     String title = mChannelPresenter.getChannel().getTitle();
                     String subs = mChannelPresenter.getChannel().subscriberCount;
 
-                    return Helpers.toString(YouTubeHelper.createInfo(Helpers.firstNonNull(author, title), subs));
+                    return Helpers.toString(ServiceHelper.createInfo(Helpers.firstNonNull(author, title), subs));
                 }
             });
         }

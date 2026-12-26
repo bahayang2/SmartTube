@@ -8,7 +8,6 @@ import androidx.annotation.Nullable;
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
-import com.liskovsoft.mediaserviceinterfaces.NotificationsService;
 import com.liskovsoft.mediaserviceinterfaces.SignInService;
 import com.liskovsoft.mediaserviceinterfaces.SignInService.OnAccountChange;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
@@ -16,7 +15,6 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
-import com.liskovsoft.mediaserviceinterfaces.data.NotificationState;
 import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -33,7 +31,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import com.liskovsoft.bilibili.BiliServiceManager;
 
 import io.reactivex.Observable;
 import io.reactivex.Scheduler;
@@ -52,7 +50,6 @@ public class MediaServiceManager implements OnAccountChange {
     private final MediaItemService mItemService;
     private final ContentService mContentService;
     private final SignInService mSignInService;
-    private final NotificationsService mNotificationsService;
     private Disposable mMetadataAction;
     private Disposable mUploadsAction;
     private Disposable mRowsAction;
@@ -105,11 +102,10 @@ public class MediaServiceManager implements OnAccountChange {
     }
 
     private MediaServiceManager() {
-        ServiceManager service = YouTubeServiceManager.instance();
+        ServiceManager service = BiliServiceManager.instance();
         mItemService = service.getMediaItemService();
         mContentService = service.getContentService();
         mSignInService = service.getSignInService();
-        mNotificationsService = service.getNotificationsService();
 
         mSignInService.addOnAccountChange(this);
     }
@@ -255,7 +251,7 @@ public class MediaServiceManager implements OnAccountChange {
      * (18+) isn't played (see ServiceManager#allowRestrictedVideos).
      */
     public static Observable<MediaItemFormatInfo> getFormatInfoObserve(String videoId) {
-        ServiceManager service = YouTubeServiceManager.instance();
+        ServiceManager service = BiliServiceManager.instance();
         Context context = GlobalPreferences.context();
 
         service.allowRestrictedVideos(context == null || !GeneralData.instance(context).isChildModeEnabled());
@@ -408,19 +404,7 @@ public class MediaServiceManager implements OnAccountChange {
         }
 
         mHistoryAction = RxHelper.execute(historyObservable, error -> setHistoryBroken(true), () -> setHistoryBroken(false));
-    }
-
-    public void hideNotification(Video item) {
-        if (item != null && item.belongsToNotifications()) {
-            RxHelper.execute(mNotificationsService.hideNotificationObserve(item.mediaItem));
-        }
-    }
-
-    public void setNotificationState(NotificationState state, OnError onError) {
-        RxHelper.execute(mNotificationsService.setNotificationStateObserve(state), onError::onError);
-    }
-
-    public void addToWatchLaterPlaylist(Video video) {
+    }    public void addToWatchLaterPlaylist(Video video) {
         addRemoveFromWatchLaterPlaylist(video, true);
     }
 

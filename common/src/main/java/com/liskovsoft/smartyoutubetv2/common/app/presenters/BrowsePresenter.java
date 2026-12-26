@@ -10,7 +10,6 @@ import androidx.annotation.Nullable;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
-import com.liskovsoft.sharedutils.locale.LocaleUtility;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
@@ -20,7 +19,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
-import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.PasswordError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.SignInError;
@@ -32,12 +30,10 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.Channel
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.SectionMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter.VideoMenuCallback;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.channelgroup.ChannelGroupServiceWrapper;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.SectionPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager;
-import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
@@ -69,7 +65,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final Map<Integer, Callable<List<Video>>> mLocalGridMappings;
     private final Map<Integer, BrowseSection> mSectionsMapping;
     private final AppDataSourceManager mDataSourcePresenter;
-    private final BrowseProcessorManager mBrowseProcessor;
     private final List<Disposable> mActions;
     private final Runnable mRefreshSection = this::refresh;
     private BrowseSection mCurrentSection;
@@ -90,7 +85,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mSectionsMapping = new HashMap<>();
         MediaServiceManager.instance().addAccountListener(this);
 
-        mBrowseProcessor = new BrowseProcessorManager(getContext(), this::syncItem);
         mActions = new ArrayList<>();
 
         initSectionMappings();
@@ -147,7 +141,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
-        Utils.testUrl("https://www.youtube.com", () -> refresh(false));
+        refresh(false);
     }
 
     private void saveSelectedItems() {
@@ -183,28 +177,23 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void initSectionMapping() {
-        String country = LocaleUtility.getCurrentLocale(getContext()).getCountry();
         int uploadsType = getMainUIData().isUploadsOldLookEnabled() ? BrowseSection.TYPE_GRID : BrowseSection.TYPE_MULTI_GRID;
 
+        mSectionsMapping.clear();
         mSectionsMapping.put(MediaGroup.TYPE_HOME, new BrowseSection(MediaGroup.TYPE_HOME, getContext().getString(R.string.header_home), BrowseSection.TYPE_ROW, R.drawable.icon_home, false));
-        mSectionsMapping.put(MediaGroup.TYPE_SHORTS, new BrowseSection(MediaGroup.TYPE_SHORTS, getContext().getString(R.string.header_shorts), BrowseSection.TYPE_SHORTS_GRID, R.drawable.icon_shorts));
         mSectionsMapping.put(MediaGroup.TYPE_TRENDING, new BrowseSection(MediaGroup.TYPE_TRENDING, getContext().getString(R.string.header_trending), BrowseSection.TYPE_ROW, R.drawable.icon_trending));
-        mSectionsMapping.put(MediaGroup.TYPE_KIDS_HOME, new BrowseSection(MediaGroup.TYPE_KIDS_HOME, getContext().getString(R.string.header_kids_home), BrowseSection.TYPE_ROW, R.drawable.icon_kids_home));
         mSectionsMapping.put(MediaGroup.TYPE_SPORTS, new BrowseSection(MediaGroup.TYPE_SPORTS, getContext().getString(R.string.header_sports), BrowseSection.TYPE_ROW, R.drawable.icon_sports));
         mSectionsMapping.put(MediaGroup.TYPE_LIVE, new BrowseSection(MediaGroup.TYPE_LIVE, getContext().getString(R.string.badge_live), BrowseSection.TYPE_ROW, R.drawable.icon_live));
-        mSectionsMapping.put(MediaGroup.TYPE_MY_VIDEOS, new BrowseSection(MediaGroup.TYPE_MY_VIDEOS, getContext().getString(R.string.my_videos), BrowseSection.TYPE_GRID, R.drawable.icon_playlist));
+        mSectionsMapping.put(MediaGroup.TYPE_MY_VIDEOS, new BrowseSection(MediaGroup.TYPE_MY_VIDEOS, getContext().getString(R.string.my_videos), BrowseSection.TYPE_GRID, R.drawable.icon_playlist, true));
         mSectionsMapping.put(MediaGroup.TYPE_GAMING, new BrowseSection(MediaGroup.TYPE_GAMING, getContext().getString(R.string.header_gaming), BrowseSection.TYPE_ROW, R.drawable.icon_gaming));
-        if (!Helpers.equalsAny(country, "RU", "BY")) {
-            mSectionsMapping.put(MediaGroup.TYPE_NEWS, new BrowseSection(MediaGroup.TYPE_NEWS, getContext().getString(R.string.header_news), BrowseSection.TYPE_ROW, R.drawable.icon_news));
-        }
+        mSectionsMapping.put(MediaGroup.TYPE_NEWS, new BrowseSection(MediaGroup.TYPE_NEWS, getContext().getString(R.string.header_news), BrowseSection.TYPE_ROW, R.drawable.icon_news));
         mSectionsMapping.put(MediaGroup.TYPE_MUSIC, new BrowseSection(MediaGroup.TYPE_MUSIC, getContext().getString(R.string.header_music), BrowseSection.TYPE_ROW, R.drawable.icon_music));
-        mSectionsMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, new BrowseSection(MediaGroup.TYPE_CHANNEL_UPLOADS, getContext().getString(R.string.header_channels), uploadsType, R.drawable.icon_channels, false));
-        mSectionsMapping.put(MediaGroup.TYPE_SUBSCRIPTIONS, new BrowseSection(MediaGroup.TYPE_SUBSCRIPTIONS, getContext().getString(R.string.header_subscriptions), BrowseSection.TYPE_GRID, R.drawable.icon_subscriptions, false));
+        mSectionsMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, new BrowseSection(MediaGroup.TYPE_CHANNEL_UPLOADS, getContext().getString(R.string.header_channels), uploadsType, R.drawable.icon_channels, true));
+        mSectionsMapping.put(MediaGroup.TYPE_SUBSCRIPTIONS, new BrowseSection(MediaGroup.TYPE_SUBSCRIPTIONS, getContext().getString(R.string.header_subscriptions), BrowseSection.TYPE_GRID, R.drawable.icon_subscriptions, true));
         mSectionsMapping.put(MediaGroup.TYPE_HISTORY, new BrowseSection(MediaGroup.TYPE_HISTORY, getContext().getString(R.string.header_history), BrowseSection.TYPE_GRID, R.drawable.icon_history, true));
         mSectionsMapping.put(MediaGroup.TYPE_BLOCKED_CHANNELS,
                 new BrowseSection(MediaGroup.TYPE_BLOCKED_CHANNELS, getContext().getString(R.string.header_blocked_channels), BrowseSection.TYPE_GRID, R.drawable.icon_blocked_channels, false));
-        mSectionsMapping.put(MediaGroup.TYPE_USER_PLAYLISTS, new BrowseSection(MediaGroup.TYPE_USER_PLAYLISTS, getContext().getString(R.string.header_playlists), BrowseSection.TYPE_ROW, R.drawable.icon_playlist, false));
-        mSectionsMapping.put(MediaGroup.TYPE_NOTIFICATIONS, new BrowseSection(MediaGroup.TYPE_NOTIFICATIONS, getContext().getString(R.string.header_notifications), BrowseSection.TYPE_GRID, R.drawable.icon_notification, false));
+        mSectionsMapping.put(MediaGroup.TYPE_USER_PLAYLISTS, new BrowseSection(MediaGroup.TYPE_USER_PLAYLISTS, getContext().getString(R.string.header_playlists), BrowseSection.TYPE_ROW, R.drawable.icon_playlist, true));
         mSectionsMapping.put(MediaGroup.TYPE_PLAYBACK_QUEUE, new BrowseSection(MediaGroup.TYPE_PLAYBACK_QUEUE, getContext().getString(R.string.playback_queue_category_title), BrowseSection.TYPE_GRID, R.drawable.icon_queue, false));
 
         if (getSidebarService().isSettingsSectionEnabled()) {
@@ -215,7 +204,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private void initRowAndGridMapping() {
         mRowMapping.put(MediaGroup.TYPE_HOME, getContentService().getHomeObserve());
         mRowMapping.put(MediaGroup.TYPE_TRENDING, getContentService().getTrendingObserve());
-        mRowMapping.put(MediaGroup.TYPE_KIDS_HOME, getContentService().getKidsHomeObserve());
         mRowMapping.put(MediaGroup.TYPE_SPORTS, getContentService().getSportsObserve());
         mRowMapping.put(MediaGroup.TYPE_LIVE, getContentService().getLiveObserve());
         mRowMapping.put(MediaGroup.TYPE_NEWS, getContentService().getNewsObserve());
@@ -223,11 +211,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mRowMapping.put(MediaGroup.TYPE_GAMING, getContentService().getGamingObserve());
         mRowMapping.put(MediaGroup.TYPE_USER_PLAYLISTS, getContentService().getPlaylistRowsObserve());
 
-        mGridMapping.put(MediaGroup.TYPE_SHORTS, getContentService().getShortsObserve());
         mGridMapping.put(MediaGroup.TYPE_SUBSCRIPTIONS, getContentService().getSubscriptionsObserve());
         mGridMapping.put(MediaGroup.TYPE_HISTORY, getContentService().getHistoryObserve());
         mGridMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, getContentService().getSubscribedChannelsByNewContentObserve());
-        mGridMapping.put(MediaGroup.TYPE_NOTIFICATIONS, getNotificationsService().getNotificationItemsObserve());
         mGridMapping.put(MediaGroup.TYPE_MY_VIDEOS, getContentService().getMyVideosObserve());
     }
 
@@ -238,9 +224,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         for (Video item : pinnedItems) {
             if (item != null) {
-                if (item.sectionId == -1) { // pinned channel or playlist
-                    BrowseSection section = createPinnedSection(item);
-                    mSections.add(section);
+                if (isPinnedContent(item)) {
+                    mSections.add(createPinnedSection(item));
+                    createPinnedMapping(item);
                 } else {
                     BrowseSection section = mSectionsMapping.get(item.sectionId);
 
@@ -252,14 +238,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
     }
 
-    private void initPinnedCallbacks() {
-        Collection<Video> pinnedItems = getSidebarService().getPinnedItems();
-
-        for (Video item : pinnedItems) {
-            if (item != null && item.sectionId == -1) {
-                createPinnedMapping(item);
-            }
-        }
+    private boolean isPinnedContent(Video item) {
+        return item.sectionId == -1 && (item.hasChannel() || item.hasPlaylist() || item.hasReloadPageKey());
     }
 
     private void initSettingsGridMapping() {
@@ -305,10 +285,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         int bootSectionId = getSidebarService().getBootSectionId();
 
-        // Empty Home on first run fix. Switch to something non-empty.
-        if (!getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
-            bootSectionId = MediaGroup.TYPE_MUSIC;
-        }
+        // A saved section may no longer exist in this profile.
+        mBootSectionIndex = Math.max(0, findSectionIndex(MediaGroup.TYPE_HOME));
 
         int index = 0;
 
@@ -338,7 +316,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     private void initPinnedData() {
         initPinnedSections();
-        initPinnedCallbacks();
         initPasswordSection();
     }
 
@@ -435,7 +412,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
-        // Check that channels new look enabled and we're on the first columnAdd commentMore actions
+        // The first column selects a creator; the second opens a video.
         if (belongsToChannelUploadsMultiGrid(item)) {
             if (getMainUIData().isUploadsAutoLoadEnabled()) {
                 VideoActionPresenter.instance(getContext()).apply(item);
@@ -548,7 +525,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         enableSection(MediaGroup.TYPE_NEWS, enable);
         enableSection(MediaGroup.TYPE_HOME, enable);
         enableSection(MediaGroup.TYPE_TRENDING, enable);
-        enableSection(MediaGroup.TYPE_SHORTS, enable);
+        enableSection(MediaGroup.TYPE_SPORTS, enable);
+        enableSection(MediaGroup.TYPE_LIVE, enable);
+        enableSection(MediaGroup.TYPE_MY_VIDEOS, enable);
     }
 
     public void enableSection(int sectionId, boolean enable) {
@@ -562,23 +541,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     public void pinItem(Video item) {
-        if (getView() == null) {
+        if (getView() == null || item == null || !isPinnedContent(item)) {
             return;
         }
 
-        int idx = getSidebarService().addPinnedItem(item);
-
-        createPinnedMapping(item);
-
-        BrowseSection newSection = createPinnedSection(item);
-        if (!mSections.contains(newSection)) {
-            if (idx != -1) {
-                mSections.add(idx, newSection);
-            } else {
-                mSections.add(newSection);
-            }
-        }
-        getView().addSection(idx, newSection);
+        getSidebarService().addPinnedItem(item);
+        // Stored positions can include unsupported sections from older profiles.
+        updateSections();
     }
 
     public void pinItem(String title, int resId, ErrorFragmentData data) {
@@ -647,7 +616,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private void updateSection(BrowseSection section) {
         switch (section.getType()) {
             case BrowseSection.TYPE_GRID:
-            case BrowseSection.TYPE_SHORTS_GRID:
                 if (mGridMapping.containsKey(section.getId())) {
                     Observable<MediaGroup> group = mGridMapping.get(section.getId());
                     updateVideoGrid(section, group, section.isAuthOnly());
@@ -736,8 +704,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         mediaGroups -> {
                             getView().showProgressBar(false);
 
-                            filterHomeIfNeeded(mediaGroups);
-
                             for (MediaGroup mediaGroup : mediaGroups) {
                                 if (mediaGroup.isEmpty()) {
                                     Log.e(TAG, "loadRowsHeader: MediaGroup is empty. Group Name: " + mediaGroup.getTitle());
@@ -751,7 +717,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                                 }
 
                                 getView().updateSection(videoGroup);
-                                mBrowseProcessor.process(videoGroup);
 
                                 continueGroupIfNeeded(videoGroup, false);
                             }
@@ -802,7 +767,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             VideoGroup videoGroup = VideoGroup.from(baseGroup, mediaGroup);
                             appendLocalHistory(videoGroup);
                             getView().updateSection(videoGroup);
-                            mBrowseProcessor.process(videoGroup);
 
                             continueGroupIfNeeded(videoGroup);
                         },
@@ -843,15 +807,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         MediaGroup mediaGroup = group.getMediaGroup();
 
-        Observable<MediaGroup> continuation;
-
-        //if (mediaGroup.getType() == MediaGroup.TYPE_SUGGESTIONS) { // Pinned playlist
-        //    continuation = mItemService.continueGroupObserve(mediaGroup);
-        //} else {
-        //    continuation = getContentService().continueGroupObserve(mediaGroup);
-        //}
-
-        continuation = getContentService().continueGroupObserve(mediaGroup);
+        Observable<MediaGroup> continuation = getContentService().continueGroupObserve(mediaGroup);
 
         Disposable continueAction = continuation
                 .subscribe(
@@ -860,7 +816,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
                             VideoGroup videoGroup = VideoGroup.from(group, continueGroup);
                             getView().updateSection(videoGroup);
-                            mBrowseProcessor.process(videoGroup);
 
                             continueGroupIfNeeded(videoGroup, showLoading);
                         },
@@ -895,6 +850,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 getView().showProgressBar(false);
                 VideoGroup videoGroup = VideoGroup.from(getCurrentSection());
                 appendLocalHistory(videoGroup);
+                videoGroup.setAction(VideoGroup.ACTION_REPLACE);
                 getView().updateSection(videoGroup);
             } else {
                 getView().showProgressBar(false);
@@ -923,7 +879,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         RxHelper.disposeActions(mActions);
         Utils.removeCallbacks(mRefreshSection);
         mLastUpdateTimeMs = -1;
-        mBrowseProcessor.dispose();
     }
 
     private void updateChannelUploadsMultiGrid(Video item) {
@@ -931,7 +886,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
-        updateVideoGrid(mCurrentSection, ChannelUploadsPresenter.instance(getContext()).obtainUploadsObservable(item), 1, false);
+        updateVideoGrid(mCurrentSection, ChannelUploadsPresenter.instance(getContext()).obtainUploadsObservable(item), 1, true);
     }
 
     private boolean belongsToChannelUploadsMultiGrid(Video item) {
@@ -1022,44 +977,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         return result != null ? result : previousSection;
     }
 
-    private void filterHomeIfNeeded(List<MediaGroup> mediaGroups) {
-        if (mediaGroups == null || !isHomeSection()) {
-            return;
-        }
-
-        Helpers.removeIf(mediaGroups, value -> Helpers.containsAny(
-                value.getTitle(),
-                "Primetime", // Free movies and shows row
-                "News", // Top news
-                "news", // Top news
-                "NBA TV", // Sports
-                "The Life of a Showgirl", // Taylor Swift ADS
-                "FIFA", // Sports (FIFA World Cup 2026™)
-                "FORMULA 1" // Sports (FORMULA 1 BRITISH GRAND PRIX)
-        ) || Helpers.equalsAny(
-                value.getTitle(),
-                //getContext().getString(R.string.news_row_name),
-                getContext().getString(R.string.breaking_news_row_name),
-                getContext().getString(R.string.covid_news_row_name)
-        ));
-    }
-
-    private int moveToTopIfNeeded(MediaGroup mediaGroup) {
-        if (mediaGroup == null) {
-            return -1;
-        }
-
-        return Helpers.equalsAny(mediaGroup.getTitle(), getContext().getString(R.string.trending_row_name)) ? 0 : -1;
-    }
-
-    private Observable<MediaGroup> createPinnedGridAction(Video item) {
-        if (item.channelGroupId != null) {
-            return getContentService().getRssFeedObserve(ChannelGroupServiceWrapper.instance(getContext()).findChannelIdsForGroup(item.channelGroupId));
-        }
-
-        return ChannelUploadsPresenter.instance(getContext()).obtainUploadsObservable(item);
-    }
-
     private Observable<List<MediaGroup>> createPinnedRowAction(Video item) {
         return ChannelPresenter.instance(getContext()).obtainChannelObservable(item.channelId);
     }
@@ -1140,13 +1057,16 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     public void onAccountChanged(Account account) {
         Log.d(TAG, "On account changed");
 
+        disposeActions();
+        mCurrentVideo = null;
+        initSectionMappings();
+        updateChannelSorting();
+        updatePlaylistsStyle();
+
         if (getView() == null) {
             return;
         }
 
-        initSectionMappings();
-        updateChannelSorting();
-        updatePlaylistsStyle();
         updateSections();
     }
 
@@ -1161,24 +1081,24 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         mSections.clear();
-        appendToSections(getContext().getString(R.string.header_notifications), R.drawable.icon_notification, new PasswordError(getContext()));
+        appendToSections(getContext().getString(R.string.enter_account_password), R.drawable.icon_settings, new PasswordError(getContext()));
     }
 
     private void createPinnedMapping(Video item) {
         if (enableRows(item)) {
             mRowMapping.put(item.getId(), createPinnedRowAction(item));
         } else {
-            mGridMapping.put(item.getId(), createPinnedGridAction(item));
+            mGridMapping.put(item.getId(), ChannelUploadsPresenter.instance(getContext()).obtainUploadsObservable(item));
         }
     }
 
     private BrowseSection createPinnedSection(Video item) {
         return new BrowseSection(
-                item.getId(), item.getTitle(), enableRows(item) ? BrowseSection.TYPE_ROW : BrowseSection.TYPE_GRID, R.drawable.icon_pin, item.getCardImageUrl(), false, item);
+                item.getId(), item.getTitle(), enableRows(item) ? BrowseSection.TYPE_ROW : BrowseSection.TYPE_GRID, R.drawable.icon_pin, item.getCardImageUrl(), item.hasPlaylist(), item);
     }
 
     private boolean enableRows(Video item) {
-        return getMainUIData().isPinnedChannelRowsEnabled() && item.hasChannel() && !item.isPlaylistAsChannel();
+        return getMainUIData().isPinnedChannelRowsEnabled() && item.isChannel() && !item.isPlaylistAsChannel();
     }
 
     private void handleLoadError(Throwable error) {
@@ -1188,22 +1108,28 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         getView().showProgressBar(false);
 
-        if (getView().isEmpty() || error != null) {
-            ErrorFragmentData errorFragmentData;
-            if (error != null && !Helpers.containsAny(error.getMessage(), "fromNullable result is null")) {
-                errorFragmentData = new CategoryEmptyError(getContext(), error);
-            } else if (getSignInService().isSigned()) {
-                errorFragmentData = new CategoryEmptyError(getContext(), null);
-            } else {
-                errorFragmentData = new SignInError(getContext());
+        // Bilibili emits rows separately. Keep usable rows if a later request fails.
+        if (!getView().isEmpty()) {
+            return;
+        }
+
+        getView().showError(new ErrorFragmentData() {
+            @Override
+            public void onAction() {
+                refresh();
             }
 
-            getView().showError(errorFragmentData);
-
-            if (Utils.fixRetrofitErrors(getContext(), error)) {
-                return;
+            @Override
+            public String getMessage() {
+                return getContext().getString(error == null ? R.string.section_is_empty : R.string.msg_cant_load_content);
             }
 
+            @Override
+            public String getActionText() {
+                return getContext().getString(R.string.refresh_section);
+            }
+        });
+        if (error != null) {
             Utils.postDelayed(mRefreshSection, 30_000);
         }
     }

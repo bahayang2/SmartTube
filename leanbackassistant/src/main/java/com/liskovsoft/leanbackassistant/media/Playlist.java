@@ -16,14 +16,14 @@ package com.liskovsoft.leanbackassistant.media;
 
 import androidx.tvprovider.media.tv.TvContractCompat;
 
-import com.liskovsoft.googlecommon.common.helpers.ServiceHelper;
+import com.liskovsoft.bilibili.ServiceHelper;
 import com.liskovsoft.leanbackassistant.media.ClipService.GroupCallback;
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.helpers.Helpers;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import com.liskovsoft.bilibili.BiliServiceManager;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -174,7 +174,7 @@ public final class Playlist {
             return null;
         }
 
-        ServiceManager service = YouTubeServiceManager.instance();
+        ServiceManager service = BiliServiceManager.instance();
         ContentService contentService = service.getContentService();
         MediaGroup selectedGroup = mCallback.call(contentService);
 
@@ -192,6 +192,7 @@ public final class Playlist {
                     if (mediaGroup == null) {
                         break;
                     }
+                    selectedGroup = mediaGroup;
                     mediaItems.addAll(mediaGroup.getMediaItems());
                 }
 

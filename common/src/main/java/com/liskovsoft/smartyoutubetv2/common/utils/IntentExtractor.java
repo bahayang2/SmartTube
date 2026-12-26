@@ -5,205 +5,51 @@ import android.net.Uri;
 
 import com.liskovsoft.sharedutils.helpers.GlobalConstants;
 import com.liskovsoft.sharedutils.helpers.Helpers;
-import com.liskovsoft.sharedutils.querystringparser.UrlQueryString;
-import com.liskovsoft.sharedutils.querystringparser.UrlQueryStringFactory;
 
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class IntentExtractor {
     public static final String RESTART_INTENT = "RESTART_INTENT";
     public static final String INCOGNITO_INTENT = "INCOGNITO_INTENT";
     public static final String ADD_TO_QUEUE_INTENT = "add_to_queue";
-    private static final String TAG = IntentExtractor.class.getSimpleName();
-    /**
-     * Browser: https://www.youtube.com/results?search_query=twice<br/>
-     * Amazon: youtube://search?query=linkin+park&isVoice=true
-     */
-    private static final String[] SEARCH_KEYS = {"search_query", "query", "q"};
-    private static final String VIDEO_ID_KEY = "v";
-    private static final String VIDEO_TIME_KEY = "t";
-    private static final String VIDEO_ID_LIST_KEY = "video_ids";
-    /**
-     * https://youtube.com/channel/BLABLA/video
-     */
-    private static final String CHANNEL_KEY = "channel";
-    private static final String USER_KEY = "user";
-    private static final String CHANNEL_ALT_KEY = "c";
-    private static final String USER_URL = "/user/";
-    private static final String SUBSCRIPTIONS_URL = "https://www.youtube.com/tv#/zylon-surface?c=FEsubscriptions"; // last 'resume' param isn't parsed by intent and should be removed
-    private static final String HISTORY_URL = "https://www.youtube.com/tv#/zylon-surface?c=FEmy_youtube"; // last 'resume' param isn't parsed by intent and should be removed
-    private static final String RECOMMENDED_URL = "https://www.youtube.com/tv#/zylon-surface?c=default"; // last 'resume' param isn't parsed by intent and should be removed
-    private static final String PLAYLIST_KEY = "list";
-    private static final String VND_SCHEME = "vnd.youtube"; // vnd.youtube://8kKDjRmHp0g
-    private static final Pattern timePattern = Pattern.compile("(\\d+)([A-Za-z]{0,2})");
-    private static final Pattern voiceQueryPattern = Pattern.compile(":\\{\"query\":\"([^\"]*)\"");
+    private static final String SUBSCRIPTIONS_URL = "https://t.bilibili.com/";
+    private static final String HISTORY_URL = "https://www.bilibili.com/account/history";
+    private static final String RECOMMENDED_URL = "https://www.bilibili.com/";
 
     public static String extractVideoId(Intent intent) {
-        if (isEmptyIntent(intent)) {
-            return null;
-        }
-
         Uri uri = extractUri(intent);
-
-        if (extractVoiceQuery(uri) != null) {
-            return null;
+        if (uri == null) return null;
+        List<String> path = uri.getPathSegments();
+        if ("live.bilibili.com".equals(uri.getHost()) && path.size() == 1 && path.get(0).matches("[0-9]+")) {
+            return "live:" + path.get(0);
         }
-
-        // Don't Uri directly or you might get UnsupportedOperationException on some urls.
-        UrlQueryString parser = UrlQueryStringFactory.parse(uri);
-        String videoId = parser.get(VIDEO_ID_KEY);
-
-        if (videoId == null) {
-            // https://youtube.com/watch_videos?video_ids=xdq_sYfmN6c,xdq_sYfmN6c
-            String idList = parser.get(VIDEO_ID_LIST_KEY);
-
-            if (idList != null) {
-                // temp solution: use one video from the list
-                videoId = idList.split(",")[0];
-            } else if (VND_SCHEME.equals(uri.getScheme())) {
-                videoId = extractVndVideoId(uri);
-            } else {
-                // Suppose that link type is https://youtu.be/lBeMDqcWTG8
-                videoId = uri.getLastPathSegment();
-            }
-        }
-
-        if (!isValid(videoId)) {
-            return null;
-        }
-
-        return videoId;
+        if (path.size() != 2 || !"video".equals(path.get(0)) || !path.get(1).matches("BV[0-9a-zA-Z]{10}")) return null;
+        String cid = uri.getQueryParameter("cid");
+        return path.get(1) + (cid != null && cid.matches("[0-9]+") ? ":" + cid : "");
     }
 
-    /**
-     * Browser: https://www.youtube.com/results?search_query=twice<br/>
-     * Amazon: youtube://search?query=linkin+park&isVoice=true
-     */
     public static String extractSearchText(Intent intent) {
-        if (isEmptyIntent(intent)) {
-            return null;
+        if (intent == null) return null;
+        if (Intent.ACTION_SEARCH.equals(intent.getAction()) || "android.media.action.MEDIA_PLAY_FROM_SEARCH".equals(intent.getAction())) {
+            String query = intent.getStringExtra("query");
+            if (query != null) return query;
         }
-
-        String voiceQuery = extractVoiceQuery(extractUri(intent));
-
-        if (voiceQuery != null) {
-            return voiceQuery;
-        }
-
-        // Don't Uri directly or you might get UnsupportedOperationException on some urls.
-        UrlQueryString parser;
-        try {
-            parser = UrlQueryStringFactory.parse(extractUri(intent));
-        } catch (IllegalArgumentException e) {
-            // URLDecoder: Illegal hex characters in escape (%) pattern : % T
-            e.printStackTrace();
-            return null;
-        }
-
-        for (String searchKey : SEARCH_KEYS) {
-            String searchText = parser.get(searchKey);
-
-            if (searchText != null) {
-                return searchText;
-            }
-        }
-
-        return null;
+        Uri uri = extractUri(intent);
+        return uri != null && "search.bilibili.com".equals(uri.getHost()) ? uri.getQueryParameter("keyword") : null;
     }
 
-    /**
-     * Data: https://www.youtube.com/channel/UCtDjOV5nk982w35AIdVDuNw
-     */
     public static String extractChannelId(Intent intent) {
-        if (isEmptyIntent(intent) || isATVChannelUrl(intent)) {
-            return null;
-        }
-
-        // https://youtube.com/channel/BLABLA/video
-        // Don't Uri directly or you might get UnsupportedOperationException on some urls.
-        Uri url = extractUri(intent);
-        UrlQueryString parser = UrlQueryStringFactory.parse(url);
-
-        // https://youtube.com/channel/UCIy_mMwdwbC6GkRSm6gqo6Q
-        String channelId = parser.get(CHANNEL_KEY);
-
-        if (channelId == null) {
-            // https://www.youtube.com/c/IngaMezerya
-            channelId = parser.get(CHANNEL_ALT_KEY);
-
-            if (channelId == null) {
-                // https://youtube.com/user/RVLucius
-                channelId = parser.get(USER_KEY);
-            }
-
-            if (channelId != null) {
-                channelId = "@" + channelId; // add the prefix to quickly distinguish later
-            }
-        }
-
-        if (channelId == null) {
-            // https://www.youtube.com/@IngaMezerya or https://youtu.be/builditbasement
-            String lastPathSegment = url.getLastPathSegment();
-
-            // NOTE: can't distinguish a share video link (https://youtu.be/LpNVf8sczqU) from a non-prefix channel link (https://youtu.be/builditbasement)
-
-            if (Helpers.startsWith(lastPathSegment, "@")) {
-                channelId = lastPathSegment;
-            }
-        }
-
-        return channelId;
+        Uri uri = extractUri(intent);
+        if (uri == null || !"space.bilibili.com".equals(uri.getHost()) || uri.getPathSegments().isEmpty()) return null;
+        String mid = uri.getPathSegments().get(0);
+        return mid.matches("[0-9]+") ? mid : null;
     }
 
-    /**
-     * Data: https://www.youtube.com/playlist?list=RDCLAK5uy_mk6AmqcHgCRhyJuYsQz5CCVdCF4SRGivs
-     */
     public static String extractPlaylistId(Intent intent) {
-        if (isEmptyIntent(intent)) {
-            return null;
-        }
-
-        UrlQueryString parser = UrlQueryStringFactory.parse(extractUri(intent));
-
-        return parser.get(PLAYLIST_KEY);
-    }
-
-    /**
-     * Handles both forms:<br/>
-     * vnd.youtube://8kKDjRmHp0g (hierarchical, id is the host)<br/>
-     * vnd.youtube:8kKDjRmHp0g (opaque, host is null)<br/>
-     * vnd.youtube:8kKDjRmHp0g?t=30 (opaque, host is null)
-     */
-    private static String extractVndVideoId(Uri uri) {
-        String host = uri.getHost();
-
-        if (host != null) {
-            return host;
-        }
-
-        String ssp = uri.getSchemeSpecificPart();
-
-        if (ssp == null) {
-            return null;
-        }
-
-        if (ssp.startsWith("//")) {
-            ssp = ssp.substring(2);
-        }
-
-        int queryStart = ssp.indexOf('?');
-
-        if (queryStart != -1) {
-            ssp = ssp.substring(0, queryStart);
-        }
-
-        return ssp;
-    }
-
-    private static boolean isValid(String videoId) {
-        return videoId != null && videoId.length() == 11;
+        Uri uri = extractUri(intent);
+        if (uri == null || uri.getPath() == null) return null;
+        if (uri.getPath().matches("/watchlater/?")) return "watchlater";
+        return uri.getPath().matches("/list/ml[0-9]+/?") ? uri.getLastPathSegment().substring(2) : null;
     }
 
     public static boolean hasData(Intent intent) {
@@ -214,9 +60,7 @@ public class IntentExtractor {
      * ATV: Channel icon url
      */
     public static boolean isATVChannelUrl(Intent intent) {
-        return intent != null
-                && extractUri(intent) != null
-                && Helpers.startsWithAny(extractUri(intent).toString(), SUBSCRIPTIONS_URL, HISTORY_URL, RECOMMENDED_URL);
+        return isSubscriptionsUrl(intent) || isHistoryUrl(intent) || isRecommendedUrl(intent);
     }
 
     /**
@@ -225,7 +69,7 @@ public class IntentExtractor {
     public static boolean isSubscriptionsUrl(Intent intent) {
         return intent != null
                 && extractUri(intent) != null
-                && Helpers.startsWith(extractUri(intent).toString(), SUBSCRIPTIONS_URL);
+                && SUBSCRIPTIONS_URL.equals(extractUri(intent).toString());
     }
 
     /**
@@ -234,7 +78,7 @@ public class IntentExtractor {
     public static boolean isHistoryUrl(Intent intent) {
         return intent != null
                 && extractUri(intent) != null
-                && Helpers.startsWith(extractUri(intent).toString(), HISTORY_URL);
+                && HISTORY_URL.equals(extractUri(intent).toString());
     }
 
     /**
@@ -243,7 +87,7 @@ public class IntentExtractor {
     public static boolean isRecommendedUrl(Intent intent) {
         return intent != null
                 && extractUri(intent) != null
-                && Helpers.startsWith(extractUri(intent).toString(), RECOMMENDED_URL);
+                && RECOMMENDED_URL.equals(extractUri(intent).toString());
     }
 
     public static boolean isRootUrl(Intent intent) {
@@ -269,30 +113,9 @@ public class IntentExtractor {
     }
 
     public static long extractVideoTimeMs(Intent intent) {
-        if (isEmptyIntent(intent)) {
-            return -1;
-        }
-
-        UrlQueryString parser = UrlQueryStringFactory.parse(extractUri(intent));
-        String time = parser.get(VIDEO_TIME_KEY);
-
-        List<String> matches = Helpers.findAll(time, timePattern);
-
-        if (matches == null) {
-            return -1;
-        }
-
-        long result = 0;
-
-        for (String match : matches) {
-            long parsed = parseTimeStr(match);
-            if (parsed == -1) {
-                return -1;
-            }
-            result += parsed;
-        }
-
-        return result;
+        Uri uri = extractUri(intent);
+        String time = uri == null ? null : uri.getQueryParameter("t");
+        return time != null && time.matches("[0-9]{1,9}") ? Long.parseLong(time) * 1000 : -1;
     }
 
     public static String extractAccountName(Intent intent) {
@@ -303,67 +126,16 @@ public class IntentExtractor {
         return intent.getStringExtra("account_name");
     }
 
-    /**
-     * Example: https://www.youtube.com/tv?voice={"youtubeAssistantRequest":{"query":"Russian YouTube","queryIntent":"CgxTZWFyY2hJbnRlbnQSFAoFcXVlcnkSCxoJCgdSdXNzaWFuEiYKCGRvY190eXBlEhoaGAoWWU9VVFVCRV9ET0NfVFlQRV9WSURFTw==","youtubeAssistantParams":{"personalDataParams":{"showPersonalData":false}},"enablePrefetchLogging":true},"updateYoutubeSettings":{"enableSafetyMode":false,"enablePersonalResults":false},"hasEntityBar":false}&command_id=CWGIYL6nN8Gi3AP_5Y6wAQ&launch=voice&vq=Russian%20YouTube
-     */
-    private static String extractVoiceQuery(Uri data) {
-        return Helpers.runMultiMatcher(data.toString(), voiceQueryPattern);
-    }
-
-    private static boolean isEmptyIntent(Intent intent) {
-        return intent == null || (!Intent.ACTION_VIEW.equals(intent.getAction()) && !Intent.ACTION_SEND.equals(intent.getAction())) || extractUri(intent) == null;
-    }
-
     private static Uri extractUri(Intent intent) {
-        if (intent == null) {
-            return null;
+        if (intent == null) return null;
+        Uri uri = intent.getData();
+        if (uri == null && Intent.ACTION_SEND.equals(intent.getAction())) {
+            String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+            if (text != null) uri = Uri.parse(text);
         }
-
-        return intent.getData() != null ? intent.getData() :
-                intent.getStringExtra(Intent.EXTRA_TEXT) != null ?
-                        Uri.parse(intent.getStringExtra(Intent.EXTRA_TEXT)) : null;
-    }
-
-    private static long parseTimeStr(String time) {
-        if (time == null) {
-            return -1;
-        }
-
-        Matcher matcher = timePattern.matcher(time);
-
-        if (!matcher.matches()) {
-            return -1;
-        }
-
-        String strValue = matcher.group(1);
-        String unit = matcher.group(2);
-
-        long multiplier = 1;
-
-        if (unit != null && !unit.isEmpty()) {
-            switch (unit.toLowerCase()) {
-                case "s":
-                    multiplier = 1000;
-                    break;
-                case "m":
-                    multiplier = 60 * 1000;
-                    break;
-                case "h":
-                    multiplier = 60 * 60 * 1000;
-                    break;
-                default:
-                    return -1;
-            }
-        } else {
-            // Assume seconds if no unit is present
-            multiplier = 1000;
-        }
-
-        try {
-            return multiplier * Long.parseLong(strValue);
-        } catch (NumberFormatException e) {
-            return -1;
-        }
+        if (uri == null || !("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) ||
+                uri.getHost() == null || !uri.getHost().endsWith(".bilibili.com") || uri.getUserInfo() != null) return null;
+        return uri;
     }
 
     public static boolean isRestartIntent(Intent intent) {
@@ -372,7 +144,6 @@ public class IntentExtractor {
 
     /**
      * Add the video to the playback queue instead of interrupting what is playing.<br/>
-     * Example: am start -a android.intent.action.VIEW -d 'https://youtu.be/VIDEO_ID' --ez add_to_queue true
      */
     public static boolean isAddToQueueIntent(Intent intent) {
         return intent != null && (intent.getBooleanExtra(ADD_TO_QUEUE_INTENT, false)

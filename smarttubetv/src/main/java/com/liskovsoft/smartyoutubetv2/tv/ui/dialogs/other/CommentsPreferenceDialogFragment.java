@@ -92,7 +92,11 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
                     .apply(ViewUtil.glideOptions())
                     .circleCrop() // resize image
                     .into(imageView));
-        adapter.setLoadMoreListener((page, totalItemsCount) -> mCommentsReceiver.onLoadMore(mCurrentGroup));
+        adapter.setLoadMoreListener((page, totalItemsCount) -> {
+            if (mCurrentGroup != null && !TextUtils.isEmpty(mCurrentGroup.getNextCommentsKey())) {
+                mCommentsReceiver.onLoadMore(mCurrentGroup);
+            }
+        });
         adapter.setOnMessageViewClickListener((v, message) -> mCommentsReceiver.onCommentClicked(message.getCommentItem()));
         adapter.setOnMessageViewLongClickListener((v, message) -> mCommentsReceiver.onCommentLongClicked(message.getCommentItem()));
         adapter.setOnMessageViewFocusListener((view1, message) -> mFocusedMessage = message);

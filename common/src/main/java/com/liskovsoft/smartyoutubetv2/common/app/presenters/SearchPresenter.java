@@ -5,6 +5,7 @@ import android.content.Context;
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.SearchOptions;
+import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
@@ -19,7 +20,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.VideoActionP
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
-import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
@@ -32,22 +32,16 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private static final String TAG = SearchPresenter.class.getSimpleName();
     @SuppressLint("StaticFieldLeak")
     private static SearchPresenter sInstance;
-    private final BrowseProcessorManager mBrowseProcessor;
     private Disposable mScrollAction;
     private Disposable mLoadAction;
     private String mSearchText;
     private boolean mIsVoice;
     private boolean mStartPlay;
-    private int mUploadDateOptions;
-    private int mDurationOptions;
-    private int mTypeOptions;
-    private int mFeatureOptions;
-    private int mSortingOptions;
+    private int mSearchType = SearchOptions.TYPE_VIDEO;
     private Video mCurrentVideo;
 
     private SearchPresenter(Context context) {
         super(context);
-        mBrowseProcessor = new BrowseProcessorManager(getContext(), this::syncItem);
     }
 
     public static SearchPresenter instance(Context context) {
@@ -85,11 +79,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         super.onFinish();
 
         mSearchText = null;
-        mUploadDateOptions = 0;
-        mDurationOptions = 0;
-        mTypeOptions = 0;
-        mFeatureOptions = 0;
-        mSortingOptions = 0;
+        mSearchType = SearchOptions.TYPE_VIDEO;
         mIsVoice = false;
     }
 
@@ -178,22 +168,25 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
         getView().clearSearch();
 
-        mLoadAction = contentService.getSearchObserve(searchText,
-                mUploadDateOptions | mDurationOptions | mTypeOptions | mFeatureOptions | mSortingOptions)
+        mLoadAction = contentService.getSearchObserve(searchText, mSearchType)
                 .subscribe(
                         mediaGroups -> {
                             Log.d(TAG, "Receiving results for '%s'", searchText);
                             for (MediaGroup mediaGroup : mediaGroups) {
                                 VideoGroup group = VideoGroup.from(mediaGroup);
+                                if (group.isEmpty()) {
+                                    MessageHelpers.showMessage(getContext(), R.string.nothing_found);
+                                    continue;
+                                }
                                 startPlayFirstVideo(group);
                                 getView().updateSearch(group);
-                                mBrowseProcessor.process(group);
                             }
                         },
                         error -> {
                             Log.e(TAG, "loadSearchData error: %s", error.getMessage());
                             if (getView() != null) {
                                 getView().showProgressBar(false);
+                                MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
                             }
                         },
                         () -> {
@@ -226,7 +219,6 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                         continueMediaGroup -> {
                             VideoGroup newGroup = VideoGroup.from(group, continueMediaGroup);
                             getView().updateSearch(newGroup);
-                            mBrowseProcessor.process(newGroup);
                         },
                         error -> {
                             Log.e(TAG, "continueGroup error: %s", error.getMessage());
@@ -270,6 +262,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     public void startPlay(String searchText) {
+        mSearchType = SearchOptions.TYPE_VIDEO;
         startSearch(searchText, false, true);
     }
 
@@ -314,116 +307,28 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         if (getSearchData().isSearchHistoryDisabled()) {
             MediaServiceManager.instance().clearSearchHistory();
         }
-        mBrowseProcessor.dispose();
     }
 
     private void showSettingsDialog() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
-        appendFilterByDateCategory(settingsPresenter);
-        appendFilterByDurationCategory(settingsPresenter);
-        appendFilterByTypeCategory(settingsPresenter);
-        appendFilterByFeatureCategory(settingsPresenter);
-        appendSortByCategory(settingsPresenter);
-
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_search));
-    }
-
-    private void appendFilterByDateCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
 
+        // Bilibili searches one result type at a time, including live rooms.
         for (int[] pair : new int[][] {
-                {R.string.upload_date_any, 0},
-                {R.string.upload_date_last_hour, SearchOptions.UPLOAD_DATE_LAST_HOUR},
-                {R.string.upload_date_today, SearchOptions.UPLOAD_DATE_TODAY},
-                {R.string.upload_date_this_week, SearchOptions.UPLOAD_DATE_THIS_WEEK},
-                {R.string.upload_date_this_month, SearchOptions.UPLOAD_DATE_THIS_MONTH},
-                {R.string.upload_date_this_year, SearchOptions.UPLOAD_DATE_THIS_YEAR}}) {
-            options.add(UiOptionItem.from(getContext().getString(pair[0]),
-                    optionItem -> {
-                        mUploadDateOptions = pair[1];
-                        loadSearchResult();
-                    },
-                    mUploadDateOptions == pair[1]));
-        }
-
-        settingsPresenter.appendRadioCategory(getContext().getString(R.string.upload_date), options);
-    }
-
-    private void appendFilterByDurationCategory(AppDialogPresenter settingsPresenter) {
-        List<OptionItem> options = new ArrayList<>();
-
-        for (int[] pair : new int[][] {
-                {R.string.video_duration_any, 0},
-                {R.string.video_duration_under_4, SearchOptions.DURATION_UNDER_4},
-                {R.string.video_duration_between_4_20, SearchOptions.DURATION_BETWEEN_4_20},
-                {R.string.video_duration_over_20, SearchOptions.DURATION_OVER_20}}) {
-            options.add(UiOptionItem.from(getContext().getString(pair[0]),
-                    optionItem -> {
-                        mDurationOptions = pair[1];
-                        loadSearchResult();
-                    },
-                    mDurationOptions == pair[1]));
-        }
-
-        settingsPresenter.appendRadioCategory(getContext().getString(R.string.video_duration), options);
-    }
-
-    private void appendFilterByTypeCategory(AppDialogPresenter settingsPresenter) {
-        List<OptionItem> options = new ArrayList<>();
-
-        for (int[] pair : new int[][] {
-                {R.string.content_type_any, 0},
                 {R.string.content_type_video, SearchOptions.TYPE_VIDEO},
                 {R.string.content_type_channel, SearchOptions.TYPE_CHANNEL},
-                {R.string.content_type_playlist, SearchOptions.TYPE_PLAYLIST},
-                {R.string.content_type_movie, SearchOptions.TYPE_MOVIE}}) {
+                {R.string.video_feature_live, SearchOptions.FEATURE_LIVE}}) {
             options.add(UiOptionItem.from(getContext().getString(pair[0]),
                     optionItem -> {
-                        mTypeOptions = pair[1];
+                        mSearchType = pair[1];
                         loadSearchResult();
                     },
-                    mTypeOptions == pair[1]));
+                    mSearchType == pair[1]));
         }
 
         settingsPresenter.appendRadioCategory(getContext().getString(R.string.content_type), options);
-    }
-
-    private void appendFilterByFeatureCategory(AppDialogPresenter settingsPresenter) {
-        List<OptionItem> options = new ArrayList<>();
-
-        for (int[] pair : new int[][] {
-                {R.string.video_feature_live, SearchOptions.FEATURE_LIVE},
-                {R.string.video_feature_4k, SearchOptions.FEATURE_4K},
-                {R.string.video_feature_hdr, SearchOptions.FEATURE_HDR}}) {
-            options.add(UiOptionItem.from(getContext().getString(pair[0]),
-                    optionItem -> {
-                        mFeatureOptions = optionItem.isSelected() ? mFeatureOptions | pair[1] : mFeatureOptions & ~pair[1];
-                        loadSearchResult();
-                    },
-                    (mFeatureOptions & pair[1]) == pair[1]));
-        }
-
-        settingsPresenter.appendCheckedCategory(getContext().getString(R.string.video_features), options);
-    }
-
-    private void appendSortByCategory(AppDialogPresenter settingsPresenter) {
-        List<OptionItem> options = new ArrayList<>();
-
-        for (int[] pair : new int[][] {
-                {R.string.sort_by_relevance, 0},
-                {R.string.sort_by_date, SearchOptions.SORT_BY_UPLOAD_DATE},
-                {R.string.sort_by_views, SearchOptions.SORT_BY_VIEW_COUNT},
-                {R.string.sort_by_rating, SearchOptions.SORT_BY_RATING}}) {
-            options.add(UiOptionItem.from(getContext().getString(pair[0]),
-                    optionItem -> {
-                        mSortingOptions = pair[1];
-                        loadSearchResult();
-                    },
-                    mSortingOptions == pair[1]));
-        }
-
-        settingsPresenter.appendRadioCategory(getContext().getString(R.string.search_sorting), options);
+        settingsPresenter.showDialog(getContext().getString(R.string.settings_search));
     }
 
     public void forceFinish() {

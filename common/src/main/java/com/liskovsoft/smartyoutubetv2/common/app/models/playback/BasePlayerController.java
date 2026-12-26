@@ -10,7 +10,6 @@ import com.google.android.exoplayer2.Format;
 import com.liskovsoft.mediaserviceinterfaces.CommentsService;
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
-import com.liskovsoft.mediaserviceinterfaces.NotificationsService;
 import com.liskovsoft.mediaserviceinterfaces.SignInService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
@@ -27,15 +26,12 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 import com.liskovsoft.smartyoutubetv2.common.misc.ScreensaverManager;
-import com.liskovsoft.smartyoutubetv2.common.prefs.SponsorBlockData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
-import com.liskovsoft.smartyoutubetv2.common.prefs.RemoteControlData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
-import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
+import com.liskovsoft.bilibili.BiliServiceManager;
 
 public abstract class BasePlayerController implements PlayerEventListener {
     private PlaybackPresenter mMainController;
@@ -300,27 +296,12 @@ public abstract class BasePlayerController implements PlayerEventListener {
     protected GeneralData getGeneralData() {
         return GeneralData.instance(getContext());
     }
-
-    protected MediaServiceData getMediaServiceData() {
-        return MediaServiceData.instance();
-    }
-
     protected PlayerTweaksData getPlayerTweaksData() {
         return PlayerTweaksData.instance(getContext());
     }
-
-    protected RemoteControlData getRemoteControlData() {
-        return RemoteControlData.instance(getContext());
-    }
-
     protected VideoStateService getStateService() {
         return VideoStateService.instance(getContext());
     }
-
-    protected SponsorBlockData getSponsorBlockData() {
-        return SponsorBlockData.instance(getContext());
-    }
-
     protected SearchData getSearchData() {
         return SearchData.instance(getContext());
     }
@@ -342,23 +323,18 @@ public abstract class BasePlayerController implements PlayerEventListener {
     }
 
     protected CommentsService getCommentsService() {
-        return YouTubeServiceManager.instance().getCommentsService();
+        return BiliServiceManager.instance().getCommentsService();
     }
 
     protected ContentService getContentService() {
-        return YouTubeServiceManager.instance().getContentService();
+        return BiliServiceManager.instance().getContentService();
     }
 
     protected SignInService getSignInService() {
-        return YouTubeServiceManager.instance().getSignInService();
+        return BiliServiceManager.instance().getSignInService();
     }
-
-    protected NotificationsService getNotificationsService() {
-        return YouTubeServiceManager.instance().getNotificationsService();
-    }
-
     protected MediaItemService getMediaItemService() {
-        return YouTubeServiceManager.instance().getMediaItemService();
+        return BiliServiceManager.instance().getMediaItemService();
     }
 
     protected SearchPresenter getSearchPresenter() {

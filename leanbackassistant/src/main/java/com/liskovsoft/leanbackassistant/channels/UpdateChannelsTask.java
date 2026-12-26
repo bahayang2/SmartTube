@@ -1,6 +1,7 @@
 package com.liskovsoft.leanbackassistant.channels;
 
 import android.content.Context;
+import com.liskovsoft.bilibili.BiliSignInService;
 
 import androidx.annotation.RequiresApi;
 
@@ -34,9 +35,11 @@ public class UpdateChannelsTask {
     private void updateChannels() {
         if (Helpers.isATVChannelsSupported(mContext)) {
             try {
-                updateOrPublishChannel(mService.getSubscriptionsPlaylist());
                 updateOrPublishChannel(mService.getRecommendedPlaylist());
-                updateOrPublishChannel(mService.getHistoryPlaylist());
+                if (BiliSignInService.instance().isSigned()) {
+                    updateOrPublishChannel(mService.getSubscriptionsPlaylist());
+                    updateOrPublishChannel(mService.getHistoryPlaylist());
+                }
             } catch (Exception e) {
                 Log.e(TAG, e.getMessage());
                 e.printStackTrace();
@@ -56,6 +59,7 @@ public class UpdateChannelsTask {
     }
 
     private Playlist getSinglePreferredPlaylist() {
+        if (!BiliSignInService.instance().isSigned()) return mService.getRecommendedPlaylist();
         Playlist playlist = null;
 
         switch (mPrefs.getRecommendedPlaylistType()) {

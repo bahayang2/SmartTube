@@ -17,16 +17,10 @@ import com.google.android.exoplayer2.source.dash.DashMediaSource;
 import com.google.android.exoplayer2.source.dash.DefaultDashChunkSource;
 import com.google.android.exoplayer2.source.dash.manifest.DashManifest;
 import com.google.android.exoplayer2.source.dash.manifest.DashManifestParser;
-import com.google.android.exoplayer2.source.dash.manifest.DashManifestParser2;
 import com.google.android.exoplayer2.source.dash.manifest.Period;
 import com.google.android.exoplayer2.source.dash.manifest.ProgramInformation;
 import com.google.android.exoplayer2.source.dash.manifest.UtcTimingElement;
 import com.google.android.exoplayer2.source.hls.HlsMediaSource;
-import com.google.android.exoplayer2.source.sabr.DefaultSabrChunkSource;
-import com.google.android.exoplayer2.source.sabr.SabrChunkSource;
-import com.google.android.exoplayer2.source.sabr.SabrMediaSource;
-import com.google.android.exoplayer2.source.sabr.manifest.SabrManifest;
-import com.google.android.exoplayer2.source.sabr.manifest.SabrManifestParser;
 import com.google.android.exoplayer2.source.smoothstreaming.DefaultSsChunkSource;
 import com.google.android.exoplayer2.source.smoothstreaming.SsMediaSource;
 import com.google.android.exoplayer2.upstream.DataSource;
@@ -35,26 +29,20 @@ import com.google.android.exoplayer2.upstream.DefaultDataSourceFactory;
 import com.google.android.exoplayer2.upstream.DefaultHttpDataSourceFactory;
 import com.google.android.exoplayer2.upstream.HttpDataSource;
 import com.google.android.exoplayer2.util.Util;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
+import com.liskovsoft.bilibili.BiliHttp;
 import com.liskovsoft.sharedutils.cronet.CronetManager;
 import com.liskovsoft.sharedutils.helpers.FileHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.errors.DashDefaultLoadErrorHandlingPolicy;
-import com.liskovsoft.smartyoutubetv2.common.exoplayer.errors.SabrDefaultLoadErrorHandlingPolicy;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.errors.TrackErrorFixer;
-import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.LiveStartBuffer;
-import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.SabrLiveHeadFetcher;
-import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.SabrSessionRefresher;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.googlecommon.common.helpers.DefaultHeaders;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 import okhttp3.OkHttpClient;
 
@@ -63,8 +51,7 @@ public class ExoMediaSourceFactory {
     @SuppressLint("StaticFieldLeak")
     //private static ExoMediaSourceFactory sInstance;
     private static final int MAX_SEGMENTS_PER_LOAD = 1; // default - 1 (1-5)
-    private static final int SABR_READ_TIMEOUT_MS = 4_000;
-    private static final String USER_AGENT = DefaultHeaders.APP_USER_AGENT;
+    private static final String USER_AGENT = BiliHttp.USER_AGENT;
     @SuppressLint("StaticFieldLeak")
     private static final DefaultBandwidthMeter BANDWIDTH_METER = new DefaultBandwidthMeter();
     private final Context mContext;
@@ -73,28 +60,10 @@ public class ExoMediaSourceFactory {
     private static final String HLS_PLAYLIST_EXTENSION = "m3u8";
     private static final boolean USE_BANDWIDTH_METER = false;
     private TrackErrorFixer mTrackErrorFixer;
-    private SabrSessionRefresher.Listener mStreamsRefreshListener;
     private DataSource.Factory mMediaDataSourceFactory;
-    private DataSource.Factory mSabrMediaDataSourceFactory;
-
-    /**
-     * At the process start, before any video's formats are fetched: a live stream whose formats have no URLs is asked its head over
-     * SABR (see SabrLiveHead)
-     */
-    public static void installSabrLiveHead() {
-        SabrLiveHeadFetcher.install();
-    }
 
     public ExoMediaSourceFactory(Context context) {
         mContext = context;
-    }
-
-    public MediaSource fromSabrFormatInfo(MediaItemFormatInfo formatInfo) {
-        return buildSabrMediaSource(formatInfo);
-    }
-
-    public MediaSource fromDashFormatInfo(MediaItemFormatInfo formatInfo) {
-        return buildDashMediaSource(formatInfo);
     }
 
     public MediaSource fromDashManifest(InputStream dashManifest) {
@@ -128,28 +97,26 @@ public class ExoMediaSourceFactory {
      * @return A new DataSource factory.
      */
     private DataSource.Factory buildDataSourceFactory(boolean useBandwidthMeter) {
-        return buildDataSourceFactory(useBandwidthMeter, (int) OkHttpManager.getReadTimeoutMs());
-    }
-
-    private DataSource.Factory buildDataSourceFactory(boolean useBandwidthMeter, int readTimeoutMs) {
         DefaultBandwidthMeter bandwidthMeter = useBandwidthMeter ? BANDWIDTH_METER : null;
-        return new DefaultDataSourceFactory(mContext, bandwidthMeter, buildHttpDataSourceFactory(useBandwidthMeter, readTimeoutMs));
+        return new DefaultDataSourceFactory(mContext, bandwidthMeter, buildHttpDataSourceFactory(bandwidthMeter));
     }
 
     /**
      * Returns a new HttpDataSource factory.
      *
-     * @param useBandwidthMeter Whether to set {@link #BANDWIDTH_METER} as a listener to the new
-     *                          DataSource factory.
+     * @param bandwidthMeter Optional transfer listener.
      * @return A new HttpDataSource factory.
      */
-    private HttpDataSource.Factory buildHttpDataSourceFactory(boolean useBandwidthMeter, int readTimeoutMs) {
+    private HttpDataSource.Factory buildHttpDataSourceFactory(DefaultBandwidthMeter bandwidthMeter) {
         PlayerTweaksData tweaksData = PlayerTweaksData.instance(mContext);
         int source = tweaksData.getPlayerDataSource();
-        DefaultBandwidthMeter bandwidthMeter = useBandwidthMeter ? BANDWIDTH_METER : null;
-        return source == PlayerTweaksData.PLAYER_DATA_SOURCE_OKHTTP ? buildOkHttpDataSourceFactory(bandwidthMeter, readTimeoutMs) :
+        int readTimeoutMs = (int) OkHttpManager.getReadTimeoutMs();
+        HttpDataSource.Factory factory = source == PlayerTweaksData.PLAYER_DATA_SOURCE_OKHTTP ? buildOkHttpDataSourceFactory(bandwidthMeter) :
                         source == PlayerTweaksData.PLAYER_DATA_SOURCE_CRONET && CronetManager.getEngine(mContext) != null ? buildCronetDataSourceFactory(bandwidthMeter, readTimeoutMs) :
                                 buildDefaultHttpDataSourceFactory(bandwidthMeter, readTimeoutMs);
+        // Signed CDN URLs need the web referer, never the account's API cookies.
+        factory.getDefaultRequestProperties().set("Referer", "https://www.bilibili.com/");
+        return factory;
     }
 
     @SuppressWarnings("deprecation")
@@ -200,45 +167,6 @@ public class ExoMediaSourceFactory {
         }
     }
 
-    private MediaSource buildSabrMediaSource(MediaItemFormatInfo formatInfo) {
-        SabrManifest manifest = getSabrManifest(formatInfo);
-        // A live stream's start buffers a segment more when its server plays it at one position only (see LiveStartBuffer)
-        LiveStartBuffer.onSource(manifest.isLive() ? manifest.liveSegmentTargetDurationSec * C.MICROS_PER_SECOND : C.TIME_UNSET,
-                manifest.isPinnedToLiveEdge());
-
-        // The server asks for the player response again, e.g. as the session expires about 6 h into a video: a new one is swapped in
-        // while the video plays
-        if (formatInfo.getVideoId() != null) {
-            manifest.setSessionRefresher(new SabrSessionRefresher(formatInfo.getVideoId(), mStreamsRefreshListener));
-        }
-
-        // Are you using FrameworkSampleSource or ExtractorSampleSource when you build your player?
-        SabrMediaSource sabrSource = new SabrMediaSource.Factory(
-                getSabrChunkSourceFactory(),
-                null
-        )
-                .setLoadErrorHandlingPolicy(new SabrDefaultLoadErrorHandlingPolicy())
-                .createMediaSource(manifest);
-        if (mTrackErrorFixer != null) {
-            sabrSource.addEventListener(Utils.sHandler, mTrackErrorFixer);
-        }
-        return sabrSource;
-    }
-
-    private MediaSource buildDashMediaSource(MediaItemFormatInfo formatInfo) {
-        // Are you using FrameworkSampleSource or ExtractorSampleSource when you build your player?
-        DashMediaSource dashSource = new DashMediaSource.Factory(
-                getDashChunkSourceFactory(),
-                null
-        )
-                .setLoadErrorHandlingPolicy(new DashDefaultLoadErrorHandlingPolicy())
-                .createMediaSource(getManifest(formatInfo));
-        if (mTrackErrorFixer != null) {
-            dashSource.addEventListener(Utils.sHandler, mTrackErrorFixer);
-        }
-        return dashSource;
-    }
-
     private MediaSource buildMPDMediaSource(Uri uri, InputStream mpdContent) {
         // Are you using FrameworkSampleSource or ExtractorSampleSource when you build your player?
         DashMediaSource dashSource = new DashMediaSource.Factory(
@@ -271,16 +199,6 @@ public class ExoMediaSourceFactory {
         return dashSource;
     }
 
-    private SabrManifest getSabrManifest(MediaItemFormatInfo formatInfo) {
-        SabrManifestParser parser = new SabrManifestParser();
-        return parser.parse(formatInfo);
-    }
-
-    private DashManifest getManifest(MediaItemFormatInfo formatInfo) {
-        DashManifestParser2 parser = new DashManifestParser2();
-        return parser.parse(formatInfo);
-    }
-
     private DashManifest getManifest(Uri uri, InputStream mpdContent) {
         DashManifestParser parser = new StaticDashManifestParser();
         DashManifest result;
@@ -306,96 +224,43 @@ public class ExoMediaSourceFactory {
     /**
      * Use OkHttp for networking
      */
-    private HttpDataSource.Factory buildOkHttpDataSourceFactory(DefaultBandwidthMeter bandwidthMeter, int readTimeoutMs) {
+    private HttpDataSource.Factory buildOkHttpDataSourceFactory(DefaultBandwidthMeter bandwidthMeter) {
         OkHttpClient client = OkHttpManager.instance().getClient();
-        if (readTimeoutMs != client.readTimeoutMillis()) {
-            client = client.newBuilder().readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS).build(); // shares the connection pool
-        }
-        OkHttpDataSourceFactory dataSourceFactory = new OkHttpDataSourceFactory(client, USER_AGENT,
-                bandwidthMeter);
-        addCommonHeaders(dataSourceFactory);
-        return dataSourceFactory;
+        return new OkHttpDataSourceFactory(client, USER_AGENT, bandwidthMeter);
     }
 
     private HttpDataSource.Factory buildCronetDataSourceFactory(DefaultBandwidthMeter bandwidthMeter, int readTimeoutMs) {
-        CronetDataSourceFactory dataSourceFactory =
-                new CronetDataSourceFactory(
-                        new CronetEngineWrapper(CronetManager.getEngine(mContext)),
-                        Executors.newSingleThreadExecutor(),
-                        null,
-                        bandwidthMeter,
-                        (int) OkHttpManager.getConnectTimeoutMs(),
-                        readTimeoutMs,
-                        true,
-                        USER_AGENT);
-        addCommonHeaders(dataSourceFactory);
-        return dataSourceFactory;
+        HttpDataSource.Factory fallback = buildDefaultHttpDataSourceFactory(bandwidthMeter, readTimeoutMs);
+        fallback.getDefaultRequestProperties().set("Referer", "https://www.bilibili.com/");
+        CronetDataSourceFactory factory = new CronetDataSourceFactory(
+                new CronetEngineWrapper(CronetManager.getEngine(mContext)),
+                Executors.newSingleThreadExecutor(),
+                null,
+                bandwidthMeter,
+                (int) OkHttpManager.getConnectTimeoutMs(),
+                readTimeoutMs,
+                true,
+                fallback);
+        // The constructor's user-agent overload only sets it on the fallback client.
+        factory.getDefaultRequestProperties().set("User-Agent", USER_AGENT);
+        return factory;
     }
 
     /**
      * Use built-in component for networking
      */
     private HttpDataSource.Factory buildDefaultHttpDataSourceFactory(DefaultBandwidthMeter bandwidthMeter, int readTimeoutMs) {
-        DefaultHttpDataSourceFactory dataSourceFactory = new DefaultHttpDataSourceFactory(
+        return new DefaultHttpDataSourceFactory(
                 USER_AGENT, bandwidthMeter, (int) OkHttpManager.getConnectTimeoutMs(),
                 readTimeoutMs, true); // allowCrossProtocolRedirects = true
-
-        addCommonHeaders(dataSourceFactory); // cause troubles for some users
-        return dataSourceFactory;
-    }
-
-    private static void addCommonHeaders(HttpDataSource.Factory dataSourceFactory) {
-        // Doesn't work
-        // Trying to fix 429 error (too many requests)
-        //String authorization = RetrofitOkHttpHelper.getAuthHeaders().get("Authorization");
-        //
-        //if (authorization != null) {
-        //    dataSourceFactory.getDefaultRequestProperties().set("Authorization", authorization);
-        //}
-
-        //HeaderManager headerManager = new HeaderManager(context);
-        //HashMap<String, String> headers = headerManager.getHeaders();
-
-        // NOTE: "Accept-Encoding" should not be set manually (gzip is added by default).
-
-        //for (String header : headers.keySet()) {
-        //    if (EXO_HEADERS.contains(header)) {
-        //        dataSourceFactory.getDefaultRequestProperties().set(header, headers.get(header));
-        //    }
-        //}
-
-        // Emulate browser request
-        //dataSourceFactory.getDefaultRequestProperties().set("accept", "*/*");
-        //dataSourceFactory.getDefaultRequestProperties().set("accept-encoding", "identity"); // Next won't work: gzip, deflate, br
-        //dataSourceFactory.getDefaultRequestProperties().set("accept-language", "en-US,en;q=0.9");
-        //dataSourceFactory.getDefaultRequestProperties().set("dnt", "1");
-        //dataSourceFactory.getDefaultRequestProperties().set("origin", "https://www.youtube.com");
-        //dataSourceFactory.getDefaultRequestProperties().set("referer", "https://www.youtube.com/");
-        //dataSourceFactory.getDefaultRequestProperties().set("sec-fetch-dest", "empty");
-        //dataSourceFactory.getDefaultRequestProperties().set("sec-fetch-mode", "cors");
-        //dataSourceFactory.getDefaultRequestProperties().set("sec-fetch-site", "cross-site");
-
-        // WARN: Compression won't work with legacy streams.
-        // "Accept-Encoding" should not be set manually (gzip is added by default).
-        // Otherwise you should do decompression yourself.
-        // Source: https://stackoverflow.com/questions/18898959/httpurlconnection-not-decompressing-gzip/42346308#42346308
-        //dataSourceFactory.getDefaultRequestProperties().set("Accept-Encoding", AppConstants.ACCEPT_ENCODING_DEFAULT);
     }
 
     public void setTrackErrorFixer(TrackErrorFixer trackErrorFixer) {
         mTrackErrorFixer = trackErrorFixer;
     }
 
-    /**
-     * Told the formats of a SABR stream's new session, once swapped in (see SabrSessionRefresher)
-     */
-    public void setStreamsRefreshListener(SabrSessionRefresher.Listener listener) {
-        mStreamsRefreshListener = listener;
-    }
-
     public void release() {
         mMediaDataSourceFactory = null;
-        mSabrMediaDataSourceFactory = null;
     }
 
     @NonNull
@@ -404,26 +269,8 @@ public class ExoMediaSourceFactory {
     }
 
     @NonNull
-    private SabrChunkSource.Factory getSabrChunkSourceFactory() {
-        return new DefaultSabrChunkSource.Factory(getSabrMediaDataSourceFactory(), MAX_SEGMENTS_PER_LOAD);
-    }
-
-    @NonNull
     private DashChunkSource.Factory getDashChunkSourceFactory() {
         return new DefaultDashChunkSource.Factory(getMediaDataSourceFactory(), MAX_SEGMENTS_PER_LOAD);
-    }
-
-    /**
-     * SABR answers within milliseconds when healthy. A media network that doesn't answer
-     * (e.g. an ISP cache node hanging on cache misses) must fail fast, so the chunk source
-     * switches to the alternate network before the buffer runs dry.
-     */
-    private DataSource.Factory getSabrMediaDataSourceFactory() {
-        if (mSabrMediaDataSourceFactory == null) {
-            mSabrMediaDataSourceFactory = buildDataSourceFactory(USE_BANDWIDTH_METER, SABR_READ_TIMEOUT_MS);
-        }
-
-        return mSabrMediaDataSourceFactory;
     }
 
     private DataSource.Factory getMediaDataSourceFactory() {

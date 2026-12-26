@@ -16,9 +16,6 @@ import com.google.android.exoplayer2.source.MediaSource;
 import com.google.android.exoplayer2.source.MergingMediaSource;
 import com.google.android.exoplayer2.source.TrackGroupArray;
 import com.google.android.exoplayer2.source.dash.manifest.DashManifest;
-import com.google.android.exoplayer2.source.sabr.SabrMediaSource;
-import com.google.android.exoplayer2.source.sabr.manifest.SabrManifest;
-import com.google.android.exoplayer2.source.sabr.manifest.SabrManifestParser;
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
 import com.google.android.exoplayer2.trackselection.TrackSelection;
 import com.google.android.exoplayer2.trackselection.TrackSelectionArray;
@@ -62,11 +59,6 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     private VolumeBooster mVolumeBooster;
     private boolean mIsEnded;
     private Runnable mOnVideoLoaded;
-    /**
-     * Of the SABR source prepared, null for another source: its streams can be fetched again (see refreshSabr)
-     */
-    @Nullable
-    private SabrManifest mSabrManifest;
 
     public ExoPlayerController(Context context, PlayerEventListener eventListener) {
         PlayerTweaksData playerTweaksData = PlayerTweaksData.instance(context);
@@ -78,8 +70,6 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
 
         mMediaSourceFactory.setTrackErrorFixer(new TrackErrorFixer(mTrackSelectorManager));
         mEventListener = eventListener;
-        // A SABR stream's new session, swapped in while it plays: its formats' streams expire later
-        mMediaSourceFactory.setStreamsRefreshListener(mEventListener::onStreamsRefreshed);
         
         applyShield720pFix();
         VideoTrack.sIsAltPresetsEnabled = playerTweaksData.isAltPresetsEnabled();
@@ -91,31 +81,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         mTrackSelectorManager.selectTrack(FormatItem.toMediaTrack(playerData.getFormat(FormatItem.TYPE_VIDEO)));
         mTrackSelectorManager.selectTrack(FormatItem.toMediaTrack(playerData.getFormat(FormatItem.TYPE_AUDIO)));
         mTrackSelectorManager.selectTrack(FormatItem.toMediaTrack(playerData.getFormat(FormatItem.TYPE_SUBTITLE)));
-    }
-
-    public void openSabr(MediaItemFormatInfo formatInfo) {
-        MediaSource mediaSource = mMediaSourceFactory.fromSabrFormatInfo(formatInfo);
-        openMediaSource(mediaSource);
-    }
-
-    /**
-     * The streams of the SABR video playing, fetched again before they expire: the source goes on with them (see
-     * SabrManifestParser#refresh), its buffer plays on
-     *
-     * @return whether they were put in use: not when another source plays, or they don't fit it (e.g. other formats)
-     */
-    public boolean refreshSabr(MediaItemFormatInfo formatInfo) {
-        SabrManifest manifest = mSabrManifest;
-
-        return mPlayer != null && manifest != null && SabrManifestParser.refresh(manifest, formatInfo);
-    }
-
-    public void openDash(MediaItemFormatInfo formatInfo) {
-        MediaSource mediaSource = mMediaSourceFactory.fromDashFormatInfo(formatInfo);
-        openMediaSource(mediaSource);
-    }
-
-    public void openDash(InputStream dashManifest) {
+    }    public void openDash(InputStream dashManifest) {
         MediaSource mediaSource = mMediaSourceFactory.fromDashManifest(dashManifest);
         openMediaSource(mediaSource);
     }
@@ -134,13 +100,6 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         MediaSource mediaSource = mMediaSourceFactory.fromUrlList(urlList);
         openMediaSource(mediaSource);
     }
-
-    public void openMerged(MediaItemFormatInfo formatInfo, String hlsPlaylistUrl) {
-        MediaSource dashMediaSource = mMediaSourceFactory.fromDashFormatInfo(formatInfo);
-        MediaSource hlsMediaSource = mMediaSourceFactory.fromHlsPlaylist(hlsPlaylistUrl);
-        openMediaSource(new MergingMediaSource(dashMediaSource, hlsMediaSource));
-    }
-
     public void openMerged(InputStream dashManifest, String hlsPlaylistUrl) {
         MediaSource dashMediaSource = mMediaSourceFactory.fromDashManifest(dashManifest);
         MediaSource hlsMediaSource = mMediaSourceFactory.fromHlsPlaylist(hlsPlaylistUrl);
@@ -159,8 +118,6 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
             protocol = PlayerConstants.PROTOCOL_NONE;
         } else if (manifest instanceof DashManifest) {
             protocol = PlayerConstants.PROTOCOL_DASH;
-        } else if (manifest instanceof SabrManifest) {
-            protocol = PlayerConstants.PROTOCOL_SABR;
         } else {
             protocol = PlayerConstants.PROTOCOL_HLS;
         }
@@ -198,7 +155,6 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         mTrackSelectorManager.invalidate();
         mOnSourceChanged = true;
         mEventListener.onSourceChanged(getVideo());
-        mSabrManifest = mediaSource instanceof SabrMediaSource ? ((SabrMediaSource) mediaSource).getManifest() : null;
         mPlayer.prepare(mediaSource);
     }
 
@@ -230,10 +186,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
      * @param positionMs where to, C.TIME_UNSET for the default position (a live stream's live one)
      */
     public boolean isRewindRefused(long positionMs) {
-        SabrManifest manifest = mSabrManifest;
-
-        return mPlayer != null && manifest != null && positionMs != C.TIME_UNSET
-                && LiveEdge.isRewindRefused(manifest.isPinnedToLiveEdge(), positionMs, mPlayer.getCurrentPosition());
+        return mPlayer != null && !mPlayer.isCurrentWindowSeekable() && positionMs < mPlayer.getCurrentPosition();
     }
 
     public long getDurationMs() {
@@ -547,21 +500,6 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     public void setOnVideoLoaded(Runnable onVideoLoaded) {
         mOnVideoLoaded = onVideoLoaded;
     }
-
-    public Throwable getUnthrownError() {
-        if (mPlayer == null) {
-            return null;
-        }
-
-        Object manifest = mPlayer.getCurrentManifest();
-
-        if (manifest instanceof SabrManifest) {
-            return ((SabrManifest) manifest).getUnthrownError();
-        }
-
-        return null;
-    }
-
     private void setQualityInfo(String qualityInfoStr) {
         if (mPlayerView != null && qualityInfoStr != null) {
             mPlayerView.setQualityInfo(qualityInfoStr);
@@ -601,7 +539,6 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     }
 
     private void releasePlayer() {
-        mSabrManifest = null;
 
         if (mPlayer == null) {
             return;

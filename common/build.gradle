@@ -14,7 +14,7 @@ android {
     testOptions.unitTests.includeAndroidResources = true
 
     defaultConfig {
-        minSdkVersion project.properties.minSdkVersion
+        minSdkVersion 26
         targetSdkVersion project.properties.targetSdkVersion
         versionCode 10
         versionName "1.0"
@@ -61,7 +61,7 @@ dependencies {
     implementation project(':sharedutils')
     implementation project(':fragment-1.1.0')
     implementation project(':mediaserviceinterfaces')
-    implementation project(':youtubeapi')
+    implementation project(':bilibili')
     implementation project(':filepicker-lib')
 
     implementation 'io.reactivex.rxjava2:rxandroid:' + rxAndroidVersion
@@ -100,7 +100,6 @@ dependencies {
 
     implementation project(':leanbackassistant')
 
-    implementation project(':appupdatechecker2')
 
     implementation project(':slidableactivity') // https://github.com/r0adkll/Slidr
 }

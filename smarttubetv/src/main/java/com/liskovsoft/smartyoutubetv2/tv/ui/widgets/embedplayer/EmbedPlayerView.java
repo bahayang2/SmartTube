@@ -261,21 +261,6 @@ public class EmbedPlayerView extends PlayerView implements PlaybackView {
     }
 
     @Override
-    public void openSabr(MediaItemFormatInfo formatInfo) {
-        mExoPlayerController.openSabr(formatInfo);
-    }
-
-    @Override
-    public boolean refreshSabr(MediaItemFormatInfo formatInfo) {
-        return mExoPlayerController != null && mExoPlayerController.refreshSabr(formatInfo);
-    }
-
-    @Override
-    public void openDash(MediaItemFormatInfo formatInfo) {
-        mExoPlayerController.openDash(formatInfo);
-    }
-
-    @Override
     public void openDash(InputStream dashManifest) {
         mExoPlayerController.openDash(dashManifest);
     }
@@ -293,11 +278,6 @@ public class EmbedPlayerView extends PlayerView implements PlaybackView {
     @Override
     public void openUrlList(List<String> urlList) {
         mExoPlayerController.openUrlList(urlList);
-    }
-
-    @Override
-    public void openMerged(MediaItemFormatInfo formatInfo, String hlsPlaylistUrl) {
-        mExoPlayerController.openMerged(formatInfo, hlsPlaylistUrl);
     }
 
     @Override
@@ -500,11 +480,6 @@ public class EmbedPlayerView extends PlayerView implements PlaybackView {
     @Override
     public void setVideoGravity(int gravity) {
         
-    }
-
-    @Override
-    public Throwable getUnthrownError() {
-        return mExoPlayerController.getUnthrownError();
     }
 
     @Override

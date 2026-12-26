@@ -41,7 +41,6 @@ public class GeneralData implements ProfileChangeListener {
     private int mSearchExitShortcut;
     private boolean mIsReturnToLauncherEnabled;
     private int mBackgroundShortcut;
-    private boolean mIsHideShortsFromSubscriptionsEnabled;
     private boolean mIsHideUpcomingEnabled;
     private int mScreensaverTimeoutMs;
     private int mScreensaverDimmingPercents;
@@ -57,8 +56,6 @@ public class GeneralData implements ProfileChangeListener {
     private int mFastForwardRewindAction;
     private int mPageUpDownAction;
     private int mChannelUpDownAction;
-    private boolean mIsHideShortsFromHomeEnabled;
-    private boolean mIsHideShortsFromHistoryEnabled;
     private boolean mIsScreensaverDisabled;
     private boolean mIsVPNEnabled;
     private boolean mIsGlobalClockEnabled;
@@ -74,7 +71,6 @@ public class GeneralData implements ProfileChangeListener {
     private boolean mIsRememberSubscriptionsPositionEnabled;
     private boolean mIsRememberPinnedPositionEnabled;
     private boolean mIsRemapDpadLeftToVolumeEnabled;
-    private boolean mIsHideWatchedFromNotificationsEnabled;
     private List<String> mChangelog;
     private Map<String, Integer> mPlaylistOrder;
     private List<Video> mPendingStreams;
@@ -175,15 +171,6 @@ public class GeneralData implements ProfileChangeListener {
 
     public void setRememberPinnedPositionEnabled(boolean enable) {
         mIsRememberPinnedPositionEnabled = enable;
-        persistState();
-    }
-
-    public boolean isHideWatchedFromNotificationsEnabled() {
-        return mIsHideWatchedFromNotificationsEnabled;
-    }
-
-    public void setHideWatchedFromNotificationsEnabled(boolean enable) {
-        mIsHideWatchedFromNotificationsEnabled = enable;
         persistState();
     }
 
@@ -587,7 +574,6 @@ public class GeneralData implements ProfileChangeListener {
         mIsReturnToLauncherEnabled = Helpers.parseBoolean(split, 4, false);
         mBackgroundShortcut = Helpers.parseInt(split, 5, BACKGROUND_PLAYBACK_SHORTCUT_HOME_BACK);
         mOldPinnedItems = Helpers.parseList(split, 6, Video::fromString);
-        mIsHideShortsFromSubscriptionsEnabled = Helpers.parseBoolean(split, 7, false);
         mFastForwardRewindAction = Helpers.parseInt(split, 8, ACTION_UNDEFINED);
         //mScreenDimmingTimeoutMs = Helpers.parseInt(split, 9, 1);
         mIsProxyEnabled = Helpers.parseBoolean(split, 10, false);
@@ -604,8 +590,6 @@ public class GeneralData implements ProfileChangeListener {
         //mIsRemapChannelUpToSpeedEnabled = Helpers.parseBoolean(split, 21, false);
         //mIsRemapFastForwardToSpeedEnabled = Helpers.parseBoolean(split, 22, false);
         //mIsRemapChannelUpToSearchEnabled = Helpers.parseBoolean(split, 23, false);
-        mIsHideShortsFromHomeEnabled = Helpers.parseBoolean(split, 24, false);
-        mIsHideShortsFromHistoryEnabled = Helpers.parseBoolean(split, 25, false);
         mIsScreensaverDisabled = Helpers.parseBoolean(split, 26, true);
         mIsVPNEnabled = Helpers.parseBoolean(split, 27, false);
         mLastPlaylistTitle = Helpers.parseStr(split, 28);
@@ -638,7 +622,6 @@ public class GeneralData implements ProfileChangeListener {
         //mIsRemapDpadUpToVolumeEnabled = Helpers.parseBoolean(split, 53, false);
         mIsRemapDpadLeftToVolumeEnabled = Helpers.parseBoolean(split, 54, false);
         //mIsRemapNextToFastForwardEnabled = Helpers.parseBoolean(split, 55, false);
-        mIsHideWatchedFromNotificationsEnabled = Helpers.parseBoolean(split, 56, false);
         mChangelog = Helpers.parseStrList(split, 57);
         mPlayerExitShortcut = Helpers.parseInt(split, 58, EXIT_SINGLE_BACK);
         // StackOverflow on old devices?
@@ -669,16 +652,16 @@ public class GeneralData implements ProfileChangeListener {
     private void persistStateInt() {
         // Zero index is skipped. Selected sections were there.
         mPrefs.setProfileData(GENERAL_DATA, Helpers.mergeData(mBackupZipName, null, null, mAppExitShortcut, mIsReturnToLauncherEnabled,
-                mBackgroundShortcut, mOldPinnedItems, mIsHideShortsFromSubscriptionsEnabled,
+                mBackgroundShortcut, mOldPinnedItems, null,
                 mFastForwardRewindAction, null, mIsProxyEnabled, mIsBridgeCheckEnabled, mIsOkButtonLongPressDisabled, mLastPlaylistId,
                 null, mIsHideUpcomingEnabled, mPageUpDownAction, null, mChannelUpDownAction, null, null, null, null, null,
-                mIsHideShortsFromHomeEnabled, mIsHideShortsFromHistoryEnabled, mIsScreensaverDisabled, mIsVPNEnabled, mLastPlaylistTitle,
+                null, null, mIsScreensaverDisabled, mIsVPNEnabled, mLastPlaylistTitle,
                 mPlaylistOrder, mPendingStreams, mIsGlobalClockEnabled, null, mSettingsPassword, mIsChildModeEnabled, mIsHistoryEnabled,
                 mScreensaverTimeoutMs, null, mIsAltAppIconEnabled, mVersionCode, mIsSelectChannelSectionEnabled, mMasterPassword,
                 null, mIsOldUpdateNotificationsEnabled, mScreensaverDimmingPercents, mNextPreviousAction, mIsRemapPlayToOKEnabled,
                 mHistoryState, mIsRememberSubscriptionsPositionEnabled, null, mIsRemapNumbersToSpeedEnabled, mDpadUpDownAction,
                 null, null, mIsRemapDpadLeftToVolumeEnabled, null,
-                mIsHideWatchedFromNotificationsEnabled, mChangelog, mPlayerExitShortcut, null, mIsFullscreenModeEnabled, null,
+                null, mChangelog, mPlayerExitShortcut, null, mIsFullscreenModeEnabled, null,
                 mIsRememberPinnedPositionEnabled, mSelectedItems, mIsFirstUseTooltipEnabled, mIsDeviceSpecificBackupEnabled, null,
                 null, mSearchExitShortcut, mGDriveBackupFreqDays, mLocalDriveBackupFreqDays, null,
                 mIsRemapSToSpeedToggleEnabled));

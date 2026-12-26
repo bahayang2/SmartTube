@@ -58,10 +58,6 @@ public class SearchSettingsPresenter extends BasePresenter<Void> {
     private void appendMiscCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
 
-        //options.add(UiOptionItem.from(getContext().getString(R.string.disable_popular_searches),
-        //        option -> mSearchData.disablePopularSearches(option.isSelected()),
-        //        mSearchData.isPopularSearchesDisabled()));
-
         options.add(UiOptionItem.from(getContext().getString(R.string.typing_corrections),
                 option -> mSearchData.setTypingCorrectionDisabled(option.isSelected()),
                 mSearchData.isTypingCorrectionDisabled()));

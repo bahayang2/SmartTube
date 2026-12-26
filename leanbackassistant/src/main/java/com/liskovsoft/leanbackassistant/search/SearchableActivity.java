@@ -6,7 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import androidx.annotation.Nullable;
 
-import com.liskovsoft.googlecommon.common.helpers.ServiceHelper;
+import com.liskovsoft.bilibili.ServiceHelper;
 import com.liskovsoft.leanbackassistant.utils.AppUtil;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.helpers.Helpers;

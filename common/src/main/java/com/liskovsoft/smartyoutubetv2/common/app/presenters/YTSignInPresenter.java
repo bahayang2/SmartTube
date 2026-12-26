@@ -3,28 +3,20 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters;
 import android.annotation.SuppressLint;
 import android.content.Context;
 
-import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
-import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.bilibili.BiliServiceManager;
 import com.liskovsoft.sharedutils.rx.RxHelper;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+
+import java.util.concurrent.TimeoutException;
 
 import io.reactivex.disposables.Disposable;
 
 public class YTSignInPresenter extends SignInPresenter {
-    private static final String TAG = YTSignInPresenter.class.getSimpleName();
-    private static final String SIGN_IN_URL = "https://yt.be/activate"; // 18+, no search history
-    private static final String QR_SIGN_IN_URL = "https://youtube.com/qr/activate/";
-    //private static final String SIGN_IN_URL = "https://youtube.com/tv/activate"; // 18+, no search history
-    //private static final String SIGN_IN_URL = "https://youtube.com/activate"; // age restricted, supports search history
     @SuppressLint("StaticFieldLeak")
     private static YTSignInPresenter sInstance;
-    private final ServiceManager mService;
     private Disposable mSignInAction;
 
     private YTSignInPresenter(Context context) {
         super(context);
-        mService = YouTubeServiceManager.instance();
     }
 
     public static YTSignInPresenter instance(Context context) {
@@ -43,49 +35,43 @@ public class YTSignInPresenter extends SignInPresenter {
     }
 
     @Override
-    public void onViewDestroyed() {
-        super.onViewDestroyed();
-        unhold();
-    }
-
-    @Override
     public void onViewInitialized() {
         super.onViewInitialized();
-        RxHelper.disposeActions(mSignInAction);
-        updateUserCode();
+        refreshCode();
     }
 
     @Override
     public void onActionClicked() {
+        RxHelper.disposeActions(mSignInAction);
         if (getView() != null) {
             getView().close();
         }
     }
 
-    private void updateUserCode() {
-        mSignInAction = mService.getSignInService().signInObserve()
+    public void refreshCode() {
+        RxHelper.disposeActions(mSignInAction);
+        if (getView() == null) {
+            return;
+        }
+        getView().showCode("登入 Bilibili", "正在取得 QR Code…");
+        mSignInAction = BiliServiceManager.instance().getSignInService().signInObserve()
                 .subscribe(
-                        userCode ->
-                                getView().showCode(userCode, SIGN_IN_URL, QR_SIGN_IN_URL + userCode.replace(" ", "-")),
-                        error -> {
-                            Log.e(TAG, "Sign in error: %s", error.getMessage());
+                        url -> {
                             if (getView() != null) {
-                                getView().showCode(error.getMessage(), "");
+                                if (url.isEmpty()) {
+                                    getView().showCode("已掃碼", "請在手機上確認登入。");
+                                } else {
+                                    getView().showCode("掃碼登入", "請開啟手機上的 Bilibili App，使用「掃一掃」掃描左側 QR Code。", url);
+                                }
                             }
                         },
-                        () -> {
-                            // Success
+                        error -> {
                             if (getView() != null) {
-                                getView().close();
+                                getView().showCode(error instanceof TimeoutException ? "QR Code 已過期" : "登入失敗",
+                                        "請選擇「重新取得 QR Code」再試一次。");
                             }
-
-                            AccountSelectionPresenter.instance(getContext()).show(true);
-                        }
+                        },
+                        this::onActionClicked
                  );
-    }
-
-    public void start() {
-        super.start();
-        RxHelper.disposeActions(mSignInAction);
     }
 }

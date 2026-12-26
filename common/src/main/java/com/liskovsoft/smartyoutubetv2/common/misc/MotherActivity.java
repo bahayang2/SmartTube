@@ -28,7 +28,6 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.r0adkll.slidr.Slidr;
 import com.r0adkll.slidr.model.SlidrConfig;
 import com.r0adkll.slidr.model.SlidrListener;
@@ -422,11 +421,6 @@ public class MotherActivity extends FragmentActivity {
     protected MainUIData getMainUIData() {
         return MainUIData.instance(this);
     }
-
-    protected MediaServiceData getMediaServiceData() {
-        return MediaServiceData.instance();
-    }
-
     protected final boolean isBackPressed() {
         return mIsBackPressed;
     }

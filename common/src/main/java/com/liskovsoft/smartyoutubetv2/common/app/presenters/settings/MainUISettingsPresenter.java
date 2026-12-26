@@ -10,12 +10,10 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
-import com.liskovsoft.smartyoutubetv2.common.prefs.DeArrowData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData.ColorScheme;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
-import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +22,6 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
     private final MainUIData mMainUIData;
     private final GeneralData mGeneralData;
     private final PlayerData mPlayerData;
-    private final DeArrowData mDeArrowData;
     private boolean mRestartApp;
     private final Runnable mOnFinish = () -> {
         if (mRestartApp) {
@@ -38,7 +35,6 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         mMainUIData = MainUIData.instance(context);
         mGeneralData = GeneralData.instance(context);
         mPlayerData = PlayerData.instance(context);
-        mDeArrowData = DeArrowData.instance(context);
     }
 
     public static MainUISettingsPresenter instance(Context context) {
@@ -55,7 +51,6 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         }
         appendCardPreviews(settingsPresenter);
         appendCardStyle(settingsPresenter);
-        appendThumbSource(settingsPresenter);
         //appendCardTitleLines(settingsPresenter);
         appendChannelSortingCategory(settingsPresenter);
         //appendPlaylistsCategoryStyle(settingsPresenter);
@@ -74,7 +69,7 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
 
         for (int[] pair : new int[][] {
                 {R.string.settings_search, MainUIData.TOP_BUTTON_SEARCH},
-                {R.string.settings_language_country, MainUIData.TOP_BUTTON_CHANGE_LANGUAGE},
+                {R.string.dialog_select_language, MainUIData.TOP_BUTTON_CHANGE_LANGUAGE},
                 {R.string.settings_accounts, MainUIData.TOP_BUTTON_BROWSE_ACCOUNTS}}) {
             options.add(UiOptionItem.from(getContext().getString(pair[0]), optionItem -> {
                 if (optionItem.isSelected()) {
@@ -137,9 +132,6 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         OptionItem autoScrolledTitle = UiOptionItem.from(getContext().getString(R.string.card_auto_scrolled_title),
                 option -> mMainUIData.setCardTextAutoScrollEnabled(option.isSelected()), mMainUIData.isCardTextAutoScrollEnabled());
 
-        OptionItem unlocalizedTitle = UiOptionItem.from(getContext().getString(R.string.card_unlocalized_titles),
-                option -> mMainUIData.setUnlocalizedTitlesEnabled(option.isSelected()), mMainUIData.isUnlocalizedTitlesEnabled());
-
         OptionItem roundedCardCorners = UiOptionItem.from(getContext().getString(R.string.rounded_card_corners),
                 option -> {
                     if (option.isSelected()) {
@@ -156,7 +148,6 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         if (Build.VERSION.SDK_INT > 19) {
             options.add(autoScrolledTitle);
         }
-        options.add(unlocalizedTitle);
         options.add(roundedCardCorners);
 
         settingsPresenter.appendCheckedCategory(getContext().getString(R.string.cards_style), options);
@@ -172,23 +163,6 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         }
 
         settingsPresenter.appendRadioCategory(getContext().getString(R.string.card_title_lines_num), options);
-    }
-
-    private void appendThumbSource(AppDialogPresenter settingsPresenter) {
-        List<OptionItem> options = new ArrayList<>();
-
-        for (int[] pair : new int[][] {
-                {R.string.thumb_quality_default, ClickbaitRemover.THUMB_QUALITY_DEFAULT},
-                {R.string.thumb_quality_start, ClickbaitRemover.THUMB_QUALITY_START},
-                {R.string.thumb_quality_middle, ClickbaitRemover.THUMB_QUALITY_MIDDLE},
-                {R.string.thumb_quality_end, ClickbaitRemover.THUMB_QUALITY_END}}) {
-            options.add(UiOptionItem.from(getContext().getString(pair[0]),
-                    optionItem -> mMainUIData.setThumbQuality(pair[1]),
-                    mMainUIData.getThumbQuality() == pair[1]
-                    ));
-        }
-
-        settingsPresenter.appendRadioCategory(getContext().getString(R.string.card_content), options);
     }
 
     private void appendChannelSortingCategory(AppDialogPresenter settingsPresenter) {
@@ -289,13 +263,6 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
     private void appendMiscCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
         
-        options.add(UiOptionItem.from(getContext().getString(R.string.card_unlocalized_titles),
-                option -> {
-                    mMainUIData.setUnlocalizedTitlesEnabled(option.isSelected());
-                    mDeArrowData.setReplaceTitlesEnabled(false);
-                },
-                mMainUIData.isUnlocalizedTitlesEnabled()));
-
         options.add(UiOptionItem.from(getContext().getString(R.string.time_format_24) + " " + getContext().getString(R.string.time_format),
                 option -> {
                     mGeneralData.set24HourLocaleEnabled(option.isSelected());

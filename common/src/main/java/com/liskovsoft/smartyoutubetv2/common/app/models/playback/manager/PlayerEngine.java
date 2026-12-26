@@ -7,19 +7,10 @@ import java.io.InputStream;
 import java.util.List;
 
 public interface PlayerEngine extends PlayerConstants {
-    void openSabr(MediaItemFormatInfo formatInfo);
-    /**
-     * The streams of the SABR video playing, fetched again before they expire: played on with, without a new source
-     *
-     * @return whether they were put in use (see ExoPlayerController#refreshSabr)
-     */
-    boolean refreshSabr(MediaItemFormatInfo formatInfo);
-    void openDash(MediaItemFormatInfo formatInfo);
     void openDash(InputStream dashManifest);
     void openDashUrl(String dashManifestUrl);
     void openHlsUrl(String hlsPlaylistUrl);
     void openUrlList(List<String> urlList);
-    void openMerged(MediaItemFormatInfo formatInfo, String hlsPlaylistUrl);
     void openMerged(InputStream dashManifest, String hlsPlaylistUrl);
     int getProtocol();
     long getPositionMs();
@@ -57,5 +48,4 @@ public interface PlayerEngine extends PlayerConstants {
     void setRotationAngle(int angle);
     void setVideoFlipEnabled(boolean enabled);
     void setVideoGravity(int gravity);
-    Throwable getUnthrownError();
 }

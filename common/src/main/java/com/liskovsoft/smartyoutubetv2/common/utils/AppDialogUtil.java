@@ -2,26 +2,17 @@ package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
-import android.app.Activity;
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.text.TextUtils;
 
-import androidx.annotation.NonNull;
-
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
-import com.liskovsoft.mediaserviceinterfaces.data.ItemGroup;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
-import com.liskovsoft.sharedutils.helpers.PermissionHelpers;
-import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
-import com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerManager;
@@ -29,25 +20,18 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCatego
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter.VideoMenuCallback;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.channelgroup.ChannelGroupServiceWrapper;
-import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.SubtitleManager.SubtitleStyle;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem.VideoPreset;
 import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager;
-import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
-import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
-import com.liskovsoft.smartyoutubetv2.common.prefs.SponsorBlockData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
-import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
-import com.liskovsoft.youtubeapi.playlist.impl.YouTubePlaylistInfo;
+import com.liskovsoft.bilibili.BiliMediaItemService;
+import com.liskovsoft.bilibili.BiliSignInService;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -56,14 +40,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 
-import arte.programar.materialfile.MaterialFilePicker;
-import arte.programar.materialfile.ui.FilePickerActivity;
-import arte.programar.materialfile.utils.FileUtils;
 import io.reactivex.Observable;
-import io.reactivex.disposables.Disposable;
 
 public class AppDialogUtil {
-    private static final String TAG = AppDialogUtil.class.getSimpleName();
     private static final int VIDEO_BUFFER_ID = 134;
     private static final int BACKGROUND_PLAYBACK_ID = 135;
     private static final int VIDEO_PRESETS_ID = 136;
@@ -78,12 +57,10 @@ public class AppDialogUtil {
     private static final int AUDIO_VOLUME_ID = 145;
     private static final int PLAYER_REPEAT_ID = 146;
     private static final int PLAYER_ENGINE_ID = 147;
-    private static final int IGNORE_DURATION_ID = 148;
     private static final int SLEEP_TIMER_ID = 149;
     private static final int SUBTITLE_STYLES_ID = 45;
     private static final int SUBTITLE_SIZE_ID = 46;
     private static final int SUBTITLE_POSITION_ID = 47;
-    private static final int FILE_PICKER_REQUEST_CODE = 205;
 
     /**
      * Adds share link items to existing dialog.
@@ -100,47 +77,27 @@ public class AppDialogUtil {
             return;
         }
 
-        if (video.videoId == null && video.channelId == null) {
-            return;
+        if (isShareableVideo(video)) {
+            dialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(R.string.share_link), optionItem ->
+                    Utils.displayShareVideoDialog(context, video.videoId, sharePosition(video, positionSec))));
+        } else if (isBiliPlaylist(video.playlistId)) {
+            dialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(R.string.share_link), optionItem ->
+                    Utils.displaySharePlaylistDialog(context, video.playlistId)));
+        } else if (isBiliNumber(video.channelId)) {
+            dialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(R.string.share_link), optionItem ->
+                    Utils.displayShareChannelDialog(context, video.channelId)));
         }
-
-        dialogPresenter.appendSingleButton(
-                UiOptionItem.from(context.getString(R.string.share_link), optionItem -> {
-                    if (video.videoId != null) {
-                        Utils.displayShareVideoDialog(context, video.videoId, positionSec == -1 ? Utils.toSec(video.getPositionMs()) : positionSec);
-                    } else if (video.playlistId != null) {
-                        Utils.displaySharePlaylistDialog(context, video.playlistId);
-                    } else if (video.channelId != null) {
-                        Utils.displayShareChannelDialog(context, video.channelId);
-                    }
-                }));
     }
 
-    /**
-     * Adds share link items to existing dialog.
-     */
-    public static void appendShareEmbedLinkDialogItem(Context context, AppDialogPresenter dialogPresenter, Video video) {
-        appendShareEmbedLinkDialogItem(context, dialogPresenter, video, -1);
+    public static boolean isShareableVideo(Video video) {
+        return isArchive(video) || (video != null && video.videoId != null && video.videoId.matches("live:[1-9][0-9]*"));
     }
 
-    /**
-     * Adds share link items to existing dialog.
-     */
-    public static void appendShareEmbedLinkDialogItem(Context context, AppDialogPresenter dialogPresenter, Video video, int positionSec) {
-        if (video == null) {
-            return;
+    private static int sharePosition(Video video, int positionSec) {
+        if (!isArchive(video)) {
+            return 0;
         }
-
-        if (video.videoId == null) {
-            return;
-        }
-
-        dialogPresenter.appendSingleButton(
-                UiOptionItem.from(context.getString(R.string.share_embed_link), optionItem -> {
-                    if (video.videoId != null) {
-                        Utils.displayShareEmbedVideoDialog(context, video.videoId, positionSec == -1 ? Utils.toSec(video.getPositionMs()) : positionSec);
-                    }
-                }));
+        return positionSec == -1 ? Utils.toSec(video.getPositionMs()) : positionSec;
     }
 
     /**
@@ -154,22 +111,14 @@ public class AppDialogUtil {
      * Adds QR code item to existing dialog.
      */
     public static void appendShareQRLinkDialogItem(Context context, AppDialogPresenter dialogPresenter, Video video, int positionSec) {
-        if (video == null) {
+        if (!isShareableVideo(video)) {
             return;
         }
 
-        if (video.videoId == null) {
-            return;
-        }
-
-        dialogPresenter.appendSingleButton(
-                UiOptionItem.from(context.getString(R.string.share_qr_link), optionItem -> {
-                    dialogPresenter.closeDialog(); // pause bg video
-                    if (video.videoId != null) {
-                        Utils.openLink(context, Utils.toQrCodeLink(
-                                Utils.convertToFullVideoUrl(video.videoId, positionSec == -1 ? Utils.toSec(video.getPositionMs()) : positionSec).toString()));
-                    }
-                }));
+        dialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(R.string.share_qr_link), optionItem -> {
+            dialogPresenter.closeDialog();
+            Utils.openLink(context, Utils.toQrCodeLink(Utils.convertToFullVideoUrl(video.videoId, sharePosition(video, positionSec)).toString()));
+        }));
     }
 
     public static OptionCategory createBackgroundPlaybackCategory(Context context, PlayerData playerData, GeneralData generalData) {
@@ -732,36 +681,6 @@ public class AppDialogUtil {
         return OptionCategory.from(PLAYER_SCREEN_TIMEOUT_ID, OptionCategory.TYPE_RADIO_LIST, title, options);
     }
 
-    public static OptionItem createExcludeFromContentBlockButton(
-            Context context,  Video video, MediaServiceManager serviceManager, Runnable onClose) {
-        return UiOptionItem.from(
-                context.getString(
-                        SponsorBlockData.instance(context).isChannelExcluded(video.channelId) ?
-                                R.string.content_block_stop_excluding_channel :
-                                R.string.content_block_exclude_channel),
-                optionItem -> {
-                    if (video.hasChannel()) {
-                        SponsorBlockData.instance(context).toggleExcludeChannel(video.channelId);
-                        if (onClose != null) {
-                            onClose.run();
-                        }
-                    } else {
-                        MessageHelpers.showMessage(context, R.string.wait_data_loading);
-
-                        serviceManager.loadMetadata(
-                                video,
-                                metadata -> {
-                                    video.sync(metadata);
-                                    SponsorBlockData.instance(context).excludeChannel(video.channelId);
-                                    if (onClose != null) {
-                                        onClose.run();
-                                    }
-                                }
-                        );
-                    }
-                });
-    }
-
     public static OptionCategory createSpeedListCategory(Context context, PlayerManager playbackController) {
         PlayerData playerData = PlayerData.instance(context);
         List<OptionItem> items = new ArrayList<>();
@@ -905,31 +824,6 @@ public class AppDialogUtil {
         );
     }
 
-    public static OptionCategory createIgnoreShortSegmentsCategory(Context context) {
-        return createIgnoreShortSegmentsCategory(context, () -> {});
-    }
-
-    public static OptionCategory createIgnoreShortSegmentsCategory(Context context, Runnable onSetCallback) {
-        SponsorBlockData sponsorBlockData = SponsorBlockData.instance(context);
-        String title = context.getString(R.string.ignore_short_segments);
-
-        List<OptionItem> options = new ArrayList<>();
-
-        for (int durationMs : Helpers.range(0, 20_000, 500)) {
-            float sec = durationMs / 1_000f;
-            options.add(UiOptionItem.from(
-                    durationMs == 0 ? context.getString(R.string.option_disabled)
-                            : context.getResources().getQuantityString(R.plurals.seconds, (int) sec, Helpers.toString(sec)),
-                    optionItem -> {
-                        sponsorBlockData.setIgnoredDurationMs(durationMs);
-                        onSetCallback.run();
-                    },
-                    durationMs == sponsorBlockData.getIgnoredDurationMs()));
-        }
-
-        return OptionCategory.from(IGNORE_DURATION_ID, OptionCategory.TYPE_RADIO_LIST, title, options);
-    }
-
     public static OptionCategory createSleepTimerCategory(Context context) {
         PlayerData playerData = PlayerData.instance(context);
         String title = context.getString(R.string.player_sleep_timer);
@@ -947,76 +841,6 @@ public class AppDialogUtil {
         return OptionCategory.from(SLEEP_TIMER_ID, OptionCategory.TYPE_RADIO_LIST, title, options);
     }
 
-    public static OptionItem createSubscriptionsBackupButton(Context context) {
-        AppDialogPresenter dialogPresenter = AppDialogPresenter.instance(context);
-        List<OptionItem> options = new ArrayList<>();
-
-        // Import from the file
-        String filePickerTitle = context.getString(R.string.import_subscriptions_group) + " (GrayJay/PocketTube/NewPipe)";
-        OptionItem item = UiOptionItem.from(filePickerTitle, optionItem -> {
-            dialogPresenter.closeDialog();
-
-            MotherActivity activity = getMotherActivity(context);
-
-            if (PermissionHelpers.hasStoragePermissions(activity)) {
-                runFilePicker(activity, filePickerTitle);
-            } else {
-                activity.addOnPermissions((requestCode, permissions, grantResults) -> {
-                    if (requestCode == PermissionHelpers.REQUEST_EXTERNAL_STORAGE) {
-                        if (grantResults.length >= 1 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                            runFilePicker(activity, filePickerTitle);
-                        }
-                    }
-                });
-                PermissionHelpers.verifyStoragePermissions(activity);
-            }
-        });
-
-        return item;
-    }
-
-    private static void runFilePicker(Activity activity, String title) {
-        File filesDir = FileUtils.getFile(activity, null);
-
-        if (filesDir == null) {
-            Log.e(TAG, "Storage device is unavailable");
-            return;
-        }
-
-        new MaterialFilePicker()
-                .withActivity(activity)
-                .withTitle(title)
-                .withRootPath(filesDir.getAbsolutePath())
-                .start(FILE_PICKER_REQUEST_CODE);
-    }
-
-    @NonNull
-    private static MotherActivity getMotherActivity(Context context) {
-        ChannelGroupServiceWrapper mService = ChannelGroupServiceWrapper.instance(context);
-        MotherActivity activity = (MotherActivity) context;
-        activity.addOnResult((requestCode, resultCode, data) -> {
-            if (FILE_PICKER_REQUEST_CODE == requestCode && resultCode == Activity.RESULT_OK) {
-                String filePath = data.getStringExtra(FilePickerActivity.RESULT_FILE_PATH);
-                RxHelper.execute(mService.importGroupsObserve(new File(filePath)), result -> pinGroups(context, result),
-                        error -> MessageHelpers.showLongMessage(context, error.getMessage()));
-            }
-        });
-        return activity;
-    }
-
-    private static void pinGroups(Context context, @NonNull List<ItemGroup> newGroups) {
-        if (newGroups.isEmpty()) {
-            // Already added to Subscriptions section
-            MessageHelpers.showMessage(context, context.getString(R.string.msg_done));
-            return;
-        }
-
-        for (ItemGroup group : newGroups) {
-            BrowsePresenter.instance(context).pinItem(Video.from(group));
-        }
-        MessageHelpers.showMessage(context, context.getString(R.string.pinned_to_sidebar));
-    }
-
     public static void showConfirmationDialog(Context context, String title, Runnable onConfirm) {
         showConfirmationDialog(context, title, onConfirm, () -> {});
     }
@@ -1026,7 +850,7 @@ public class AppDialogUtil {
 
         List<OptionItem> options = new ArrayList<>();
 
-        options.add(UiOptionItem.from(context.getString(R.string.cancel),
+        options.add(UiOptionItem.from(context.getString(android.R.string.cancel),
                 option -> {
                     settingsPresenter.goBack();
                     onCancel.run();
@@ -1063,137 +887,59 @@ public class AppDialogUtil {
         dialogPresenter.appendRadioCategory(context.getString(R.string.seek_interval), options);
     }
 
-    public static void showAddToPlaylistDialog(Context context, Video video, VideoMenuCallback callback) {
-        if (video == null) {
-            return;
-        }
-
-        MediaItemService itemManager = YouTubeMediaItemService.instance();
-
-        Disposable playlistsInfoAction = itemManager.getPlaylistsInfoObserve(video.videoId)
-                .subscribe(
-                        videoPlaylistInfos -> showAddToPlaylistDialog(context, video, callback, videoPlaylistInfos, null),
-                        error -> {
-                            // Fallback to something on error
-                            Log.e(TAG, "Get playlists error: %s", error.getMessage());
-                            MessageHelpers.showMessage(context, R.string.section_is_empty);
-                        }
-                );
+    public static boolean isArchive(Video video) {
+        return video != null && video.videoId != null && video.videoId.matches("BV[a-zA-Z0-9]{10}(:[1-9][0-9]*)?");
     }
 
-    public static void showAddToPlaylistDialog(Context context, Video video, VideoMenuCallback callback, List<PlaylistInfo> playlistInfos, Runnable onFinish) {
-        if (playlistInfos == null) {
+    public static boolean isBiliNumber(String id) {
+        return id != null && id.matches("[1-9][0-9]{0,19}");
+    }
+
+    public static boolean isBiliPlaylist(String id) {
+        return "watchlater".equals(id) || isBiliNumber(id);
+    }
+
+    public static void showAddToPlaylistDialog(Context context, Video video, VideoMenuCallback callback, Runnable onChanged) {
+        if (!isArchive(video)) {
+            return;
+        }
+        if (!BiliSignInService.instance().isSigned()) {
             MessageHelpers.showMessage(context, R.string.msg_signed_users_only);
             return;
         }
 
-        AppDialogPresenter dialogPresenter = AppDialogPresenter.instance(context);
-
-        appendPlaylistDialogContent(context, video, callback, dialogPresenter, playlistInfos);
-        dialogPresenter.showDialog(context.getString(R.string.dialog_add_to_playlist), onFinish);
+        RxHelper.execute(BiliMediaItemService.instance().getPlaylistsInfoObserve(video.videoId), infos -> {
+            AppDialogPresenter dialog = AppDialogPresenter.instance(context);
+            List<OptionItem> options = new ArrayList<>();
+            for (PlaylistInfo info : infos) {
+                options.add(UiOptionItem.from(info.getTitle(), item ->
+                        changePlaylist(context, video, callback, info.getPlaylistId(), item.isSelected(), () -> {
+                            GeneralData.instance(context).setLastPlaylistId(info.getPlaylistId());
+                            GeneralData.instance(context).setLastPlaylistTitle(info.getTitle());
+                            if (onChanged != null) {
+                                onChanged.run();
+                            }
+                        }), info.isSelected()));
+            }
+            String title = context.getString(R.string.dialog_add_to_playlist);
+            dialog.appendCheckedCategory(title, options);
+            dialog.showDialog(title);
+        }, error -> MessageHelpers.showLongMessage(context, error.getMessage()));
     }
 
-    private static void appendPlaylistDialogContent(
-            Context context, Video video, VideoMenuCallback callback, AppDialogPresenter dialogPresenter, List<PlaylistInfo> playlistInfos) {
-        List<OptionItem> options = new ArrayList<>();
-
-        for (PlaylistInfo playlistInfo : playlistInfos) {
-            options.add(UiOptionItem.from(
-                    playlistInfo.getTitle(),
-                    (item) -> {
-                        if (playlistInfo instanceof YouTubePlaylistInfo) {
-                            ((YouTubePlaylistInfo) playlistInfo).setSelected(item.isSelected());
-                        }
-                        addRemoveFromPlaylist(context, video, callback, playlistInfo.getPlaylistId(), item.isSelected());
-                        GeneralData.instance(context).setLastPlaylistId(playlistInfo.getPlaylistId());
-                        GeneralData.instance(context).setLastPlaylistTitle(playlistInfo.getTitle());
-                    },
-                    playlistInfo.isSelected() || Helpers.equals(playlistInfo.getPlaylistId(), video.playlistId)));
-        }
-
-        dialogPresenter.appendCheckedCategory(context.getString(R.string.dialog_add_to_playlist), options);
-    }
-
-    private static void addRemoveFromPlaylist(Context context, Video video, VideoMenuCallback callback, String playlistId, boolean add) {
-        if (video == null) {
+    public static void changePlaylist(Context context, Video video, VideoMenuCallback callback, String playlistId, boolean add, Runnable onChanged) {
+        if (!isArchive(video) || !isBiliPlaylist(playlistId)) {
             return;
         }
-
-        Observable<Void> editObserve;
-        MediaItemService itemManager = YouTubeMediaItemService.instance();
-
-        if (add) {
-            MediaItem mediaItem = video.mediaItem != null ? video.mediaItem : SimpleMediaItem.from(video);
-            editObserve = itemManager.addToPlaylistObserve(playlistId, mediaItem);
-        } else {
-            // Check that the current video belongs to the right section
-            if (callback != null && Helpers.equals(video.playlistId, playlistId)) {
+        MediaItemService service = BiliMediaItemService.instance();
+        Observable<Void> action = add ? service.addToPlaylistObserve(playlistId, video.videoId)
+                : service.removeFromPlaylistObserve(playlistId, video.videoId);
+        RxHelper.execute(action, error -> MessageHelpers.showLongMessage(context, error.getMessage()), () -> {
+            if (!add && callback != null && playlistId.equals(video.playlistId)) {
                 callback.onItemAction(video, VideoMenuCallback.ACTION_REMOVE_FROM_PLAYLIST);
             }
-            editObserve = itemManager.removeFromPlaylistObserve(playlistId, video.videoId);
-        }
-
-        // Handle error: Maximum playlist size exceeded (> 5000 items)
-        RxHelper.execute(editObserve, error -> MessageHelpers.showLongMessage(context, error.getMessage()));
-    }
-
-    public static void showPlaylistOrderDialog(Context context, Video video, Runnable onClose) {
-        if (video == null) {
-            return;
-        }
-
-        if (video.hasPlaylist()) {
-            showPlaylistOrderDialog(context, video.playlistId, onClose);
-        } else if (video.belongsToUserPlaylists()) {
-            MediaServiceManager.instance().loadChannelUploads(video, group -> {
-                if (group.getMediaItems() == null || group.getMediaItems().isEmpty()) {
-                    return;
-                }
-
-                MediaItem first = group.getMediaItems().get(0);
-                String playlistId = first.getPlaylistId();
-
-                showPlaylistOrderDialog(context, playlistId, onClose);
-            });
-        }
-    }
-
-    public static void showPlaylistOrderDialog(Context context, String playlistId, Runnable onClose) {
-        AppDialogPresenter dialogPresenter = AppDialogPresenter.instance(context);
-
-        GeneralData generalData = GeneralData.instance(context);
-
-        List<OptionItem> options = new ArrayList<>();
-
-        for (int[] pair : new int[][] {
-                {R.string.playlist_order_added_date_newer_first, MediaItemService.PLAYLIST_ORDER_ADDED_DATE_NEWER_FIRST},
-                {R.string.playlist_order_added_date_older_first, MediaItemService.PLAYLIST_ORDER_ADDED_DATE_OLDER_FIRST},
-                {R.string.playlist_order_popularity, MediaItemService.PLAYLIST_ORDER_POPULARITY},
-                {R.string.playlist_order_published_date_newer_first, MediaItemService.PLAYLIST_ORDER_PUBLISHED_DATE_NEWER_FIRST},
-                {R.string.playlist_order_published_date_older_first, MediaItemService.PLAYLIST_ORDER_PUBLISHED_DATE_OLDER_FIRST}
-        }) {
-            options.add(UiOptionItem.from(context.getString(pair[0]), optionItem -> {
-                if (optionItem.isSelected()) {
-                    RxHelper.execute(
-                            YouTubeMediaItemService.instance().setPlaylistOrderObserve(playlistId, pair[1]),
-                            (error) -> MessageHelpers.showMessage(context, R.string.owned_playlist_warning),
-                            () -> {
-                                generalData.setPlaylistOrder(playlistId, pair[1]);
-                                ViewManager.instance(context).refreshCurrentView();
-                                if (onClose != null) {
-                                    dialogPresenter.closeDialog();
-                                    onClose.run();
-                                }
-                                MessageHelpers.showMessage(context, R.string.msg_done);
-                            }
-                    );
-                }
-            }, generalData.getPlaylistOrder(playlistId) == pair[1]));
-        }
-
-        dialogPresenter.appendRadioCategory(context.getString(R.string.playlist_order), options);
-
-        dialogPresenter.showDialog(context.getString(R.string.playlist_order));
+            onChanged.run();
+        });
     }
 
     public interface OnVideoClick {

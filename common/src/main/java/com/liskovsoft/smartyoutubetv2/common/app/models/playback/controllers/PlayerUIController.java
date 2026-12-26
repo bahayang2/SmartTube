@@ -4,13 +4,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
 
-import com.liskovsoft.googlecommon.common.helpers.ServiceHelper;
+import com.liskovsoft.bilibili.ServiceHelper;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
-import com.liskovsoft.mediaserviceinterfaces.data.NotificationState;
 import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.KeyHelpers;
@@ -24,7 +23,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.BasePlayerContr
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCategory;
-import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
@@ -34,14 +32,13 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMe
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AutoFrameRateSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.SubtitleTrack;
-import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.ScreensaverManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
-import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
+import com.liskovsoft.bilibili.BiliServiceManager;
+import com.liskovsoft.bilibili.BiliSignInService;
 import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 
@@ -54,7 +51,7 @@ public class PlayerUIController extends BasePlayerController {
     private final Handler mHandler;
     private final MediaItemService mMediaItemService;
     private SuggestionsController mSuggestionsController;
-    private List<PlaylistInfo> mPlaylistInfos;
+    private Disposable mPlaylistStateAction;
     private FormatItem mAudioFormat = FormatItem.AUDIO_HQ_MP4A;
     private boolean mEngineReady;
     private boolean mDebugViewEnabled;
@@ -83,12 +80,11 @@ public class PlayerUIController extends BasePlayerController {
         }
     };
     private final Runnable mSetSubtitleButtonState = this::setSubtitleButtonState;
-    private final Runnable mSetPlaylistAddButtonState = this::setPlaylistAddButtonState;
 
     public PlayerUIController() {
         mHandler = new Handler(Looper.getMainLooper());
 
-        ServiceManager service = YouTubeServiceManager.instance();
+        ServiceManager service = BiliServiceManager.instance();
         mMediaItemService = service.getMediaItemService();
     }
 
@@ -109,9 +105,10 @@ public class PlayerUIController extends BasePlayerController {
     public void onNewVideo(Video item) {
         enableUiAutoHideTimeout();
 
-        if (item != null && !item.equals(getVideo())) {
-            mIsMetadataLoaded = false; // metadata isn't loaded yet at this point
-            resetButtonStates();
+        if (item != null) {
+            mIsMetadataLoaded = false;
+            RxHelper.disposeActions(mPlaylistStateAction);
+            resetButtonStates(item);
         }
     }
 
@@ -248,15 +245,12 @@ public class PlayerUIController extends BasePlayerController {
     }
 
     private void onPlaylistAddClicked() {
-        fitVideoIntoDialog();
-
-        if (mPlaylistInfos == null) {
-            AppDialogUtil.showAddToPlaylistDialog(getContext(), getVideo(),
-                    null);
-        } else {
-            AppDialogUtil.showAddToPlaylistDialog(getContext(), getVideo(),
-                    null, mPlaylistInfos, mSetPlaylistAddButtonState);
+        Video video = getVideo();
+        if (!AppDialogUtil.isArchive(video)) {
+            return;
         }
+        fitVideoIntoDialog();
+        AppDialogUtil.showAddToPlaylistDialog(getContext(), video, null, this::updatePlaylistButton);
     }
 
     private void onDebugInfoClicked(int buttonState) {
@@ -340,18 +334,18 @@ public class PlayerUIController extends BasePlayerController {
         }
     }
 
-    private void resetButtonStates() {
+    private void resetButtonStates(Video item) {
         if (getPlayer() == null) {
             return;
         }
 
-        getPlayer().setButtonState(R.id.action_thumbs_up, PlayerUI.BUTTON_OFF);
-        getPlayer().setButtonState(R.id.action_thumbs_down, PlayerUI.BUTTON_OFF);
+        int archiveState = AppDialogUtil.isArchive(item) ? PlayerUI.BUTTON_OFF : PlayerUI.BUTTON_DISABLED;
+        getPlayer().setButtonState(R.id.action_thumbs_up, archiveState);
         getPlayer().setChannelIcon(null);
-        getPlayer().setButtonState(R.id.action_playlist_add, PlayerUI.BUTTON_OFF);
+        getPlayer().setButtonState(R.id.action_playlist_add, archiveState);
         getPlayer().setButtonState(R.id.lb_control_closed_captioning, PlayerUI.BUTTON_OFF);
         getPlayer().setButtonState(R.id.action_video_speed, PlayerUI.BUTTON_OFF);
-        getPlayer().setButtonState(R.id.action_chat, PlayerUI.BUTTON_OFF);
+        getPlayer().setButtonState(R.id.action_chat, PlayerUI.BUTTON_DISABLED);
         getPlayer().setButtonState(R.id.action_subscribe, PlayerUI.BUTTON_OFF);
     }
 
@@ -359,6 +353,7 @@ public class PlayerUIController extends BasePlayerController {
     public void onEngineReleased() {
         Log.d(TAG, "Engine released. Disabling all callbacks...");
         mEngineReady = false;
+        RxHelper.disposeActions(mPlaylistStateAction);
 
         disposeTimeouts();
     }
@@ -370,15 +365,15 @@ public class PlayerUIController extends BasePlayerController {
         }
 
         mIsMetadataLoaded = true;
-        if (getPlayerData().getSeekPreviewMode() != PlayerData.SEEK_PREVIEW_NONE) {
-            getPlayer().loadStoryboard();
-        }
-        getPlayer().setButtonState(R.id.action_thumbs_up, metadata.getLikeStatus() == MediaItemMetadata.LIKE_STATUS_LIKE ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
-        getPlayer().setButtonState(R.id.action_thumbs_down, metadata.getLikeStatus() == MediaItemMetadata.LIKE_STATUS_DISLIKE ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
+        boolean archive = AppDialogUtil.isArchive(getVideo());
+        int likeState = metadata.getLikeStatus() == MediaItemMetadata.LIKE_STATUS_LIKE ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF;
+        getPlayer().setButtonState(R.id.action_thumbs_up, archive ? likeState : PlayerUI.BUTTON_DISABLED);
+        getPlayer().setButtonState(R.id.action_playlist_add, archive ? PlayerUI.BUTTON_OFF : PlayerUI.BUTTON_DISABLED);
+        getPlayer().setButtonState(R.id.action_chat, archive && metadata.getCommentsKey() != null ? PlayerUI.BUTTON_OFF : PlayerUI.BUTTON_DISABLED);
         if (getPlayerTweaksData().isRealChannelIconEnabled()) {
             getPlayer().setChannelIcon(metadata.getAuthorImageUrl());
         }
-        setPlaylistAddButtonStateCached();
+        updatePlaylistButton();
         setSubtitleButtonState();
         getPlayer().setButtonState(R.id.action_rotate, getPlayerData().getRotationAngle() == 0 ? PlayerUI.BUTTON_OFF : PlayerUI.BUTTON_ON);
         getPlayer().setButtonState(R.id.action_subscribe, metadata.isSubscribed() ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
@@ -421,57 +416,32 @@ public class PlayerUIController extends BasePlayerController {
         });
     }
 
-    private void onDislikeClicked(int buttonState) {
-        if (getPlayer() == null)
-            return;
-
-        boolean dislike = buttonState == PlayerUI.BUTTON_ON;
-
-        getPlayer().setButtonState(R.id.action_thumbs_down, !dislike ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
-
-        if (!mIsMetadataLoaded) {
-            MessageHelpers.showMessage(getContext(), R.string.wait_data_loading);
+    private void onLikeClicked(int buttonState) {
+        Video video = getVideo();
+        if (!AppDialogUtil.isArchive(video) || !canChangeAccountState()) {
             return;
         }
 
-        if (!YouTubeSignInService.instance().isSigned()) {
-            getPlayer().setButtonState(R.id.action_thumbs_down, PlayerUI.BUTTON_OFF);
-            MessageHelpers.showMessage(getContext(), R.string.msg_signed_users_only);
-            return;
-        }
-
-        if (!dislike) {
-            callMediaItemObservable(mMediaItemService::setDislikeObserve);
-        } else {
-            callMediaItemObservable(mMediaItemService::removeDislikeObserve);
-        }
+        boolean like = buttonState == PlayerUI.BUTTON_OFF;
+        MediaItem item = video.toMediaItem();
+        Observable<Void> action = like ? mMediaItemService.setLikeObserve(item) : mMediaItemService.removeLikeObserve(item);
+        RxHelper.execute(action, error -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()), () -> {
+            if (getPlayer() != null && video == getVideo()) {
+                getPlayer().setButtonState(R.id.action_thumbs_up, like ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
+            }
+        });
     }
 
-    private void onLikeClicked(int buttonState) {
-        if (getPlayer() == null) {
-            return;
-        }
-
-        boolean like = buttonState == PlayerUI.BUTTON_ON;
-
-        getPlayer().setButtonState(R.id.action_thumbs_up, !like ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
-
+    private boolean canChangeAccountState() {
         if (!mIsMetadataLoaded) {
             MessageHelpers.showMessage(getContext(), R.string.wait_data_loading);
-            return;
+            return false;
         }
-
-        if (!YouTubeSignInService.instance().isSigned()) {
-            getPlayer().setButtonState(R.id.action_thumbs_up, PlayerUI.BUTTON_OFF);
+        if (!BiliSignInService.instance().isSigned()) {
             MessageHelpers.showMessage(getContext(), R.string.msg_signed_users_only);
-            return;
+            return false;
         }
-
-        if (!like) {
-            callMediaItemObservable(mMediaItemService::setLikeObserve);
-        } else {
-            callMediaItemObservable(mMediaItemService::removeLikeObserve);
-        }
+        return true;
     }
 
     private void onSeekInterval() {
@@ -515,22 +485,16 @@ public class PlayerUIController extends BasePlayerController {
     }
 
     private void onShareLink() {
-        fitVideoIntoDialog();
-
         Video video = getVideo();
-
-        if (video == null) {
+        if (!AppDialogUtil.isShareableVideo(video)) {
             return;
         }
-
+        fitVideoIntoDialog();
         AppDialogPresenter dialogPresenter = getAppDialogPresenter();
-
         int positionSec = Utils.toSec(getPlayer().getPositionMs());
-        AppDialogUtil.appendShareLinkDialogItem(getContext(), dialogPresenter, getVideo(), positionSec);
-        AppDialogUtil.appendShareQRLinkDialogItem(getContext(), dialogPresenter, getVideo(), positionSec);
-        AppDialogUtil.appendShareEmbedLinkDialogItem(getContext(), dialogPresenter, getVideo(), positionSec);
-
-        dialogPresenter.showDialog(getVideo().getTitle());
+        AppDialogUtil.appendShareLinkDialogItem(getContext(), dialogPresenter, video, positionSec);
+        AppDialogUtil.appendShareQRLinkDialogItem(getContext(), dialogPresenter, video, positionSec);
+        dialogPresenter.showDialog(video.getTitle());
     }
 
     private void onSearchClicked() {
@@ -617,8 +581,6 @@ public class PlayerUIController extends BasePlayerController {
             onPlaylistAddClicked();
         } else if (buttonId == R.id.lb_control_closed_captioning) {
             onSubtitleClicked(buttonState);
-        } else if (buttonId == R.id.action_thumbs_down) {
-            onDislikeClicked(buttonState);
         } else if (buttonId == R.id.action_thumbs_up) {
             onLikeClicked(buttonState);
         }
@@ -628,8 +590,6 @@ public class PlayerUIController extends BasePlayerController {
     public void onButtonLongClicked(int buttonId, int buttonState) {
         if (buttonId == R.id.action_screen_dimming) {
             showScreenOffDialog();
-        } else if (buttonId == R.id.action_subscribe || buttonId == R.id.action_channel) {
-            showNotificationsDialog();
         } else if (buttonId == R.id.action_sound_off) {
             showSoundOffDialog();
         } else if (buttonId == R.id.action_afr) {
@@ -670,19 +630,6 @@ public class PlayerUIController extends BasePlayerController {
     private void disposeTimeouts() {
         disableUiAutoHideTimeout();
         disableSuggestionsResetTimeout();
-    }
-
-    private void callMediaItemObservable(MediaItemObservable callable) {
-        Video video = getVideo();
-
-        if (video == null) {
-            Log.e(TAG, "Seems that video isn't initialized yet. Cancelling...");
-            return;
-        }
-
-        Observable<Void> observable = callable.call(video.mediaItem != null ? video.mediaItem : video.toMediaItem());
-
-        RxHelper.execute(observable);
     }
 
     private boolean handleBackKey(int keyCode) {
@@ -842,42 +789,26 @@ public class PlayerUIController extends BasePlayerController {
         return false;
     }
 
-    private interface MediaItemObservable {
-        Observable<Void> call(MediaItem item);
-    }
-
-    private void setPlaylistAddButtonStateCached() {
-        if (getVideo() == null) {
+    private void updatePlaylistButton() {
+        RxHelper.disposeActions(mPlaylistStateAction);
+        Video video = getVideo();
+        if (!AppDialogUtil.isArchive(video) || !BiliSignInService.instance().isSigned()) {
             return;
         }
 
-        String videoId = getVideo().videoId;
-        mPlaylistInfos = null;
-        Disposable playlistsInfoAction =
-                YouTubeServiceManager.instance().getMediaItemService().getPlaylistsInfoObserve(videoId)
-                        .subscribe(
-                                videoPlaylistInfos -> {
-                                    mPlaylistInfos = videoPlaylistInfos;
-                                    setPlaylistAddButtonState();
-                                },
-                                error -> Log.e(TAG, "Add to recent playlist error: %s", error.getMessage())
-                        );
-    }
-
-    private void setPlaylistAddButtonState() {
-        if (mPlaylistInfos == null || getPlayer() == null) {
-            return;
-        }
-
-        boolean isSelected = false;
-        for (PlaylistInfo playlistInfo : mPlaylistInfos) {
-            if (playlistInfo.isSelected()) {
-                isSelected = true;
-                break;
+        String videoId = video.videoId;
+        mPlaylistStateAction = RxHelper.execute(mMediaItemService.getPlaylistsInfoObserve(videoId), infos -> {
+            if (getPlayer() == null || getVideo() == null || !videoId.equals(getVideo().videoId)) {
+                return;
             }
-        }
-
-        getPlayer().setButtonState(R.id.action_playlist_add, isSelected ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
+            for (PlaylistInfo info : infos) {
+                if (info.isSelected()) {
+                    getPlayer().setButtonState(R.id.action_playlist_add, PlayerUI.BUTTON_ON);
+                    return;
+                }
+            }
+            getPlayer().setButtonState(R.id.action_playlist_add, PlayerUI.BUTTON_OFF);
+        }, error -> Log.e(TAG, "Get playlists error: %s", error.getMessage()));
     }
 
     private void setSubtitleButtonState() {
@@ -1014,23 +945,19 @@ public class PlayerUIController extends BasePlayerController {
     }
 
     private void onSubscribe(int buttonState) {
-        if (getPlayer() == null || getVideo() == null) {
+        Video video = getVideo();
+        if (video == null || !canChangeAccountState() || !AppDialogUtil.isBiliNumber(video.channelId)) {
             return;
         }
 
-        if (!mIsMetadataLoaded) {
-            MessageHelpers.showMessage(getContext(), R.string.wait_data_loading);
-            return;
-        }
-
-        if (buttonState == PlayerUI.BUTTON_OFF) {
-            callMediaItemObservable(mMediaItemService::subscribeObserve);
-        } else {
-            callMediaItemObservable(mMediaItemService::unsubscribeObserve);
-        }
-
-        getVideo().isSubscribed = buttonState == PlayerUI.BUTTON_OFF;
-        getPlayer().setButtonState(R.id.action_subscribe, buttonState == PlayerUI.BUTTON_OFF ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
+        boolean follow = buttonState == PlayerUI.BUTTON_OFF;
+        Observable<Void> action = follow ? mMediaItemService.subscribeObserve(video.channelId) : mMediaItemService.unsubscribeObserve(video.channelId);
+        RxHelper.execute(action, error -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()), () -> {
+            video.isSubscribed = follow;
+            if (getPlayer() != null && video == getVideo()) {
+                getPlayer().setButtonState(R.id.action_subscribe, follow ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
+            }
+        });
     }
 
     private void applySoundOff(int buttonState) {
@@ -1121,29 +1048,6 @@ public class PlayerUIController extends BasePlayerController {
             }
         }
         subtitleFormats.addAll(subtitleFormats.size() < begin ? 0 : begin, topSubtitles);
-    }
-
-    private void showNotificationsDialog() {
-        if (getPlayer() == null || getVideo() == null || getVideo().notificationStates == null) {
-            return;
-        }
-
-        AppDialogPresenter settingsPresenter = getAppDialogPresenter();
-
-        List<OptionItem> items = new ArrayList<>();
-
-        for (NotificationState item : getVideo().notificationStates) {
-            items.add(UiOptionItem.from(item.getTitle(), optionItem -> {
-                if (optionItem.isSelected()) {
-                    MediaServiceManager.instance().setNotificationState(item, error -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()));
-                    getVideo().isSubscribed = true;
-                    getPlayer().setButtonState(R.id.action_subscribe, PlayerUI.BUTTON_ON);
-                }
-            }, item.isSelected()));
-        }
-
-        settingsPresenter.appendRadioCategory(getContext().getString(R.string.header_notifications), items);
-        settingsPresenter.showDialog(getContext().getString(R.string.header_notifications));
     }
 
     private void showScreenOffDialog() {

@@ -9,7 +9,6 @@ import androidx.fragment.app.Fragment;
 import com.liskovsoft.mediaserviceinterfaces.CommentsService;
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
-import com.liskovsoft.mediaserviceinterfaces.NotificationsService;
 import com.liskovsoft.mediaserviceinterfaces.SignInService;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
@@ -36,7 +35,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import com.liskovsoft.bilibili.BiliServiceManager;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -279,23 +278,18 @@ public abstract class BasePresenter<T> implements Presenter<T> {
     }
 
     protected CommentsService getCommentsService() {
-        return YouTubeServiceManager.instance().getCommentsService();
+        return BiliServiceManager.instance().getCommentsService();
     }
 
     protected ContentService getContentService() {
-        return YouTubeServiceManager.instance().getContentService();
+        return BiliServiceManager.instance().getContentService();
     }
 
     protected SignInService getSignInService() {
-        return YouTubeServiceManager.instance().getSignInService();
+        return BiliServiceManager.instance().getSignInService();
     }
-
-    protected NotificationsService getNotificationsService() {
-        return YouTubeServiceManager.instance().getNotificationsService();
-    }
-
     protected MediaItemService getMediaItemService() {
-        return YouTubeServiceManager.instance().getMediaItemService();
+        return BiliServiceManager.instance().getMediaItemService();
     }
 
     protected MediaServiceManager getServiceManager() {

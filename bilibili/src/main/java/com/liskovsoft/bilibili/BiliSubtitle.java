@@ -1,0 +1,105 @@
+package com.liskovsoft.bilibili;
+
+import com.liskovsoft.mediaserviceinterfaces.data.MediaSubtitle;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+
+final class BiliSubtitle implements MediaSubtitle {
+    private static final String HEADER = "WEBVTT\n\n";
+    private final String language, name, id, url;
+
+    static List<MediaSubtitle> load(Map<String, String> part, BiliVideoDetails video) {
+        JSONObject player = null;
+        try {
+            player = BiliHttp.wbi(BiliVideoDetails.API + "player/wbi/v2", part).optJSONObject("data");
+        } catch (IllegalStateException unavailable) {
+            // Some guest responses only list captions in the archive metadata.
+        }
+        return convert(forPart(player, video), BiliHttp::text);
+    }
+
+    static JSONArray forPart(JSONObject player, BiliVideoDetails video) {
+        JSONArray tracks = rows(player);
+        if (tracks != null && tracks.length() > 0) return tracks;
+        // The archive-level list describes the default part, not the whole series.
+        return video.index <= 0 ? rows(video.view) : null;
+    }
+
+    private static JSONArray rows(JSONObject data) {
+        JSONObject subtitle = data == null ? null : data.optJSONObject("subtitle");
+        if (subtitle == null) return null;
+        JSONArray rows = subtitle.optJSONArray("subtitles");
+        return rows == null ? subtitle.optJSONArray("list") : rows;
+    }
+
+    static List<MediaSubtitle> convert(JSONArray rows, Function<String, String> download) {
+        List<MediaSubtitle> result = new ArrayList<>();
+        HashSet<String> seen = new HashSet<>();
+        for (int i = 0; rows != null && i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row == null) continue;
+            String language = row.optString("lan");
+            String url = BiliPlayback.mediaUrl(row.optString("subtitle_url"));
+            if (url == null || !language.matches("[a-zA-Z0-9_-]+")) continue;
+            if (!seen.add(language + ":" + url)) continue;
+            try {
+                JSONArray body = new JSONObject(download.apply(url)).optJSONArray("body");
+                String text = webVtt(body);
+                if (text != null) result.add(new BiliSubtitle(language, row.optString("lan_doc", language), i, text));
+            } catch (JSONException | IllegalStateException | IllegalArgumentException unavailable) {
+                // Expired, unsupported or malformed captions must not block the other tracks.
+            }
+        }
+        return result;
+    }
+
+    private BiliSubtitle(String language, String name, int index, String text) {
+        this.language = language;
+        this.name = name;
+        id = "sub-" + language + "-" + index;
+        // ExoPlayer's DefaultDataSource decodes data: locally; no temporary files or CDN cookies.
+        url = "data:text/vtt;base64," + Base64.getEncoder().encodeToString(text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String webVtt(JSONArray body) {
+        StringBuilder out = new StringBuilder(HEADER);
+        for (int i = 0; body != null && i < body.length(); i++) {
+            JSONObject cue = body.optJSONObject(i);
+            if (cue == null || !(cue.opt("content") instanceof String)) continue;
+            double from = cue.optDouble("from"), to = cue.optDouble("to");
+            if (!(from >= 0 && to > from && to <= Integer.MAX_VALUE / 1000.0)) continue;
+            long start = Math.round(from * 1000), end = Math.round(to * 1000);
+            String content = cue.optString("content").trim().replaceAll("[\\r\\n]+", "\n");
+            if (content.isEmpty() || end <= start) continue;
+            out.append(time(start)).append(" --> ").append(time(end)).append('\n')
+                    .append(content.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+                    .append("\n\n");
+        }
+        return out.length() == HEADER.length() ? null : out.toString();
+    }
+
+    private static String time(long ms) {
+        return String.format(Locale.US, "%02d:%02d:%02d.%03d",
+                ms / 3600000, ms / 60000 % 60, ms / 1000 % 60, ms % 1000);
+    }
+
+    @Override public String getBaseUrl() { return url; }
+    @Override public String getLanguageCode() { return language; }
+    @Override public String getName() { return name; }
+    @Override public String getVssId() { return id; }
+    @Override public String getMimeType() { return "text/vtt"; }
+    @Override public String getCodecs() { return null; }
+    @Override public String getType() { return "text"; }
+    @Override public boolean isTranslatable() { return false; }
+}

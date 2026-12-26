@@ -17,11 +17,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.BootDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SplashView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
-import com.liskovsoft.smartyoutubetv2.common.misc.GDriveBackupWorker;
 import com.liskovsoft.smartyoutubetv2.common.misc.LocalDriveBackupWorker;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.StreamReminderService;
@@ -31,7 +29,7 @@ import com.liskovsoft.smartyoutubetv2.common.proxy.ProxyManager;
 import com.liskovsoft.smartyoutubetv2.common.utils.IntentExtractor;
 import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import com.liskovsoft.bilibili.BiliServiceManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +37,6 @@ import java.util.List;
 public class SplashPresenter extends BasePresenter<SplashView> {
     private static final String TAG = SplashPresenter.class.getSimpleName();
     private static final long APP_INIT_DELAY_MS = 10_000;
-    private static final long UPDATES_CHECK_DELAY_MS = 20_000;
     @SuppressLint("StaticFieldLeak")
     private static SplashPresenter sInstance;
     private static boolean sRunOnce;
@@ -47,8 +44,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     private final List<IntentProcessor> mIntentChain = new ArrayList<>();
     private String mBridgePackageName;
     private final Runnable mRunAppInitTasks = this::runAppInitTasks;
-    private final Runnable mCheckForUpdatesTask = this::checkForUpdates;
-    private final Runnable mWarmUpCacheTask = () -> YouTubeServiceManager.instance().warmUpCacheIfNeeded();
+    private final Runnable mWarmUpCacheTask = () -> BiliServiceManager.instance().warmUpCacheIfNeeded();
 
     private interface IntentProcessor {
         boolean process(Intent intent);
@@ -70,7 +66,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
 
     public static void unhold() {
         if (sInstance != null) {
-            Utils.removeCallbacks(sInstance.mRunAppInitTasks, sInstance.mCheckForUpdatesTask, sInstance.mWarmUpCacheTask);
+            Utils.removeCallbacks(sInstance.mRunAppInitTasks, sInstance.mWarmUpCacheTask);
         }
         sInstance = null;
     }
@@ -109,8 +105,6 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     }
 
     private void runPerViewTasks() {
-        Utils.postDelayed(mCheckForUpdatesTask, UPDATES_CHECK_DELAY_MS);
-        Utils.updateRemoteControlService(getContext());
 
         checkMasterPassword(() -> applyNewIntent(getView().getNewIntent()));
 
@@ -121,7 +115,6 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     private void runAppInitTasks() {
         enableHistoryIfNeeded();
         Utils.updateChannels(getContext());
-        GDriveBackupWorker.schedule(getContext());
         LocalDriveBackupWorker.schedule(getContext());
     }
 
@@ -138,12 +131,6 @@ public class SplashPresenter extends BasePresenter<SplashView> {
             BrowsePresenter.instance(getContext()).updateSections();
         }
     }
-
-    private void checkForUpdates() {
-        BootDialogPresenter updatePresenter = BootDialogPresenter.instance(getContext());
-        updatePresenter.start();
-    }
-
     private void initVideoStateService() {
         if (getContext() != null) {
             VideoStateService.instance(getContext());
@@ -378,7 +365,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         String added = context.getString(R.string.added_to_playback_queue);
 
         RxHelper.execute(
-                YouTubeServiceManager.instance().getMediaItemService().getMetadataObserve(videoId),
+                BiliServiceManager.instance().getMediaItemService().getMetadataObserve(videoId),
                 metadata -> {
                     video.title = metadata.getTitle();
                     video.author = metadata.getAuthor();

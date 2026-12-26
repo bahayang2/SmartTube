@@ -26,11 +26,10 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegme
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
-import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import com.liskovsoft.bilibili.BiliServiceManager;
 import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 
@@ -42,7 +41,6 @@ public class SuggestionsController extends BasePlayerController {
     private final List<Disposable> mActions = new ArrayList<>();
     private MediaItemService mMediaItemService;
     private ContentService mContentService;
-    private BrowseProcessorManager mBrowseProcessor;
     private Video mNextSectionVideo;
     private int mFocusCount;
     private int mNextRetryCount;
@@ -61,9 +59,8 @@ public class SuggestionsController extends BasePlayerController {
 
     @Override
     public void onInit() {
-        mBrowseProcessor = new BrowseProcessorManager(getContext(), PlaybackPresenter.instance(getContext())::syncItem);
-        mMediaItemService = YouTubeServiceManager.instance().getMediaItemService();
-        mContentService = YouTubeServiceManager.instance().getContentService();
+        mMediaItemService = BiliServiceManager.instance().getMediaItemService();
+        mContentService = BiliServiceManager.instance().getContentService();
     }
 
     @Override
@@ -205,7 +202,6 @@ public class SuggestionsController extends BasePlayerController {
 
                             VideoGroup videoGroup = VideoGroup.from(group, continueMediaGroup);
                             getPlayer().updateSuggestions(videoGroup);
-                            mBrowseProcessor.process(videoGroup);
 
                             mergeUserAndRemoteQueue(videoGroup);
 
@@ -428,7 +424,6 @@ public class SuggestionsController extends BasePlayerController {
                 }
 
                 getPlayer().updateSuggestions(videoGroup);
-                mBrowseProcessor.process(videoGroup);
 
                 if (groupIndex == 0) {
                     focusAndContinueIfNeeded(videoGroup);
@@ -866,9 +861,6 @@ public class SuggestionsController extends BasePlayerController {
         RxHelper.disposeActions(mActions);
         mChapters = null;
         mNextSectionVideo = null;
-        if (mBrowseProcessor != null) {
-            mBrowseProcessor.dispose();
-        }
     }
 
     private void appendDislikes(Video video) {

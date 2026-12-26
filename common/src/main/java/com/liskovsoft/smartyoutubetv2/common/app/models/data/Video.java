@@ -23,8 +23,7 @@ import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
-import com.liskovsoft.googlecommon.common.helpers.ServiceHelper;
-import com.liskovsoft.googlecommon.common.helpers.YouTubeHelper;
+import com.liskovsoft.bilibili.ServiceHelper;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -323,8 +322,8 @@ public final class Video {
 
         String mainTitle = metadataTitle != null ? metadataTitle : title;
         CharSequence subtitle = metadataSecondTitle != null ? metadataSecondTitle : secondTitle;
-        //return hasVideo() ? extractAuthor(subtitle) : Helpers.toString(YouTubeHelper.createInfo(mainTitle, subtitle)); // BAD idea
-        return hasVideo() ? extractAuthor(subtitle) : extractAuthor(YouTubeHelper.createInfo(mainTitle, subtitle));
+        //return hasVideo() ? extractAuthor(subtitle) : Helpers.toString(ServiceHelper.createInfo(mainTitle, subtitle)); // BAD idea
+        return hasVideo() ? extractAuthor(subtitle) : extractAuthor(ServiceHelper.createInfo(mainTitle, subtitle));
     }
 
     public VideoGroup getGroup() {

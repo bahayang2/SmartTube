@@ -273,7 +273,7 @@ public final class DefaultHlsExtractorFactory implements HlsExtractorFactory {
       DrmInitData drmInitData,
       @Nullable List<Format> muxedCaptionFormats) {
     boolean isVariant = false;
-    for (int i = 0; i < format.metadata.length(); i++) {
+    for (int i = 0; format.metadata != null && i < format.metadata.length(); i++) {
       Metadata.Entry entry = format.metadata.get(i);
       if (entry instanceof HlsTrackMetadataEntry) {
         isVariant = !((HlsTrackMetadataEntry) entry).variantInfos.isEmpty();

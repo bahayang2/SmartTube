@@ -25,10 +25,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import com.liskovsoft.bilibili.BiliServiceManager;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -300,7 +299,7 @@ public class ViewManager {
     }
 
     public void clearCaches() {
-        YouTubeServiceManager.instance().invalidateCache();
+        BiliServiceManager.instance().invalidateCache();
         // Note, also deletes cached flags (internal cache)
         // Note, deletes cached apks (external cache)
         FileHelpers.deleteCache(mContext);
@@ -334,7 +333,6 @@ public class ViewManager {
                 clearCaches();
                 SplashPresenter.unhold();
                 BrowsePresenter.unhold();
-                AppUpdatePresenter.unhold();
                 MotherActivity.invalidate();
                 runOnFinish();
                 mIsMoveToBackEnabled = false;

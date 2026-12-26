@@ -17,7 +17,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.VideoActionP
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
-import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
 import io.reactivex.Observable;
@@ -30,11 +29,11 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     private static final String TAG = ChannelPresenter.class.getSimpleName();
     @SuppressLint("StaticFieldLeak")
     private static ChannelPresenter sInstance;
-    private final BrowseProcessorManager mBrowseProcessor;
     private String mChannelId;
     private final List<List<MediaGroup>> mPendingGroups = new ArrayList<>();
     private Disposable mUpdateAction;
     private Disposable mScrollAction;
+    private Disposable mSortingAction;
     private int mSortIdx;
     private Video mChannel;
 
@@ -48,7 +47,6 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
 
     public ChannelPresenter(Context context) {
         super(context);
-        mBrowseProcessor = new BrowseProcessorManager(getContext(), this::syncItem);
     }
 
     public static ChannelPresenter instance(Context context) {
@@ -90,6 +88,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         // Destroy the cache only (!) when user pressed back (e.g. wants to explicitly kill the activity)
         // Otherwise keep the cache to easily restore in case activity is killed by the system.
         mChannelId = null;
+        mChannel = null;
         mPendingGroups.clear();
         disposeActions();
     }
@@ -153,6 +152,9 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
 
         disposeActions();
 
+        if (mChannel != null && !channelId.equals(mChannel.channelId)) {
+            mChannel = null;
+        }
         mChannelId = channelId;
 
         if (getView() != null) {
@@ -182,10 +184,9 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     private void disposeActions() {
-        RxHelper.disposeActions(mUpdateAction, mScrollAction);
+        RxHelper.disposeActions(mUpdateAction, mScrollAction, mSortingAction);
         getServiceManager().disposeActions();
         mSortIdx = 0;
-        mBrowseProcessor.dispose();
     }
 
     private void updateRows(Observable<List<MediaGroup>> group) {
@@ -201,6 +202,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                         error -> {
                             Log.e(TAG, "updateRows error: %s", error.getMessage());
                             getView().showProgressBar(false);
+                            MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
                         }
                  );
     }
@@ -221,14 +223,13 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         getViewManager().startView(ChannelView.class);
 
         for (MediaGroup mediaGroup : mediaGroups) {
-            if (mediaGroup.getMediaItems() == null) {
-                Log.e(TAG, "updateRowsHeader: MediaGroup is empty. Group Name: " + mediaGroup.getTitle());
+            if (mediaGroup.isEmpty()) {
+                MessageHelpers.showMessage(getContext(), R.string.section_is_empty);
                 continue;
             }
 
             VideoGroup group = VideoGroup.from(mediaGroup);
             getView().update(group);
-            mBrowseProcessor.process(group);
         }
 
         getView().showProgressBar(false);
@@ -265,7 +266,6 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                             VideoGroup newGroup = VideoGroup.from(group, continueMediaGroup);
                             if (!continueMediaGroup.isEmpty()) {
                                 getView().update(newGroup);
-                                mBrowseProcessor.process(newGroup);
                             }
                         },
                         error -> {
@@ -276,30 +276,6 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                         },
                         () -> getView().showProgressBar(false)
                 );
-    }
-
-    /**
-     * Sort channel content: move Uploads on top.
-     */
-    private void moveToTopIfNeeded(List<MediaGroup> mediaGroups) {
-        moveToTop(mediaGroups, R.string.playlists_row_name);
-        moveToTop(mediaGroups, R.string.popular_uploads_row_name);
-        moveToTop(mediaGroups, R.string.uploads_row_name);
-        moveToTop(mediaGroups, R.string.live_now_row_name);
-    }
-
-    private void moveToTop(List<MediaGroup> mediaGroups, int rowNameResId) {
-        if (rowNameResId <= 0) {
-            return;
-        }
-
-        String rowName = getContext().getString(rowNameResId);
-
-        List<MediaGroup> group = Helpers.removeIf(mediaGroups, value -> rowName.equals(value.getTitle()));
-
-        if (group != null) {
-            mediaGroups.addAll(0, group);
-        }
     }
 
     public void clear() {
@@ -318,8 +294,8 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                 LoadingManager.showLoading(getContext(), true);
                 getServiceManager().loadMetadata(item, metadata -> {
                     LoadingManager.showLoading(getContext(), false);
-                    callback.onChannelId(metadata.getChannelId());
                     item.channelId = metadata.getChannelId();
+                    callback.onChannelId(item.channelId);
                 },
                 e -> LoadingManager.showLoading(getContext(), false),
                 () -> LoadingManager.showLoading(getContext(), false));
@@ -348,8 +324,8 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                                 return;
                             }
 
-                            callback.onChannelId(group.getChannelId());
                             item.channelId = group.getChannelId();
+                            callback.onChannelId(item.channelId);
                         },
                         e -> LoadingManager.showLoading(getContext(), false),
                         () -> LoadingManager.showLoading(getContext(), false));
@@ -358,31 +334,17 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     public void onSearchSettingsClicked() {
+        RxHelper.disposeActions(mSortingAction);
         Observable<List<MediaGroup>> sorting = getContentService().getChannelSortingOptionsObserve(getChannelId());
-        Disposable result = sorting.subscribe(
+        mSortingAction = sorting.subscribe(
                 items -> {
                     AppDialogPresenter dialogPresenter = AppDialogPresenter.instance(getContext());
                     List<OptionItem> options = new ArrayList<>();
                     int idx = 0;
                     for (MediaGroup group : items) {
                         final int tempIdx = idx;
-                        options.add(UiOptionItem.from(group.getTitle(), item -> {
-                            //dialogPresenter.closeDialog();
-                            Observable<MediaGroup> continuation = getContentService().continueGroupObserve(group);
-                            Disposable result2 = continuation.subscribe(mediaGroup -> {
-                                if (getView() == null) {
-                                    return;
-                                }
-
-                                VideoGroup replace = VideoGroup.from(mediaGroup);
-                                replace.setId(144);
-                                replace.setPosition(0);
-                                replace.setAction(VideoGroup.ACTION_REPLACE);
-                                getView().update(replace);
-                                //getView().setPosition(1);
-                                mSortIdx = tempIdx;
-                            });
-                        }, mSortIdx == idx));
+                        options.add(UiOptionItem.from(group.getTitle(), item ->
+                                replaceUploads(getContentService().continueGroupObserve(group), tempIdx), mSortIdx == idx));
                         idx++;
                     }
                     dialogPresenter.appendRadioCategory(getContext().getString(R.string.search_sorting), options);
@@ -393,13 +355,24 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     public boolean onSearchSubmit(String query) {
-        Observable<MediaGroup> search = getContentService().getChannelSearchObserve(getChannelId(), query);
-        Disposable result = search.subscribe(
+        replaceUploads(getContentService().getChannelSearchObserve(getChannelId(), query != null ? query : ""), 0);
+        return true;
+    }
+
+    private void replaceUploads(Observable<MediaGroup> uploads, int sortIndex) {
+        if (getView() == null) {
+            return;
+        }
+
+        RxHelper.disposeActions(mUpdateAction, mScrollAction);
+        getView().showProgressBar(true);
+        mUpdateAction = uploads.subscribe(
                 items -> {
                     if (getView() == null) {
                         return;
                     }
 
+                    getView().showProgressBar(false);
                     VideoGroup update = VideoGroup.from(items);
 
                     if (update.isEmpty()) {
@@ -407,15 +380,18 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                         return;
                     }
 
-                    update.setId(112);
-                    update.setPosition(0);
+                    // A Bilibili creator has one uploads row. Replace it, keeping the search header.
                     update.setAction(VideoGroup.ACTION_REPLACE);
                     getView().update(update);
-                    getView().setPosition(1);
+                    mSortIdx = sortIndex;
                 },
-                error -> Log.e(TAG, "onSearchSubmit error: %s", error.getMessage())
+                error -> {
+                    Log.e(TAG, "replaceUploads error: %s", error.getMessage());
+                    if (getView() != null) {
+                        getView().showProgressBar(false);
+                        MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
+                    }
+                }
         );
-
-        return true;
     }
 }

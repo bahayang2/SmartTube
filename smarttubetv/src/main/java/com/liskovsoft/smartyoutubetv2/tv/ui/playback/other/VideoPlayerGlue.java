@@ -21,6 +21,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.SimpleTarget;
 import com.bumptech.glide.request.transition.Transition;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -30,9 +31,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.widget.OnActionLongClic
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.AFRAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ActionHelpers;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ChannelAction;
-import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ChatAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ClosedCaptioningAction;
-import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ContentBlockAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.FlipAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.HighQualityAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.RotateAction;
@@ -48,7 +47,6 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.PlaybackModeAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.SearchAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.SubscribeAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.TwoStateAction;
-import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ThumbsDownAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ThumbsUpAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.VideoSpeedAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.VideoStatsAction;
@@ -65,7 +63,6 @@ import java.util.concurrent.TimeUnit;
  *
  * <ul>
  *   <li>{@link androidx.leanback.widget.PlaybackControlsRow.RepeatAction}
- *   <li>{@link androidx.leanback.widget.PlaybackControlsRow.ThumbsDownAction}
  *   <li>{@link androidx.leanback.widget.PlaybackControlsRow.ThumbsUpAction}
  *   <li>{@link androidx.leanback.widget.PlaybackControlsRow.SkipPreviousAction}
  *   <li>{@link androidx.leanback.widget.PlaybackControlsRow.SkipNextAction}
@@ -88,6 +85,9 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
     private final PlayerTweaksData mPlayerTweaksData;
     private final GeneralData mGeneralData;
     private int mPreviousAction = KeyEvent.ACTION_UP;
+    private int mCommentsPosition = -1;
+    private int mLikePosition = -1;
+    private int mPlaylistPosition = -1;
 
     public VideoPlayerGlue(
             Context context,
@@ -105,12 +105,7 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
         mFastForwardAction = new PlaybackControlsRow.FastForwardAction(context);
         mRewindAction = new PlaybackControlsRow.RewindAction(context);
 
-        ThumbsUpAction thumbsUpAction = new ThumbsUpAction(context);
-        ThumbsDownAction thumbsDownAction = new ThumbsDownAction(context);
-        thumbsUpAction.setBoundAction(thumbsDownAction);
-        thumbsDownAction.setBoundAction(thumbsUpAction);
-        putAction(thumbsUpAction);
-        putAction(thumbsDownAction);
+        putAction(new ThumbsUpAction(context));
 
         putAction(new HighQualityAction(context));
         putAction(new PlaybackModeAction(context));
@@ -125,9 +120,11 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
         putAction(new PipAction(context));
         putAction(new AFRAction(context));
         putAction(new ScreenDimmingAction(context));
-        putAction(new ChatAction(context));
+        TwoStateAction comments = new TwoStateAction(context, R.id.action_chat, R.drawable.action_chat, false);
+        String label = context.getString(R.string.open_comments);
+        comments.setLabels(new String[] { label, label });
+        putAction(comments);
         putAction(new PlaybackQueueAction(context));
-        putAction(new ContentBlockAction(context));
         putAction(new ShareAction(context));
         putAction(new SeekIntervalAction(context));
         putAction(new VideoZoomAction(context));
@@ -167,6 +164,7 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
             adapter.add(mActions.get(R.id.action_screen_dimming));
         }
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_CHAT)) {
+            mCommentsPosition = adapter.size();
             adapter.add(mActions.get(R.id.action_chat));
         }
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SEARCH)) {
@@ -211,15 +209,14 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
             adapter.add(mActions.get(R.id.action_channel));
         }
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_LIKE)) {
+            mLikePosition = adapter.size();
             adapter.add(mActions.get(R.id.action_thumbs_up));
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_DISLIKE)) {
-            adapter.add(mActions.get(R.id.action_thumbs_down));
         }
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SUBTITLES)) {
             adapter.add(mActions.get(R.id.lb_control_closed_captioning));
         }
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_ADD_TO_PLAYLIST)) {
+            mPlaylistPosition = adapter.size();
             adapter.add(mActions.get(R.id.action_playlist_add));
         }
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SUBSCRIBE)) {
@@ -230,9 +227,6 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
         }
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_PLAYBACK_QUEUE)) {
             adapter.add(mActions.get(R.id.action_playback_queue));
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_CONTENT_BLOCK)) {
-            adapter.add(mActions.get(R.id.action_content_block));
         }
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_VIDEO_STATS)) {
             adapter.add(mActions.get(R.id.action_video_stats));
@@ -314,7 +308,32 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
     }
 
     public void setButtonState(int buttonId, int buttonState) {
-        setActionIndex(mActions.get(buttonId), buttonState);
+        Action action = mActions.get(buttonId);
+        if (action == null) {
+            return;
+        }
+        // Archive-only actions return to their configured positions after leaving a live room.
+        if (buttonId == R.id.action_chat) {
+            if (mCommentsPosition < 0) {
+                return;
+            }
+            if (buttonState == PlayerUI.BUTTON_DISABLED) {
+                removePrimaryAction(action);
+                return;
+            }
+            addPrimaryAction(action, mCommentsPosition);
+        } else if (buttonId == R.id.action_thumbs_up || buttonId == R.id.action_playlist_add) {
+            int position = buttonId == R.id.action_thumbs_up ? mLikePosition : mPlaylistPosition;
+            if (position < 0) {
+                return;
+            }
+            if (buttonState == PlayerUI.BUTTON_DISABLED) {
+                removeSecondaryAction(action);
+                return;
+            }
+            addSecondaryAction(action, position);
+        }
+        setActionIndex(action, buttonState);
     }
 
     public void setChannelIcon(String iconUrl) {
@@ -404,10 +423,6 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
 
         if (handled) {
             invalidateUi(action);
-
-            if (action instanceof TwoStateAction) {
-                invalidateUi(((TwoStateAction) action).getBoundAction());
-            }
         }
 
         return handled;
@@ -449,7 +464,7 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
                     action,
                     (ArrayObjectAdapter) getControlsRow().getPrimaryActionsAdapter());
 
-            // Notify adapter of action changes to handle secondary actions, such as, thumbs up/down and repeat.
+            // Notify adapter of action changes to handle secondary actions, such as likes and repeat.
             notifyActionChanged(
                     action,
                     (ArrayObjectAdapter) getControlsRow().getSecondaryActionsAdapter());

@@ -13,15 +13,12 @@ public class SearchData {
     private static SearchData sInstance;
     private final AppPrefs mAppPrefs;
     private boolean mIsInstantVoiceSearchEnabled;
-    private int mSearchOptions;
     private boolean mIsFocusOnResultsEnabled;
     private boolean mIsKeyboardAutoShowEnabled;
     private boolean mIsTempBackgroundModeEnabled;
     private int mSpeechRecognizerType;
     private Class<?> mTempBackgroundModeClass;
-    private boolean mIsTrendingSearchesEnabled;
     private boolean mIsSearchHistoryDisabled;
-    private boolean mIsPopularSearchesDisabled;
     private boolean mIsKeyboardFixEnabled;
     private boolean mIsTypingCorrectionDisabled;
 
@@ -56,15 +53,6 @@ public class SearchData {
         persistData();
     }
 
-    public int getSearchOptions() {
-        return mSearchOptions;
-    }
-
-    public void setSearchOptions(int searchOptions) {
-        mSearchOptions = searchOptions;
-        persistData();
-    }
-
     public boolean isKeyboardAutoShowEnabled() {
         return mIsKeyboardAutoShowEnabled;
     }
@@ -90,15 +78,6 @@ public class SearchData {
     public void setTypingCorrectionDisabled(boolean disabled) {
         mIsTypingCorrectionDisabled = disabled;
         persistData();
-    }
-
-    public void setTrendingSearchesEnabled(boolean enabled) {
-        mIsTrendingSearchesEnabled = enabled;
-        persistData();
-    }
-
-    public boolean isTrendingSearchesEnabled() {
-        return mIsTrendingSearchesEnabled;
     }
 
     public boolean isTempBackgroundModeEnabled() {
@@ -136,15 +115,6 @@ public class SearchData {
         persistData();
     }
 
-    public boolean isPopularSearchesDisabled() {
-        return mIsPopularSearchesDisabled;
-    }
-
-    public void setPopularSearchesDisabled(boolean disabled) {
-        mIsPopularSearchesDisabled = disabled;
-        persistData();
-    }
-
     private void restoreData() {
         String data = mAppPrefs.getData(SEARCH_DATA);
 
@@ -154,24 +124,21 @@ public class SearchData {
         // Serious bug on Nvidia Shield. Can't type anything with soft keyboard.
         // Other devices probably affected too.
         mIsInstantVoiceSearchEnabled = Helpers.parseBoolean(split, 0, false);
-        mSearchOptions = Helpers.parseInt(split, 1, 0);
         mIsFocusOnResultsEnabled = Helpers.parseBoolean(split, 2, true);
         mIsKeyboardAutoShowEnabled = Helpers.parseBoolean(split, 3, false);
         mIsTempBackgroundModeEnabled = Helpers.parseBoolean(split, 4, false);
         //mIsAltSpeechRecognizerEnabled
         mSpeechRecognizerType = Helpers.parseInt(split, 6, SPEECH_RECOGNIZER_SYSTEM);
-        mIsTrendingSearchesEnabled = Helpers.parseBoolean(split, 7, true);
         mIsSearchHistoryDisabled = Helpers.parseBoolean(split, 8, false);
-        mIsPopularSearchesDisabled = Helpers.parseBoolean(split, 9, false);
         mIsKeyboardFixEnabled = Helpers.parseBoolean(split, 10, false);
         mIsTypingCorrectionDisabled = Helpers.parseBoolean(split, 11, false);
     }
 
     private void persistData() {
         mAppPrefs.setData(SEARCH_DATA,
-                Helpers.mergeData(mIsInstantVoiceSearchEnabled, mSearchOptions, mIsFocusOnResultsEnabled,
+                Helpers.mergeData(mIsInstantVoiceSearchEnabled, null, mIsFocusOnResultsEnabled,
                         mIsKeyboardAutoShowEnabled, mIsTempBackgroundModeEnabled, null, mSpeechRecognizerType,
-                        mIsTrendingSearchesEnabled, mIsSearchHistoryDisabled, mIsPopularSearchesDisabled,
+                        null, mIsSearchHistoryDisabled, null,
                         mIsKeyboardFixEnabled, mIsTypingCorrectionDisabled));
     }
 }

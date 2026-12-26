@@ -1,0 +1,186 @@
+package com.liskovsoft.bilibili;
+
+import com.liskovsoft.mediaserviceinterfaces.ContentService;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
+import com.liskovsoft.sharedutils.rx.RxHelper;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Supplier;
+
+import io.reactivex.Observable;
+
+import static com.liskovsoft.bilibili.BiliChannels.Order;
+import static com.liskovsoft.bilibili.BiliChannels.account;
+import static com.liskovsoft.bilibili.BiliContentPages.*;
+import static com.liskovsoft.bilibili.BiliItem.numeric;
+import static com.liskovsoft.mediaserviceinterfaces.data.MediaGroup.*;
+
+public final class BiliContentService implements ContentService {
+    public BiliContentService() {}
+
+    // A page of ads, inaccessible items or filtered results leaves no card to scroll.
+    static BiliGroup visible(BiliGroup page) {
+        for (int i = 0; i < 4 && page != null && page.isEmpty() && page.getNextPageKey() != null; i++)
+            page = page.nextPage();
+        return page;
+    }
+
+    @Override public MediaGroup continueGroup(MediaGroup group) {
+        return group instanceof BiliGroup ? visible(((BiliGroup) group).nextPage()) : null;
+    }
+
+    @Override public Observable<MediaGroup> continueGroupObserve(MediaGroup group) {
+        if (!(group instanceof BiliGroup) || group.getNextPageKey() == null) return Observable.empty();
+        return RxHelper.fromCallable(() -> continueGroup(group));
+    }
+
+    @Override public MediaGroup getGroup(MediaItem item) {
+        if (item == null) throw new IllegalArgumentException("未指定內容");
+        if (item.getPlaylistId() != null) return getGroup(item.getPlaylistId());
+        if (item.getReloadPageKey() != null) return getGroup(item.getReloadPageKey());
+        return channel(item.getChannelId());
+    }
+
+    @Override public MediaGroup getGroup(String key) {
+        if (BiliLibrary.LATER.equals(key) || numeric(key))
+            return visible(BiliLibrary.playlist(account(), key, 1));
+        if (key != null && key.startsWith("channel:")) return channel(key.substring(8));
+        if (key != null && key.matches("region:[1-9][0-9]{0,5}")) return region(Integer.parseInt(key.substring(7)), 1);
+        if (key != null && key.matches("live-area:[0-9]{1,4}")) return live(Integer.parseInt(key.substring(10)), 1);
+        if ("home".equals(key)) return getRecommended();
+        if ("popular".equals(key)) return popular(1, false);
+        if ("shorts".equals(key)) return visible(popular(1, true));
+        throw new IllegalArgumentException("無效的內容識別碼");
+    }
+
+    @Override public Observable<MediaGroup> getGroupObserve(MediaItem item) {
+        return RxHelper.fromCallable(() -> getGroup(item));
+    }
+    @Override public Observable<MediaGroup> getGroupObserve(String key) {
+        return RxHelper.fromCallable(() -> getGroup(key));
+    }
+
+    @Override public List<MediaGroup> getSearch(String query) { return getSearch(query, 0); }
+    @Override public List<MediaGroup> getSearch(String query, int options) { return new BiliSearch(query, options).search(false); }
+    @Override public List<String> getSearchTags(String query) { return BiliSearch.tags(query); }
+    @Override public Observable<List<MediaGroup>> getSearchObserve(String query) { return getSearchObserve(query, 0); }
+    @Override public Observable<List<MediaGroup>> getSearchObserve(String query, int options) {
+        return RxHelper.fromCallable(() -> new BiliSearch(query, options).search(true));
+    }
+    @Override public Observable<List<String>> getSearchTagsObserve(String query) {
+        return RxHelper.fromCallable(() -> getSearchTags(query));
+    }
+    @Override public void clearSearchHistory() { BiliSearch.update(BiliSignInService.instance().mid(), null, false); }
+    @Override public void removeSearchTag(String tag) {
+        if (tag != null) BiliSearch.update(BiliSignInService.instance().mid(), tag, false);
+    }
+
+    @Override public MediaGroup getRecommended() { return visible(recommended(1)); }
+    @Override public List<MediaGroup> getHome() { return Arrays.asList(getRecommended(), popular(1, false)); }
+    @Override public Observable<MediaGroup> getRecommendedObserve() { return RxHelper.fromCallable(this::getRecommended); }
+    @Override public Observable<List<MediaGroup>> getHomeObserve() {
+        return sections(this::getRecommended, () -> popular(1, false));
+    }
+    @Override public Observable<List<MediaGroup>> getTrendingObserve() {
+        return sections(() -> popular(1, false), Region.ANIMATION::load, Region.KNOWLEDGE::load, Region.TECH::load,
+                Region.LIFE::load, Region.FILM::load, Region.FOOD::load);
+    }
+    @Override public Observable<MediaGroup> getShortsObserve() { return RxHelper.fromCallable(() -> visible(popular(1, true))); }
+    @Override public Observable<List<MediaGroup>> getKidsHomeObserve() { return sections(Region.ANIMATION::load); }
+    @Override public Observable<List<MediaGroup>> getSportsObserve() { return sections(Region.SPORTS::load); }
+    @Override public Observable<List<MediaGroup>> getMusicObserve() { return sections(Region.MUSIC::load); }
+    @Override public Observable<List<MediaGroup>> getNewsObserve() { return sections(Region.NEWS::load); }
+    @Override public Observable<List<MediaGroup>> getGamingObserve() { return sections(Region.GAMES::load); }
+    @Override public Observable<List<MediaGroup>> getLiveObserve() { return sections(() -> live(0, 1), () -> live(2, 1)); }
+
+    @SafeVarargs
+    private static Observable<List<MediaGroup>> sections(Supplier<MediaGroup>... rows) {
+        return RxHelper.create(emitter -> {
+            IllegalStateException failure = null;
+            boolean loaded = false;
+            for (Supplier<MediaGroup> row : rows) {
+                if (emitter.isDisposed()) return;
+                MediaGroup group;
+                try {
+                    group = row.get();
+                } catch (IllegalStateException unavailable) {
+                    failure = unavailable;
+                    android.util.Log.w("BiliSections", unavailable.getMessage());
+                    continue;
+                }
+                emitter.onNext(Collections.singletonList(group));
+                loaded = true;
+            }
+            if (!loaded && failure != null) throw failure;
+            emitter.onComplete();
+        });
+    }
+
+    private BiliGroup channel(String mid) { return visible(BiliChannels.uploads(mid, "pubdate", "", 1)); }
+    @Override public Observable<List<MediaGroup>> getChannelObserve(String mid) { return sections(() -> channel(mid)); }
+    @Override public Observable<List<MediaGroup>> getChannelObserve(MediaItem item) { return getChannelObserve(item.getChannelId()); }
+    @Override public Observable<List<MediaGroup>> getChannelSortingOptionsObserve(String mid) {
+        return RxHelper.fromCallable(() -> BiliChannels.sorting(mid));
+    }
+    @Override public Observable<List<MediaGroup>> getChannelSortingOptionsObserve(MediaItem item) {
+        return getChannelSortingOptionsObserve(item.getChannelId());
+    }
+    @Override public MediaGroup getChannelSearch(String mid, String query) {
+        return visible(BiliChannels.uploads(mid, "pubdate", query.trim(), 1));
+    }
+    @Override public Observable<MediaGroup> getChannelSearchObserve(String mid, String query) {
+        return RxHelper.fromCallable(() -> getChannelSearch(mid, query));
+    }
+    @Override public Observable<MediaGroup> getMyVideosObserve() {
+        return RxHelper.fromCallable(() -> visible(BiliChannels.myUploads()));
+    }
+
+    @Override public MediaGroup getSubscribedChannels() { return BiliChannels.following(Order.FOLLOWED); }
+    @Override public MediaGroup getSubscribedChannelsByNewContent() { return BiliChannels.following(Order.UPDATED); }
+    @Override public MediaGroup getSubscribedChannelsByName() { return BiliChannels.following(Order.NAME); }
+    @Override public MediaGroup getSubscribedChannelsByLastViewed() { return BiliChannels.following(Order.VIEWED); }
+    @Override public Observable<MediaGroup> getSubscribedChannelsObserve() {
+        return RxHelper.fromCallable(this::getSubscribedChannels);
+    }
+    @Override public Observable<MediaGroup> getSubscribedChannelsByNewContentObserve() {
+        return RxHelper.fromCallable(this::getSubscribedChannelsByNewContent);
+    }
+    @Override public Observable<MediaGroup> getSubscribedChannelsByNameObserve() {
+        return RxHelper.fromCallable(this::getSubscribedChannelsByName);
+    }
+    @Override public Observable<MediaGroup> getSubscribedChannelsByLastViewedObserve() {
+        return RxHelper.fromCallable(this::getSubscribedChannelsByLastViewed);
+    }
+
+    @Override public MediaGroup getSubscriptions() { return visible(BiliChannels.feed(account(), "")); }
+    @Override public Observable<MediaGroup> getSubscriptionsObserve() { return RxHelper.fromCallable(this::getSubscriptions); }
+    @Override public MediaGroup getRssFeed(String... channelIds) {
+        return BiliChannels.groupFeed(channelIds);
+    }
+    @Override public Observable<MediaGroup> getRssFeedObserve(String... channelIds) {
+        return RxHelper.fromCallable(() -> getRssFeed(channelIds));
+    }
+
+    @Override public Observable<MediaGroup> getPlaylistsObserve() { return RxHelper.fromCallable(BiliLibrary::folders); }
+    @Override public Observable<List<MediaGroup>> getPlaylistRowsObserve() {
+        return RxHelper.create(emitter -> {
+            String owner = account();
+            for (MediaItem folder : BiliLibrary.folders().getMediaItems()) {
+                if (emitter.isDisposed()) return;
+                BiliGroup page = visible(BiliLibrary.playlist(owner, folder.getPlaylistId(), 1));
+                emitter.onNext(Collections.singletonList(page));
+            }
+            emitter.onComplete();
+        });
+    }
+
+    @Override public MediaGroup getHistory() { return visible(BiliLibrary.history(account(), "")); }
+    @Override public Observable<MediaGroup> getHistoryObserve() { return RxHelper.fromCallable(this::getHistory); }
+    @Override public void enableHistory(boolean enable) {
+        if (!BiliSignInService.instance().mid().isEmpty()) BiliLibrary.historyAction("shadow/set", "switch=" + !enable + "&");
+    }
+    @Override public void clearHistory() { BiliLibrary.historyAction("clear", "business=archive&"); }
+}

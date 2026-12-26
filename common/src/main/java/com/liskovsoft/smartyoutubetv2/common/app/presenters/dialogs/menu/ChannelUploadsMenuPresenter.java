@@ -3,11 +3,10 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu;
 import android.content.Context;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
-import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
+import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
@@ -15,10 +14,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter.VideoMenuCallback;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import com.liskovsoft.bilibili.BiliServiceManager;
 import io.reactivex.disposables.Disposable;
-
-import java.util.List;
 
 public class ChannelUploadsMenuPresenter extends BaseMenuPresenter {
     private final MediaItemService mItemManager;
@@ -30,7 +27,7 @@ public class ChannelUploadsMenuPresenter extends BaseMenuPresenter {
 
     private ChannelUploadsMenuPresenter(Context context) {
         super(context);
-        ServiceManager service = YouTubeServiceManager.instance();
+        ServiceManager service = BiliServiceManager.instance();
         mItemManager = service.getMediaItemService();
         mDialogPresenter = AppDialogPresenter.instance(context);
         mServiceManager = MediaServiceManager.instance();
@@ -102,41 +99,12 @@ public class ChannelUploadsMenuPresenter extends BaseMenuPresenter {
     }
 
     private void appendUnsubscribeButton() {
-        if (mVideo == null) {
+        if (!AppDialogUtil.isBiliNumber(mVideo.channelId) || !getSignInService().isSigned()) {
             return;
         }
 
-        mDialogPresenter.appendSingleButton(
-                UiOptionItem.from(getContext().getString(R.string.unsubscribe_from_channel), optionItem -> {
-                    // Maybe this is subscribed items view
-                    ChannelUploadsPresenter.instance(getContext())
-                            .obtainGroup(mVideo, group -> {
-                                // Some uploads groups doesn't contain channel button.
-                                // Use data from first item instead.
-                                if (group.getChannelId() == null) {
-                                    List<MediaItem> mediaItems = group.getMediaItems();
-
-                                    // Filter collaborative content
-                                    MediaItem first = Helpers.findFirst(mediaItems, mediaItem -> Helpers.startsWith(mediaItem.getAuthor(), mVideo.getAuthor()));
-
-                                    if (first == null && mediaItems != null && !mediaItems.isEmpty()) {
-                                        first = mediaItems.get(0);
-                                    }
-
-                                    if (first != null) {
-                                        mServiceManager.loadMetadata(first, metadata -> {
-                                            unsubscribe(metadata.getChannelId());
-                                            mVideo.channelId = metadata.getChannelId();
-                                        });
-                                    }
-
-                                    return;
-                                }
-
-                                unsubscribe(group.getChannelId());
-                                mVideo.channelId = group.getChannelId();
-                            });
-                }));
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.unsubscribe_from_channel),
+                optionItem -> unsubscribe(mVideo.channelId)));
     }
 
     private void appendMarkAsWatched() {
@@ -158,18 +126,16 @@ public class ChannelUploadsMenuPresenter extends BaseMenuPresenter {
     }
 
     private void unsubscribe(String channelId) {
-        if (channelId == null) {
-            return;
-        }
-
         RxHelper.disposeActions(mUnsubscribeAction);
-        mUnsubscribeAction = RxHelper.execute(mItemManager.unsubscribeObserve(channelId));
-
-        if (mCallback != null) {
-            mDialogPresenter.closeDialog();
-            mCallback.onItemAction(mVideo, VideoMenuCallback.ACTION_UNSUBSCRIBE);
-        } else {
-            MessageHelpers.showMessage(getContext(), R.string.unsubscribed_from_channel);
-        }
+        mUnsubscribeAction = RxHelper.execute(mItemManager.unsubscribeObserve(channelId),
+                error -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()), () -> {
+                    mVideo.isSubscribed = false;
+                    mDialogPresenter.closeDialog();
+                    if (mCallback != null) {
+                        mCallback.onItemAction(mVideo, VideoMenuCallback.ACTION_UNSUBSCRIBE);
+                    } else {
+                        MessageHelpers.showMessage(getContext(), R.string.unsubscribed_from_channel);
+                    }
+                });
     }
 }

@@ -2,18 +2,18 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="header_home">Home</string>
     <string name="title_search">Search</string>
-    <string name="header_subscriptions">Subscriptions</string>
+    <string name="header_subscriptions">Following feed</string>
     <string name="header_history">History</string>
     <string name="header_music">Music</string>
     <string name="header_news">News</string>
     <string name="header_gaming">Gaming</string>
-    <string name="header_playlists">Playlists</string>
+    <string name="header_playlists">Favorites &amp; Watch later</string>
     <string name="header_settings">Settings</string>
-    <string name="header_channels">Channels</string>
+    <string name="header_channels">Following</string>
     <string name="subscriptions_signin_title">See the latest from channels you love</string>
     <string name="subscriptions_signin_subtitle">Sign in to see your subscriptions</string>
     <string name="subscriptions_signin_button_text">SIGN IN</string>
-    <string name="library_signin_to_show_more">Watch videos you liked, saved, or subscribed</string>
+    <string name="library_signin_to_show_more">Sign in to view your favorites and following feed</string>
     <string name="library_signin_subtitle">Sign in to see your library</string>
     <string name="action_signin">SIGN IN</string>
     <string name="title_video_formats">Video formats</string>
@@ -46,7 +46,7 @@
     <string name="section_is_empty">Oops! There is nothing in here</string>
     <string name="dialog_add_to_playlist">Add/Remove from playlist</string>
     <string name="msg_signed_users_only">Signed users only</string>
-    <string name="msg_cant_load_content">Can\'t load content.\n1) Turn on watch history.\n2) Check date and time on the device.\n3) Check network connection.\n4) Check your proxy settings.\n5) Try to sign in to your account.\n6) Maybe there is nothing in here.</string>
+    <string name="msg_cant_load_content">Unable to load Bilibili content. Check your network and try again.</string>
     <string name="title_video_presets">Video presets</string>
     <string name="settings_accounts">Accounts</string>
     <string name="settings_left_panel">Edit categories</string>
@@ -122,8 +122,8 @@
     <string name="repeat_mode_pause">Pause playback after each video (except queue)</string>
     <string name="repeat_mode_pause_alt">Play only playlist videos continuously</string>
     <string name="repeat_mode_none">Stop playback after one video (except queue)</string>
-    <string name="subscribed_to_channel">Subscribed</string>
-    <string name="unsubscribed_from_channel">Unsubscribed</string>
+    <string name="subscribed_to_channel">Followd</string>
+    <string name="unsubscribed_from_channel">Unfollowd</string>
     <string name="subtitle_yellow_transparent">Yellow on transparent background</string>
     <string name="subtitle_white_transparent">White on transparent background</string>
     <string name="subtitle_white_black">White on black background</string>
@@ -161,12 +161,12 @@
     <string name="player_seek_preview_carousel">Carousel</string>
     <string name="player_seek_preview_carousel_slow">Carousel (slow, by keyframes)</string>
     <string name="player_seek_preview_carousel_fast">Carousel (fast, not precise preview)</string>
-    <string name="unsubscribe_from_channel">Unsubscribe from the channel</string>
+    <string name="unsubscribe_from_channel">Unfollow from the channel</string>
     <string name="card_title_lines_num">Card title lines num</string>
     <string name="card_auto_scrolled_title">Auto-scroll cropped title</string>
     <string name="share_link">Share link</string>
     <string name="share_qr_link">Share link (QR code)</string>
-    <string name="subscribe_to_channel">Subscribe to the channel</string>
+    <string name="subscribe_to_channel">Follow to the channel</string>
     <string name="wait_data_loading">Please wait while data is loading…</string>
     <string name="auto_frame_rate_pause">Auto Frame Rate (pause when switching)</string>
     <string name="auto_frame_rate_applying">Applying auto frame rate %sx%s\@%s</string>
@@ -268,7 +268,7 @@
     <string name="breaking_news_row_name">Breaking news</string>
     <string name="covid_news_row_name">COVID-19 news</string>
     <string name="enable_voice_search">Enable global search (firmware support needed)</string>
-    <string name="subscribe_unsubscribe_from_channel">Subscribe/Unsubscribe from the channel</string>
+    <string name="subscribe_unsubscribe_from_channel">Follow/Unsubscribe from the channel</string>
     <string name="app_backup_restore">Backup/Restore</string>
     <string name="app_backup">Backup app data</string>
     <string name="app_restore">Restore app data</string>
@@ -316,7 +316,7 @@
     <string name="player_buttons">Setup player buttons</string>
     <string name="action_playlist_add">Add to playlist</string>
     <string name="action_video_stats">Video stats</string>
-    <string name="action_subscribe">Subscribe</string>
+    <string name="action_subscribe">Follow</string>
     <string name="action_channel">Open channel</string>
     <string name="action_pip">PIP</string>
     <string name="action_video_info">Video description</string>
@@ -482,8 +482,8 @@
     <string name="add_device_view_description">To link the device enter this code on your phone\'s YouTube app in section Settings/Watch on TV\nNOTE: This only works with the Gboard keyboard!</string>
     <string name="playback_controls_repeat_pause">Repeat Pause</string>
     <string name="playback_controls_repeat_list">Repeat List</string>
-    <string name="action_subscribe_off">Subscribe Off</string>
-    <string name="action_subscribe_on">Subscribe On</string>
+    <string name="action_subscribe_off">Follow Off</string>
+    <string name="action_subscribe_on">Follow On</string>
     <string name="skip_24_rate">Skip 24fps formats (real cinema mode fix\?)</string>
     <string name="skip_shorts">Skip Shorts</string>
     <string name="player_disable_suggestions">Disable suggestions</string>
@@ -552,7 +552,7 @@
     <string name="content_type">Type</string>
     <string name="content_type_any">Any</string>
     <string name="content_type_video">Video</string>
-    <string name="content_type_channel">Channel</string>
+    <string name="content_type_channel">Creator</string>
     <string name="content_type_playlist">Playlist</string>
     <string name="content_type_movie">Movie</string>
     <string name="video_features">Features</string>
@@ -595,7 +595,7 @@
     <string name="play_from_start">Play from start</string>
     <string name="header_kids_home">Kids</string>
     <string name="player_section_playlist">Use current section contents as a playlist</string>
-    <string name="header_trending">Trending</string>
+    <string name="header_trending">Popular</string>
     <string name="screensaver">Screensaver</string>
     <string name="player_screen_off_timeout">Screen off timeout</string>
     <string name="old_update_notifications">Old look of the update notifications</string>
