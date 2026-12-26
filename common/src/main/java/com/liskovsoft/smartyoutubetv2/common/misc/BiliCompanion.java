@@ -28,17 +28,17 @@ public final class BiliCompanion {
 
     public static List<SettingsItem> items(Context context) {
         List<SettingsItem> items = new ArrayList<>();
-        items.add(new SettingsItem("動態與訊息", () -> BiliSocial.show(context), R.drawable.icon_notification));
-        items.add(new SettingsItem("關注分組", () -> BiliFollowGroups.show(context), R.drawable.icon_channels));
+        items.add(new SettingsItem("動態與訊息", () -> BiliSocial.show(context), R.drawable.settings_messages));
+        items.add(new SettingsItem("關注分組", () -> BiliFollowGroups.show(context), R.drawable.settings_groups));
         items.add(new SettingsItem("手機投屏與遙控", () -> BiliHandoff.show(context), R.drawable.settings_cast));
         for (BiliCatalog catalog : BiliCatalog.values()) {
-            int icon = catalog == BiliCatalog.COMICS ? R.drawable.icon_playlist :
-                    catalog == BiliCatalog.COURSES ? R.drawable.icon_subscriptions : R.drawable.icon_trending;
+            int icon = catalog == BiliCatalog.COMICS ? R.drawable.settings_comics :
+                    catalog == BiliCatalog.COURSES ? R.drawable.settings_courses : R.drawable.settings_tickets;
             items.add(new SettingsItem(catalog == BiliCatalog.TICKETS ? "會員購票" : catalog.title,
                     () -> browse(context, catalog), icon));
         }
-        items.add(new SettingsItem("掃碼投稿", () -> qr(context, "創作中心 · 影片投稿", UPLOAD), R.drawable.icon_subscriptions));
-        items.add(new SettingsItem("掃碼編輯資料", () -> qr(context, "個人資料", PROFILE), R.drawable.settings_account));
+        items.add(new SettingsItem("掃碼投稿", () -> qr(context, "創作中心 · 影片投稿", UPLOAD), R.drawable.settings_upload));
+        items.add(new SettingsItem("掃碼編輯資料", () -> qr(context, "個人資料", PROFILE), R.drawable.settings_edit));
         return items;
     }
 

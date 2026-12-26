@@ -1,9 +1,5 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.playback;
 
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.drawable.BitmapDrawable;
 import android.media.session.PlaybackState;
 import android.os.Build.VERSION;
 import android.os.Bundle;
@@ -513,13 +509,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             @Override
             protected void onCreateSecondaryActions(ArrayObjectAdapter adapter) {
                 super.onCreateSecondaryActions(adapter);
-                Bitmap icon = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888);
-                Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                paint.setTextSize(57);
-                paint.setColor(0xffffffff);
-                paint.setTextAlign(Paint.Align.CENTER);
-                new Canvas(icon).drawText("彈", 36, 56, paint);
-                danmaku = new Action(View.generateViewId(), "彈幕", null, new BitmapDrawable(getResources(), icon));
+                danmaku = new Action(View.generateViewId(), "彈幕", null,
+                        ContextCompat.getDrawable(getContext(), R.drawable.action_danmaku));
                 adapter.add(danmaku);
             }
 

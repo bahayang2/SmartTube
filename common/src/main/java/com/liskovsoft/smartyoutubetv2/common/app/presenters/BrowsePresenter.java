@@ -186,14 +186,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mSectionsMapping.clear();
         mSectionsMapping.put(MediaGroup.TYPE_HOME, new BrowseSection(MediaGroup.TYPE_HOME, getContext().getString(R.string.header_home), BrowseSection.TYPE_ROW, R.drawable.icon_home, false));
         mSectionsMapping.put(MediaGroup.TYPE_TRENDING, new BrowseSection(MediaGroup.TYPE_TRENDING, getContext().getString(R.string.header_trending), BrowseSection.TYPE_ROW, R.drawable.icon_trending));
-        mSectionsMapping.put(SidebarService.REGIONS, new BrowseSection(SidebarService.REGIONS, getContext().getString(R.string.bili_regions), BrowseSection.TYPE_ROW, R.drawable.icon_channels));
-        mSectionsMapping.put(SidebarService.RANKINGS, new BrowseSection(SidebarService.RANKINGS, getContext().getString(R.string.bili_rankings), BrowseSection.TYPE_ROW, R.drawable.icon_queue));
-        mSectionsMapping.put(MediaGroup.TYPE_MOVIES, new BrowseSection(MediaGroup.TYPE_MOVIES, getContext().getString(R.string.bili_series), BrowseSection.TYPE_ROW, R.drawable.icon_playlist));
+        mSectionsMapping.put(SidebarService.REGIONS, new BrowseSection(SidebarService.REGIONS, getContext().getString(R.string.bili_regions), BrowseSection.TYPE_ROW, R.drawable.icon_regions));
+        mSectionsMapping.put(SidebarService.RANKINGS, new BrowseSection(SidebarService.RANKINGS, getContext().getString(R.string.bili_rankings), BrowseSection.TYPE_ROW, R.drawable.icon_rankings));
+        mSectionsMapping.put(MediaGroup.TYPE_MOVIES, new BrowseSection(MediaGroup.TYPE_MOVIES, getContext().getString(R.string.bili_series), BrowseSection.TYPE_ROW, R.drawable.icon_series));
         mSectionsMapping.put(MediaGroup.TYPE_SHORTS, new BrowseSection(MediaGroup.TYPE_SHORTS, getContext().getString(R.string.bili_short_videos), BrowseSection.TYPE_GRID, R.drawable.icon_shorts));
-        mSectionsMapping.put(SidebarService.SERVICES, new BrowseSection(SidebarService.SERVICES, getContext().getString(R.string.bili_services), BrowseSection.TYPE_SETTINGS_GRID, R.drawable.icon_notification));
+        mSectionsMapping.put(SidebarService.SERVICES, new BrowseSection(SidebarService.SERVICES, getContext().getString(R.string.bili_services), BrowseSection.TYPE_SETTINGS_GRID, R.drawable.icon_services));
         mSectionsMapping.put(MediaGroup.TYPE_SPORTS, new BrowseSection(MediaGroup.TYPE_SPORTS, getContext().getString(R.string.header_sports), BrowseSection.TYPE_ROW, R.drawable.icon_sports));
         mSectionsMapping.put(MediaGroup.TYPE_LIVE, new BrowseSection(MediaGroup.TYPE_LIVE, getContext().getString(R.string.badge_live), BrowseSection.TYPE_ROW, R.drawable.icon_live));
-        mSectionsMapping.put(MediaGroup.TYPE_MY_VIDEOS, new BrowseSection(MediaGroup.TYPE_MY_VIDEOS, getContext().getString(R.string.my_videos), BrowseSection.TYPE_GRID, R.drawable.icon_playlist, true));
+        mSectionsMapping.put(MediaGroup.TYPE_MY_VIDEOS, new BrowseSection(MediaGroup.TYPE_MY_VIDEOS, getContext().getString(R.string.my_videos), BrowseSection.TYPE_GRID, R.drawable.icon_my_videos, true));
         mSectionsMapping.put(MediaGroup.TYPE_GAMING, new BrowseSection(MediaGroup.TYPE_GAMING, getContext().getString(R.string.header_gaming), BrowseSection.TYPE_ROW, R.drawable.icon_gaming));
         mSectionsMapping.put(MediaGroup.TYPE_NEWS, new BrowseSection(MediaGroup.TYPE_NEWS, getContext().getString(R.string.header_news), BrowseSection.TYPE_ROW, R.drawable.icon_news));
         mSectionsMapping.put(MediaGroup.TYPE_MUSIC, new BrowseSection(MediaGroup.TYPE_MUSIC, getContext().getString(R.string.header_music), BrowseSection.TYPE_ROW, R.drawable.icon_music));
@@ -1102,7 +1102,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         mSections.clear();
-        appendToSections(getContext().getString(R.string.enter_account_password), R.drawable.icon_settings, new PasswordError(getContext()));
+        appendToSections(getContext().getString(R.string.enter_account_password), R.drawable.icon_lock, new PasswordError(getContext()));
     }
 
     private void createPinnedMapping(Video item) {
