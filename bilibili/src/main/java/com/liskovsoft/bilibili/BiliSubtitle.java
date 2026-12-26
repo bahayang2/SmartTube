@@ -11,12 +11,13 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 final class BiliSubtitle implements MediaSubtitle {
     private static final String HEADER = "WEBVTT\n\n";
+    private static final Pattern LINE_BREAKS = Pattern.compile("[\\r\\n]+");
     private final String language, name, id, url;
 
     static List<MediaSubtitle> load(Map<String, String> part, BiliVideoDetails video) {
@@ -80,18 +81,32 @@ final class BiliSubtitle implements MediaSubtitle {
             double from = cue.optDouble("from"), to = cue.optDouble("to");
             if (!(from >= 0 && to > from && to <= Integer.MAX_VALUE / 1000.0)) continue;
             long start = Math.round(from * 1000), end = Math.round(to * 1000);
-            String content = cue.optString("content").trim().replaceAll("[\\r\\n]+", "\n");
+            String content = LINE_BREAKS.matcher(cue.optString("content").trim()).replaceAll("\n");
             if (content.isEmpty() || end <= start) continue;
-            out.append(time(start)).append(" --> ").append(time(end)).append('\n')
+            appendTime(out, start);
+            out.append(" --> ");
+            appendTime(out, end);
+            out.append('\n')
                     .append(content.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
                     .append("\n\n");
         }
         return out.length() == HEADER.length() ? null : out.toString();
     }
 
-    private static String time(long ms) {
-        return String.format(Locale.US, "%02d:%02d:%02d.%03d",
-                ms / 3600000, ms / 60000 % 60, ms / 1000 % 60, ms % 1000);
+    private static void appendTime(StringBuilder out, long ms) {
+        long hours = ms / 3600000;
+        long minutes = ms / 60000 % 60;
+        long seconds = ms / 1000 % 60;
+        long millis = ms % 1000;
+        if (hours < 10) out.append('0');
+        out.append(hours).append(':');
+        if (minutes < 10) out.append('0');
+        out.append(minutes).append(':');
+        if (seconds < 10) out.append('0');
+        out.append(seconds).append('.');
+        if (millis < 100) out.append('0');
+        if (millis < 10) out.append('0');
+        out.append(millis);
     }
 
     @Override public String getBaseUrl() { return url; }
