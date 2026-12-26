@@ -51,12 +51,18 @@ final class BiliVideoDetails {
         String mid = BiliSignInService.instance().mid();
         BiliVideoDetails cached = last;
         if (cached != null && key.equals(cached.episode == null ? cached.bvid : cached.id) && mid.equals(owner)
+                && (id.equals(key) || cached.multiple() || id.equals(key + ":" + cached.cid))
                 && System.nanoTime() - loadedAt < 30_000_000_000L) {
             return id.equals(cached.id) ? cached : new BiliVideoDetails(id, cached.view);
         }
         JSONObject archive;
         if (pgc) archive = BiliSeries.season("ep_id=" + id.substring(3));
-        else synchronized (archives) { archive = archives.get(id); }
+        else synchronized (archives) {
+            archive = archives.get(key);
+            if (archive != null && !id.equals(key) && !id.equals(key + ":" + archive.optLong("cid"))) {
+                archive = null;
+            }
+        }
         if (archive == null) archive = BiliHttp.get(API + "web-interface/view?bvid=" + key).optJSONObject("data");
         BiliVideoDetails result = new BiliVideoDetails(id, archive);
         owner = mid;
