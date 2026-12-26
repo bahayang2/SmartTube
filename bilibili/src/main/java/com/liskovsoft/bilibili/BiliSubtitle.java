@@ -51,10 +51,11 @@ final class BiliSubtitle implements MediaSubtitle {
             JSONObject row = rows.optJSONObject(i);
             if (row == null) continue;
             String language = row.optString("lan");
-            String url = BiliPlayback.mediaUrl(row.optString("subtitle_url"));
+            String url = BiliMetadata.image(row.optString("subtitle_url"));
             if (url == null || !language.matches("[a-zA-Z0-9_-]+")) continue;
-            if (!seen.add(language + ":" + url)) continue;
             try {
+                BiliHttp.validate(url, false);
+                if (!seen.add(language + ":" + url)) continue;
                 JSONArray body = new JSONObject(download.apply(url)).optJSONArray("body");
                 String text = webVtt(body);
                 if (text != null) result.add(new BiliSubtitle(language, row.optString("lan_doc", language), i, text));

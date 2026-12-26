@@ -120,7 +120,6 @@ public final class BiliPlayback implements MediaItemFormatInfo {
 
     private static boolean hasPlaylist(String url) {
         URI uri = URI.create(url);
-        if (!uri.getHost().endsWith(".bilivideo.com") && !uri.getHost().endsWith(".bilivideo.cn")) return false;
         try {
             HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
             try {
@@ -188,8 +187,11 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         if (value.startsWith("http://")) value = "https:" + value.substring(5);
         try {
             URI uri = URI.create(value);
-            if ("https".equals(uri.getScheme()) && uri.getHost() != null && uri.getRawUserInfo() == null
-                    && uri.getRawFragment() == null) return value;
+            String host = uri.getHost();
+            if ("https".equals(uri.getScheme()) && host != null && uri.getRawUserInfo() == null
+                    && uri.getRawFragment() == null && (uri.getPort() == -1 || uri.getPort() == 443)
+                    && (host.endsWith(".bilivideo.com") || host.endsWith(".bilivideo.cn")
+                    || host.equals("upos-hz-mirrorakam.akamaized.net"))) return value;
         } catch (IllegalArgumentException invalid) {
             // Try the next CDN without logging signed URLs.
         }
