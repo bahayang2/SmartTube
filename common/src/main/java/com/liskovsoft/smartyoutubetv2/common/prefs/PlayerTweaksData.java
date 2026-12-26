@@ -103,7 +103,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
     private boolean mIsSuggestionsHorizontallyScrolled;
     private boolean mIsQueueRespectsPlaybackMode;
     private boolean mIsLiveEdgeEnabled;
-    private final Runnable mPersistDataInt = this::persistDataInt;
+    private final ProfileSave mSave = new ProfileSave(this::persistDataInt);
 
     private PlayerTweaksData(Context context) {
         mPrefs = AppPrefs.instance(context);
@@ -713,11 +713,11 @@ public class PlayerTweaksData implements ProfileChangeListener {
     }
 
     public void persistNow() {
-        Utils.post(mPersistDataInt);
+        mSave.schedule(0);
     }
 
     private void persistData() {
-        Utils.postDelayed(mPersistDataInt, 10_000);
+        mSave.schedule(10_000);
     }
 
     private void persistDataInt() {
@@ -752,8 +752,12 @@ public class PlayerTweaksData implements ProfileChangeListener {
     }
 
     @Override
+    public void beforeProfileChanged() {
+        mSave.flush();
+    }
+
+    @Override
     public void onProfileChanged() {
-        Utils.removeCallbacks(mPersistDataInt);
         restoreData();
     }
 }

@@ -8,7 +8,6 @@ import androidx.annotation.NonNull;
 
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListener;
-import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -28,7 +27,7 @@ public class BlockedChannelData implements ProfileChangeListener {
                 // Keep same named channels with different ids
                 return result != 0 ? result : String.valueOf(channel1.channelId).compareTo(String.valueOf(channel2.channelId));
             });
-    private final Runnable mPersistStateInt = this::persistStateInt;
+    private final ProfileSave mSave = new ProfileSave(this::persistStateInt);
     private final List<BlockedChannelListener> mListeners = new ArrayList<>();
 
     private static class Channel {
@@ -223,11 +222,11 @@ public class BlockedChannelData implements ProfileChangeListener {
     }
 
     public void persistNow() {
-        Utils.post(mPersistStateInt);
+        mSave.schedule(0);
     }
 
     private void persistState() {
-        Utils.postDelayed(mPersistStateInt, 10_000);
+        mSave.schedule(10_000);
     }
 
     private void persistStateInt() {
@@ -250,6 +249,11 @@ public class BlockedChannelData implements ProfileChangeListener {
         for (BlockedChannelListener listener : mListeners) {
             listener.onChanged();
         }
+    }
+
+    @Override
+    public void beforeProfileChanged() {
+        mSave.flush();
     }
 
     @Override

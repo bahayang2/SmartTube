@@ -6,7 +6,6 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListener;
-import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.Collections;
 import java.util.List;
@@ -82,7 +81,7 @@ public class GeneralData implements ProfileChangeListener {
     private int mLocalDriveBackupFreqDays;
     private List<Video> mOldPinnedItems;
     private boolean mIsRemapSToSpeedToggleEnabled;
-    private final Runnable mPersistStateInt = this::persistStateInt;
+    private final ProfileSave mSave = new ProfileSave(this::persistStateInt);
 
     private GeneralData(Context context) {
         mPrefs = AppPrefs.instance(context);
@@ -642,11 +641,11 @@ public class GeneralData implements ProfileChangeListener {
     }
 
     public void persistNow() {
-        Utils.post(mPersistStateInt);
+        mSave.schedule(0);
     }
 
     private void persistState() {
-        Utils.postDelayed(mPersistStateInt, 10_000);
+        mSave.schedule(10_000);
     }
 
     private void persistStateInt() {
@@ -668,8 +667,12 @@ public class GeneralData implements ProfileChangeListener {
     }
 
     @Override
+    public void beforeProfileChanged() {
+        mSave.flush();
+    }
+
+    @Override
     public void onProfileChanged() {
-        Utils.removeCallbacks(mPersistStateInt);
         restoreState();
     }
 }

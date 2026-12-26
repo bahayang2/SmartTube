@@ -20,7 +20,6 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.MediaTrack;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase;
-import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -96,7 +95,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     private float mPitch;
     private long mAfrSwitchTimeMs;
     private List<String> mLastAudioLanguages;
-    private final Runnable mPersistStateInt = this::persistStateInt;
+    private final ProfileSave mSave = new ProfileSave(this::persistStateInt);
     private boolean mIsLegacyCodecsForced;
     private boolean mIsAudioDelayEnabled;
     private boolean mIsSeekPreviewEnabled;
@@ -858,12 +857,12 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     }
 
     public void persistNow() {
-        Utils.post(mPersistStateInt);
+        mSave.schedule(0);
     }
 
     private void persistState() {
         onDataChange();
-        Utils.postDelayed(mPersistStateInt, 10_000);
+        mSave.schedule(10_000);
     }
 
     private void persistStateInt() {
@@ -882,9 +881,12 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     }
 
     @Override
-    public void onProfileChanged() {
-        Utils.removeCallbacks(mPersistStateInt);
+    public void beforeProfileChanged() {
+        mSave.flush();
+    }
 
+    @Override
+    public void onProfileChanged() {
         // reset on profile change
         mSpeeds.clear();
 

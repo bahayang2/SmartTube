@@ -8,7 +8,6 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase;
-import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -111,7 +110,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     private boolean mIsChannelSearchBarEnabled;
     private boolean mIsPinnedChannelRowsEnabled;
     private int mCardPreviewType;
-    private final Runnable mPersistStateInt = this::persistStateInt;
+    private final ProfileSave mSave = new ProfileSave(this::persistStateInt);
     private long mUiTweaks;
 
     private MainUIData(Context context) {
@@ -462,12 +461,12 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     }
 
     public void persistNow() {
-        Utils.post(mPersistStateInt);
+        mSave.schedule(0);
     }
 
     private void persistState() {
         onDataChange();
-        Utils.postDelayed(mPersistStateInt, 10_000);
+        mSave.schedule(10_000);
     }
 
     private void persistStateInt() {
@@ -512,6 +511,11 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         if (mChannelCategorySorting == CHANNEL_SORTING_DEFAULT) {
             mChannelCategorySorting = CHANNEL_SORTING_LAST_VIEWED;
         }
+    }
+
+    @Override
+    public void beforeProfileChanged() {
+        mSave.flush();
     }
 
     @Override
