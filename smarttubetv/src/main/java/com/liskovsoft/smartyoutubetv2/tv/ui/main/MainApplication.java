@@ -62,6 +62,8 @@ public class MainApplication extends MultiDexApplication implements Configuratio
             // UnsatisfiedLinkError
         }
 
+        // NetworkData creates AppPrefs, which selects the active history profile once.
+        com.liskovsoft.bilibili.BiliServiceManager.init(this);
         if (conscryptProvider != null && NetworkData.instance(this).isConscryptEnabled()) {
             try {
                 Security.insertProviderAt(conscryptProvider, 1);
@@ -71,7 +73,6 @@ public class MainApplication extends MultiDexApplication implements Configuratio
         }
 
         setupGlobalExceptionHandler();
-        com.liskovsoft.bilibili.BiliServiceManager.init(this);
         setupViewManager();
     }
 
