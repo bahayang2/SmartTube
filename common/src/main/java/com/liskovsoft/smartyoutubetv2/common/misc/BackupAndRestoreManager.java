@@ -176,25 +176,11 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
         try {
             File parent = target.getParentFile();
             Files.createDirectories(parent.toPath());
-            File old = new File(parent, "Backup.previous");
-            if (Files.isSymbolicLink(target.toPath()) || Files.isSymbolicLink(old.toPath())
-                    || (target.exists() && !target.isDirectory())) throw new IOException("Backup location unavailable");
-            if (!target.exists() && old.isDirectory()) {
-                Files.move(old.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
-            }
+            recoverSnapshot(target);
             temp = Files.createTempDirectory(parent.toPath(), "export-").toFile();
             copyPreferences(mSharedPrefsDir, mFilesDir, new File(temp, SHARED_PREFS_SUBDIR), new File(temp, FILES_SUBDIR));
 
-            if (old.exists()) throw new IOException("Previous backup requires recovery");
-            boolean replacing = target.exists();
-            if (replacing) Files.move(target.toPath(), old.toPath(), StandardCopyOption.ATOMIC_MOVE);
-            try {
-                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException | SecurityException failed) {
-                if (replacing) Files.move(old.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
-                throw failed;
-            }
-            if (replacing) removeSnapshot(old);
+            installSnapshot(temp, target);
             return true;
         } catch (IOException | XmlPullParserException | SecurityException error) {
             Log.e(TAG, "Backup failed: " + error.getMessage());
@@ -204,7 +190,30 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
         }
     }
 
-    private static void removeSnapshot(File file) {
+    static void recoverSnapshot(File target) throws IOException {
+        File old = new File(target.getParentFile(), target.getName() + ".previous");
+        if (Files.isSymbolicLink(target.toPath()) || Files.isSymbolicLink(old.toPath())
+                || (target.exists() && !target.isDirectory())) throw new IOException("Backup location unavailable");
+        if (!target.exists() && old.isDirectory()) {
+            Files.move(old.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
+        }
+    }
+
+    static void installSnapshot(File temp, File target) throws IOException {
+        File old = new File(target.getParentFile(), target.getName() + ".previous");
+        if (old.exists()) throw new IOException("Previous backup requires recovery");
+        boolean replacing = target.exists();
+        if (replacing) Files.move(target.toPath(), old.toPath(), StandardCopyOption.ATOMIC_MOVE);
+        try {
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | SecurityException failed) {
+            if (replacing) Files.move(old.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            throw failed;
+        }
+        if (replacing) removeSnapshot(old);
+    }
+
+    static void removeSnapshot(File file) {
         if (!Files.isSymbolicLink(file.toPath()) && file.isDirectory()) {
             File[] entries = file.listFiles();
             if (entries != null) {
@@ -258,20 +267,7 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
                     continue;
                 }
                 File temp = stage(staged, source, new File(targetPrefs, name));
-                try (FileInputStream in = new FileInputStream(temp)) {
-                    XmlPullParser parser = Xml.newPullParser();
-                    parser.setInput(in, "UTF-8");
-                    parser.nextTag();
-                    parser.require(XmlPullParser.START_TAG, null, "map");
-                    // A truncated Android pull stream can report END_DOCUMENT with open tags.
-                    while (parser.next() != XmlPullParser.END_TAG || parser.getDepth() != 1) {
-                        if (parser.getEventType() == XmlPullParser.END_DOCUMENT) {
-                            throw new IOException("Incomplete preferences");
-                        }
-                    }
-                    parser.require(XmlPullParser.END_TAG, null, "map");
-                    if (parser.next() != XmlPullParser.END_DOCUMENT) throw new IOException("Unexpected trailing data");
-                }
+                validatePreferences(temp);
             }
             if (staged.isEmpty()) throw new IOException("No recognized preferences");
             for (String dir : Utils.BACKUP_DIRS) {
@@ -291,6 +287,21 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
             }
         } finally {
             for (File temp : staged.values()) Files.deleteIfExists(temp.toPath());
+        }
+    }
+
+    static void validatePreferences(File file) throws IOException, XmlPullParserException {
+        try (FileInputStream in = new FileInputStream(file)) {
+            XmlPullParser parser = Xml.newPullParser();
+            parser.setInput(in, "UTF-8");
+            parser.nextTag();
+            parser.require(XmlPullParser.START_TAG, null, "map");
+            // A truncated Android pull stream can report END_DOCUMENT with open tags.
+            while (parser.next() != XmlPullParser.END_TAG || parser.getDepth() != 1) {
+                if (parser.getEventType() == XmlPullParser.END_DOCUMENT) throw new IOException("Incomplete preferences");
+            }
+            parser.require(XmlPullParser.END_TAG, null, "map");
+            if (parser.next() != XmlPullParser.END_DOCUMENT) throw new IOException("Unexpected trailing data");
         }
     }
 

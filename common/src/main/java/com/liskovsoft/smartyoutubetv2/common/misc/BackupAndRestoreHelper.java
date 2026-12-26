@@ -172,28 +172,25 @@ public class BackupAndRestoreHelper implements OnResult {
         );
     }
 
-    public void unpackTempZip(File tempZip) {
-        if (!tempZip.exists()) {
-            return;
-        }
-
-        // Target folder: /Android/media/<package>/data
+    public boolean unpackTempZip(File tempZip) {
         File mediaDir = FileHelpers.getExternalMediaDirectory(mContext);
         File dataDir = new File(mediaDir, "data");
-
-        // Remove old data
-        if (dataDir.exists()) FileHelpers.delete(dataDir);
-
-        if (ZipHelper2.hasRootDir(tempZip, "data")) {
-            // Unpack ZIP with data folder
-            ZipHelper2.unzip(tempZip, mediaDir);
-        } else {
-            // Seems we've packed the contents of the data dir not data itself
-            ZipHelper2.unzip(tempZip, dataDir);
+        synchronized (BackupAndRestoreManager.class) {
+            File staging = null;
+            try {
+                BackupAndRestoreManager.recoverSnapshot(dataDir);
+                staging = Files.createTempDirectory(mediaDir.toPath(), "import-").toFile();
+                ZipHelper2.readBackup(tempZip, staging);
+                BackupAndRestoreManager.installSnapshot(staging, dataDir);
+                tempZip.delete();
+                return true;
+            } catch (IOException | org.xmlpull.v1.XmlPullParserException | RuntimeException error) {
+                android.util.Log.w("BackupImport", "Import failed", error);
+                return false;
+            } finally {
+                if (staging != null && staging.exists()) BackupAndRestoreManager.removeSnapshot(staging);
+            }
         }
-
-        // Delete the temporary ZIP
-        tempZip.delete();
     }
 
     private void unpackTempZip(Uri zipUri, Runnable onSuccess, OnError onError) {
@@ -212,23 +209,20 @@ public class BackupAndRestoreHelper implements OnResult {
             ex.printStackTrace();
             if (onError != null) {
                 onError.onError(ex);
+            } else {
+                MessageHelpers.showLongMessage(mContext, "無法匯入，請確認檔案是完整的設定備份");
             }
         }
     }
 
-    private void unpackTempZip(Uri zipUri) {
-        if (zipUri == null) {
-            return;
+    private void unpackTempZip(Uri zipUri) throws IOException {
+        File tempZip = File.createTempFile("import-", ".tmp", mContext.getCacheDir());
+        try {
+            copyUriToFile(zipUri, tempZip);
+            if (!unpackTempZip(tempZip)) throw new IOException("無效或不完整的設定備份");
+        } finally {
+            tempZip.delete();
         }
-
-        File mediaDir = FileHelpers.getExternalMediaDirectory(mContext);
-
-        // Copy ZIP from URI to the temporary file
-        String backupZipName = getSavedBackupZipName();
-        File tempZip = new File(mediaDir, backupZipName);
-        copyUriToFile(zipUri, tempZip);
-
-        unpackTempZip(tempZip);
     }
 
     private void copyUriToDir(Uri uri, File targetDir) {
@@ -256,23 +250,18 @@ public class BackupAndRestoreHelper implements OnResult {
         }
     }
 
-    private void copyUriToFile(Uri uri, File outFile) {
-        try {
-            InputStream in = mContext.getContentResolver().openInputStream(uri);
-            OutputStream out = new FileOutputStream(outFile);
-
+    private void copyUriToFile(Uri uri, File outFile) throws IOException {
+        try (InputStream in = mContext.getContentResolver().openInputStream(uri);
+             OutputStream out = new FileOutputStream(outFile)) {
+            if (in == null) throw new IOException("Unable to read document");
+            long remaining = ZipHelper2.MAX_BACKUP_BYTES;
             byte[] buffer = new byte[8192];
             int len;
             while ((len = in.read(buffer)) != -1) {
+                remaining -= len;
+                if (remaining < 0) throw new IOException("Backup too large");
                 out.write(buffer, 0, len);
             }
-
-            in.close();
-            out.close();
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new IllegalStateException("Failed to copyUriToFile", e);
         }
     }
 

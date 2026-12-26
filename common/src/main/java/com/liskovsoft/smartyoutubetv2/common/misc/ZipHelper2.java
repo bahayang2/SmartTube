@@ -1,16 +1,29 @@
 package com.liskovsoft.smartyoutubetv2.common.misc;
 
+import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+
+import org.xmlpull.v1.XmlPullParserException;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.Enumeration;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 public class ZipHelper2 {
+    static final long MAX_BACKUP_BYTES = 64L * 1024 * 1024;
+    private static final int MAX_ENTRIES = 4096;
+
     public static boolean zipDirectory(File sourceDir, File zipFile) {
         return zipDirectory(sourceDir, zipFile, sourceDir.getName() + "/");
     }
@@ -22,6 +35,10 @@ public class ZipHelper2 {
             temp = File.createTempFile("export", ".tmp", zipFile.getParentFile());
             try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(temp))) {
                 if (!zipFileRecursive(zos, sourceDir, prefix)) return false;
+            }
+            if (temp.length() > MAX_BACKUP_BYTES) return false;
+            try (ZipFile zip = new ZipFile(temp)) {
+                checkSize(zip);
             }
             Files.move(temp.toPath(), zipFile.toPath(), StandardCopyOption.ATOMIC_MOVE,
                     StandardCopyOption.REPLACE_EXISTING);
@@ -55,58 +72,68 @@ public class ZipHelper2 {
         }
     }
 
-    public static void unzip(File zipFile, File targetRoot) {
-        try {
-            ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile));
-            String canonicalRoot = targetRoot.getCanonicalPath() + File.separator;
-            ZipEntry entry;
-            byte[] buffer = new byte[8192];
-
-            while ((entry = zis.getNextEntry()) != null) {
-                File out = new File(targetRoot, entry.getName());
-
-                String canonicalOut = out.getCanonicalPath();
-
-                // Zip Slip protection
-                if (!canonicalOut.startsWith(canonicalRoot)) {
-                    throw new IOException("Blocked Zip Slip entry: " + entry.getName());
-                }
-
-                if (entry.isDirectory()) {
-                    out.mkdirs();
-                } else {
-                    out.getParentFile().mkdirs();
-                    FileOutputStream fos = new FileOutputStream(out);
-                    int len;
-                    while ((len = zis.read(buffer)) > 0) fos.write(buffer, 0, len);
-                    fos.close();
-                }
-                zis.closeEntry();
-            }
-            zis.close();
-        } catch (Exception e) { e.printStackTrace(); }
+    private static void checkSize(ZipFile zip) throws IOException {
+        if (zip.size() > MAX_ENTRIES) throw new IOException("Too many backup entries");
+        long remaining = MAX_BACKUP_BYTES;
+        Enumeration<? extends ZipEntry> entries = zip.entries();
+        while (entries.hasMoreElements()) {
+            long size = entries.nextElement().getSize();
+            if (size < 0 || size > remaining) throw new IOException("Backup data too large");
+            remaining -= size;
+        }
     }
 
-    public static boolean hasRootDir(File zipFile, String rootDir) {
-        boolean result = false;
-
-        try {
-            ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile));
-            ZipEntry entry;
-
-            String prefix = rootDir + "/";
-
-            while ((entry = zis.getNextEntry()) != null) {
-                if (entry.getName().startsWith(prefix)) {
-                    zis.closeEntry();
-                    result = true;
-                    break;
+    static void readBackup(File archive, File staging) throws IOException, XmlPullParserException {
+        if (archive.length() > MAX_BACKUP_BYTES) throw new IOException("Backup too large");
+        String root = staging.getCanonicalPath() + File.separator;
+        Set<String> packages = new HashSet<>();
+        Set<String> preferences = new HashSet<>();
+        Set<String> defaultProfiles = new HashSet<>();
+        long remaining = MAX_BACKUP_BYTES;
+        byte[] buffer = new byte[8192];
+        // ZipFile requires the central directory; a partial stream can end like a valid ZIP.
+        try (ZipFile zip = new ZipFile(archive)) {
+            checkSize(zip);
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) continue;
+                String path = entry.getName();
+                if (path.startsWith("data/")) path = path.substring(5);
+                String[] parts = path.split("/", -1);
+                if (parts.length < 4 || !"Backup".equals(parts[1])) continue;
+                String name = parts[parts.length - 1];
+                boolean xml = parts.length == 4 && "shared_prefs".equals(parts[2])
+                        && (name.endsWith("_preferences.xml") || Helpers.equalsAny(name, Utils.BACKUP_PREFS));
+                boolean data = parts.length == 5 && "files".equals(parts[2])
+                        && Helpers.equalsAny(parts[3], Utils.BACKUP_DIRS) && !name.endsWith(".tmp");
+                if (!xml && !data) continue;
+                if (xml && name.endsWith("_preferences.xml") && !defaultProfiles.add(parts[0])) {
+                    throw new IOException("Conflicting preference files");
                 }
-                zis.closeEntry();
+                File out = new File(staging, path);
+                if (!parts[0].matches("[a-zA-Z0-9_][a-zA-Z0-9_.]*") || name.isEmpty()
+                        || name.equals(".") || name.equals("..") || !out.getCanonicalPath().startsWith(root)
+                        || out.exists()) throw new IOException("Invalid backup entry");
+                Files.createDirectories(out.getParentFile().toPath());
+                CRC32 crc = new CRC32();
+                try (InputStream in = zip.getInputStream(entry); FileOutputStream dest = new FileOutputStream(out)) {
+                    int n;
+                    while ((n = in.read(buffer)) != -1) {
+                        remaining -= n;
+                        if (remaining < 0) throw new IOException("Backup data too large");
+                        crc.update(buffer, 0, n);
+                        dest.write(buffer, 0, n);
+                    }
+                }
+                if (crc.getValue() != entry.getCrc() || out.length() != entry.getSize()) throw new IOException("Incomplete backup");
+                packages.add(parts[0]);
+                if (xml) {
+                    BackupAndRestoreManager.validatePreferences(out);
+                    preferences.add(parts[0]);
+                }
             }
-            zis.close();
-        } catch (Exception e) { e.printStackTrace(); }
-
-        return result;
+        }
+        if (packages.isEmpty() || !preferences.equals(packages)) throw new IOException("Missing backup preferences");
     }
 }
