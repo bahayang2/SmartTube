@@ -30,12 +30,24 @@ final class BiliVideoDetails {
     private static String owner;
     private static final LinkedHashMap<String, JSONObject> archives = new LinkedHashMap<>();
 
-    // Popular and regional lists already include the complete single-part archive.
+    // Home recommendations identify one part but do not say whether there are others.
+    private static long recommendationAid(JSONObject row) {
+        if (!"av".equals(row.optString("goto")) || !row.isNull("aid") || !row.isNull("videos")
+                || !row.isNull("pages") || !row.optString("redirect_url").isEmpty()
+                || BiliContentPages.flag(row.optJSONObject("rights"), "pay")) return 0;
+        String id = row.optString("id");
+        return id.matches("[1-9][0-9]{0,17}") ? Long.parseLong(id) : 0;
+    }
+
     static void remember(JSONObject row) {
-        if (row.optLong("aid") <= 0 || row.optLong("cid") <= 0 || row.optInt("videos") != 1
-                || row.optJSONObject("owner") == null || row.optInt("duration") <= 0) return;
+        if (row.optLong("cid") <= 0 || row.optJSONObject("owner") == null || row.optInt("duration") <= 0) return;
+        boolean complete = row.optLong("aid") > 0 && row.optInt("videos") == 1;
+        if (!complete && recommendationAid(row) <= 0) return;
+        String bv = row.optString("bvid");
         synchronized (archives) {
-            archives.put(row.optString("bvid"), row);
+            JSONObject previous = archives.get(bv);
+            if (!complete && previous != null && previous.optInt("videos") == 1) return;
+            archives.put(bv, row);
             if (archives.size() > 150) archives.remove(archives.keySet().iterator().next());
         }
     }
@@ -63,7 +75,13 @@ final class BiliVideoDetails {
                 archive = null;
             }
         }
-        if (archive == null) archive = BiliHttp.get(API + "web-interface/view?bvid=" + key).optJSONObject("data");
+        if (!pgc && (archive == null || archive.optInt("videos") != 1)) {
+            try {
+                archive = BiliHttp.get(API + "web-interface/view?bvid=" + key).optJSONObject("data");
+            } catch (IllegalStateException unavailable) {
+                if (archive == null || !"Bilibili HTTP 412".equals(unavailable.getMessage())) throw unavailable;
+            }
+        }
         BiliVideoDetails result = new BiliVideoDetails(id, archive);
         owner = mid;
         loadedAt = System.nanoTime();
@@ -86,10 +104,11 @@ final class BiliVideoDetails {
         }
         episode = null;
         bvid = bvid(id);
-        if (view == null || !bvid.equals(view.optString("bvid")) || view.optLong("aid") <= 0) {
+        if (view == null || !bvid.equals(view.optString("bvid"))) {
             throw new IllegalStateException("無法確認影片資料");
         }
-        aid = view.optLong("aid");
+        aid = view.isNull("aid") ? recommendationAid(view) : view.optLong("aid");
+        if (aid <= 0) throw new IllegalStateException("無法確認影片資料");
         pages = view.optJSONArray("pages");
         boolean implicit = id.equals(bvid);
         long requested = implicit ? view.optLong("cid") : Long.parseLong(id.substring(bvid.length() + 1));
