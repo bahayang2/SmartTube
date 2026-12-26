@@ -11,9 +11,11 @@ import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class DanmakuSettings {
     public final SharedPreferences prefs;
+    private Map<String, ?> values;
     private String[] blocked;
 
     public DanmakuSettings(Context context) {
@@ -22,18 +24,30 @@ public final class DanmakuSettings {
     }
 
     public void refresh() {
-        blocked = prefs.getString("words", "").split("[,，、\\n]");
+        values = prefs.getAll();
+        blocked = words().split("[,，、\\n]");
     }
 
-    public boolean enabled() { return prefs.getBoolean("show", false); }
-    public boolean chat() { return prefs.getBoolean("chat", false); }
-    public float size() { return new float[]{16, 21, 26}[prefs.getInt("size", 1)]; }
-    public int opacity() { return new int[]{128, 191, 255}[prefs.getInt("opacity", 1)]; }
-    public int rows() { return new int[]{3, 6, 10}[prefs.getInt("rows", 1)]; }
+    private String words() {
+        Object value = values.get("words");
+        return value instanceof String ? (String) value : "";
+    }
+
+    private int choice(String key) {
+        Object value = values.get(key);
+        int index = value instanceof Integer ? (Integer) value : 1;
+        return index >= 0 && index < 3 ? index : 1;
+    }
+
+    public boolean enabled() { return Boolean.TRUE.equals(values.get("show")); }
+    public boolean chat() { return Boolean.TRUE.equals(values.get("chat")); }
+    public float size() { return new float[]{16, 21, 26}[choice("size")]; }
+    public int opacity() { return new int[]{128, 191, 255}[choice("opacity")]; }
+    public int rows() { return new int[]{3, 6, 10}[choice("rows")]; }
 
     public boolean accepts(Danmaku item) {
-        if (prefs.getBoolean("mono", false) && item.color != 0xffffff) return false;
-        if (prefs.getBoolean("scroll", false) && (item.mode == 4 || item.mode == 5)) return false;
+        if (Boolean.TRUE.equals(values.get("mono")) && item.color != 0xffffff) return false;
+        if (Boolean.TRUE.equals(values.get("scroll")) && (item.mode == 4 || item.mode == 5)) return false;
         for (String word : blocked) {
             if (!word.trim().isEmpty() && item.text.contains(word.trim())) return false;
         }
@@ -52,8 +66,9 @@ public final class DanmakuSettings {
         dialog.appendCheckedCategory("彈幕過濾", filters);
         dialog.appendSingleButton(UiOptionItem.from("封鎖彈幕關鍵字", option -> {
             if (dialog.getView() == null) return;
+            refresh();
             SimpleEditDialog.show(dialog.getContext(), "封鎖關鍵字（逗號分隔）",
-                    prefs.getString("words", ""), value -> {
+                    words(), value -> {
                         prefs.edit().putString("words", value.trim()).apply();
                         return true;
                     });
@@ -63,7 +78,7 @@ public final class DanmakuSettings {
 
     private OptionItem toggle(String title, String key) {
         return UiOptionItem.from(title, option -> prefs.edit().putBoolean(key, option.isSelected()).apply(),
-                prefs.getBoolean(key, false));
+                Boolean.TRUE.equals(values.get(key)));
     }
 
     private void choices(AppDialogPresenter dialog, String title, String key, String... labels) {
@@ -71,7 +86,7 @@ public final class DanmakuSettings {
         for (int i = 0; i < labels.length; i++) {
             int index = i;
             options.add(UiOptionItem.from(labels[i], option -> prefs.edit().putInt(key, index).apply(),
-                    prefs.getInt(key, 1) == i));
+                    choice(key) == i));
         }
         dialog.appendRadioCategory(title, options);
     }
