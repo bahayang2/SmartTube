@@ -33,11 +33,7 @@ public class SearchSettingsPresenter extends BasePresenter<Void> {
         appendSpeechRecognizerCategory(settingsPresenter);
         appendMiscCategory(settingsPresenter);
 
-        settingsPresenter.showDialog(getContext().getString(R.string.dialog_search), () -> {
-            if (mSearchData.isSearchHistoryDisabled()) {
-                MediaServiceManager.instance().clearSearchHistory();
-            }
-        });
+        settingsPresenter.showDialog(getContext().getString(R.string.dialog_search));
     }
 
     private void appendSpeechRecognizerCategory(AppDialogPresenter settingsPresenter) {
@@ -67,7 +63,10 @@ public class SearchSettingsPresenter extends BasePresenter<Void> {
                 mGeneralData.getSearchExitShortcut() == GeneralData.EXIT_DOUBLE_BACK));
 
         options.add(UiOptionItem.from(getContext().getString(R.string.disable_search_history),
-                option -> mSearchData.setSearchHistoryDisabled(option.isSelected()),
+                option -> {
+                    mSearchData.setSearchHistoryDisabled(option.isSelected());
+                    if (option.isSelected()) MediaServiceManager.instance().clearSearchHistory();
+                },
                 mSearchData.isSearchHistoryDisabled()));
 
         options.add(UiOptionItem.from(getContext().getString(R.string.search_background_playback),

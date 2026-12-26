@@ -71,10 +71,16 @@ public final class BiliContentService implements ContentService {
     @Override public List<String> getSearchTags(String query) { return BiliSearch.tags(query); }
     @Override public Observable<List<MediaGroup>> getSearchObserve(String query) { return getSearchObserve(query, 0); }
     @Override public Observable<List<MediaGroup>> getSearchObserve(String query, int options) {
-        return RxHelper.fromCallable(() -> new BiliSearch(query, options).search(true));
+        BiliSearch search = new BiliSearch(query, options);
+        return RxHelper.fromCallable(() -> search.search(true))
+                .doOnNext(groups -> BiliChannels.check(search.owner));
     }
     @Override public Observable<List<String>> getSearchTagsObserve(String query) {
-        return RxHelper.fromCallable(() -> getSearchTags(query));
+        String owner = BiliSignInService.instance().mid();
+        return RxHelper.fromCallable(() -> {
+            BiliChannels.check(owner);
+            return getSearchTags(query);
+        }).doOnNext(tags -> BiliChannels.check(owner));
     }
     @Override public void clearSearchHistory() { BiliSearch.update(BiliSignInService.instance().mid(), null, false); }
     @Override public void removeSearchTag(String tag) {

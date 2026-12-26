@@ -27,6 +27,9 @@ import static com.liskovsoft.mediaserviceinterfaces.data.SearchOptions.*;
 public final class BiliSearch {
     public static final int TYPE_ANIME = 1 << 19;
     private static final String HISTORY = "queries";
+    private static volatile boolean historyEnabled;
+    final String owner = BiliSignInService.instance().mid();
+    private final boolean mayRecord = historyEnabled;
     private final String query;
     private final int options;
     private final String kind;
@@ -45,7 +48,7 @@ public final class BiliSearch {
 
     List<MediaGroup> search(boolean remember) {
         if (query.isEmpty()) return Collections.emptyList();
-        String owner = BiliSignInService.instance().mid();
+        BiliChannels.check(owner);
         BiliGroup result;
         if (has(TYPE_PLAYLIST)) {
             List<MediaItem> folders = BiliLibrary.folders().getMediaItems();
@@ -55,7 +58,7 @@ public final class BiliSearch {
             result = BiliContentService.visible(page(1));
         }
         BiliChannels.check(owner);
-        if (remember) update(owner, query, true);
+        if (remember && mayRecord) update(owner, query, true);
         return Collections.singletonList(result);
     }
 
@@ -80,7 +83,9 @@ public final class BiliSearch {
     }
 
     private BiliGroup page(int page) {
+        BiliChannels.check(owner);
         JSONObject data = data(BiliHttp.wbi(API + "web-interface/wbi/search/type", params(page)));
+        BiliChannels.check(owner);
         JSONArray rows = results(data);
         BiliGroup group = new BiliGroup(MediaGroup.TYPE_SEARCH,
                 "bili_user".equals(kind) ? "UP 主" : "live_room".equals(kind) ? "直播" :
@@ -114,7 +119,7 @@ public final class BiliSearch {
 
     static List<String> tags(String raw) {
         String query = raw == null ? "" : raw.trim();
-        if (query.isEmpty()) return history(preferences(BiliSignInService.instance().mid()));
+        if (query.isEmpty()) return historyEnabled ? history(preferences(BiliSignInService.instance().mid())) : Collections.emptyList();
         JSONObject root = BiliHttp.get("https://s.search.bilibili.com/main/suggest?main_ver=v1&highlight=0&term="
                 + BiliHttp.encode(query));
         return suggestions(root.optJSONObject("result"));
@@ -147,7 +152,17 @@ public final class BiliSearch {
         return tags;
     }
 
+    public static synchronized void setHistoryEnabled(boolean enabled) {
+        historyEnabled = enabled;
+    }
+
+    public static Runnable deleteHistory(String tag) {
+        String owner = BiliSignInService.instance().mid();
+        return () -> update(owner, tag, false);
+    }
+
     static synchronized void update(String owner, String tag, boolean add) {
+        if (add && !historyEnabled) return;
         SharedPreferences prefs = preferences(owner);
         if (tag == null) {
             prefs.edit().remove(HISTORY).apply();

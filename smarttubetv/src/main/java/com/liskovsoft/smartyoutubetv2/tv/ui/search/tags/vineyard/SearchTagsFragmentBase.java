@@ -346,7 +346,6 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
                         }
 
                         String result = str.toString().trim();
-                        Log.i(TAG, "partial result: " + result);
                         setSearchQuery(result, true);
 
                         showNotListening();
@@ -354,7 +353,6 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
 
                     @Override
                     public void onSpeechResult(String result) {
-                        Log.i(TAG, "result: " + result);
                         setSearchQuery(result, true);
 
                         showNotListening();

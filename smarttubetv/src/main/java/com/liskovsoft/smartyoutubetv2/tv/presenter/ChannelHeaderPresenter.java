@@ -29,7 +29,6 @@ import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.helpers.PermissionHelpers;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
-import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
@@ -178,8 +177,6 @@ public class ChannelHeaderPresenter extends RowPresenter {
         searchBar.setSearchBarListener(new SearchBar.SearchBarListener() {
             @Override
             public void onSearchQueryChange(String query) {
-                if (BuildConfig.DEBUG) Log.v(TAG, String.format("onSearchQueryChange %s %s", query,
-                        null == provider ? "(null)" : provider));
                 if (null != provider) {
                     retrieveResults(provider, query);
                 }
@@ -187,13 +184,11 @@ public class ChannelHeaderPresenter extends RowPresenter {
 
             @Override
             public void onSearchQuerySubmit(String query) {
-                if (BuildConfig.DEBUG) Log.v(TAG, String.format("onSearchQuerySubmit %s", query));
                 submitQuery(provider, query);
             }
 
             @Override
             public void onKeyboardDismiss(String query) {
-                if (BuildConfig.DEBUG) Log.v(TAG, String.format("onKeyboardDismiss %s", query));
                 // MOD: don't focus on results row after hiding keyboard
                 //queryComplete();
             }
@@ -310,7 +305,6 @@ public class ChannelHeaderPresenter extends RowPresenter {
                         }
 
                         String result = str.toString().trim();
-                        com.liskovsoft.sharedutils.mylogger.Log.i(TAG, "partial result: " + result);
                         applyExternalQuery(mProvider, mSearchBar, result, true);
 
                         showNotListening(mSpeechOrbView);
@@ -318,7 +312,6 @@ public class ChannelHeaderPresenter extends RowPresenter {
 
                     @Override
                     public void onSpeechResult(String result) {
-                        com.liskovsoft.sharedutils.mylogger.Log.i(TAG, "result: " + result);
                         applyExternalQuery(mProvider, mSearchBar, result, true);
 
                         showNotListening(mSpeechOrbView);
@@ -381,7 +374,6 @@ public class ChannelHeaderPresenter extends RowPresenter {
     }
 
     private void retrieveResults(ChannelHeaderProvider provider, String searchQuery) {
-        if (BuildConfig.DEBUG) Log.v(TAG, "retrieveResults " + searchQuery);
         if (provider.onSearchChange(searchQuery)) {
             mStatus &= ~QUERY_COMPLETE;
         }

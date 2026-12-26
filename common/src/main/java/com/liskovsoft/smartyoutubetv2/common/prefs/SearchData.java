@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.common.prefs;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import com.liskovsoft.bilibili.BiliSearch;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 
 public class SearchData {
@@ -25,6 +26,7 @@ public class SearchData {
     private SearchData(Context context) {
         mAppPrefs = AppPrefs.instance(context);
         restoreData();
+        BiliSearch.setHistoryEnabled(!mIsSearchHistoryDisabled);
     }
 
     public static SearchData instance(Context context) {
@@ -112,6 +114,7 @@ public class SearchData {
 
     public void setSearchHistoryDisabled(boolean disabled) {
         mIsSearchHistoryDisabled = disabled;
+        BiliSearch.setHistoryEnabled(!disabled);
         persistData();
     }
 

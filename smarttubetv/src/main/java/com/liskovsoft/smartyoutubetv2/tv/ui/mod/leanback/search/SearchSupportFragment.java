@@ -317,8 +317,6 @@ public class SearchSupportFragment extends Fragment {
         mSearchBar.setSearchBarListener(new SearchBar.SearchBarListener() {
             @Override
             public void onSearchQueryChange(String query) {
-                if (DEBUG) Log.v(TAG, String.format("onSearchQueryChange %s %s", query,
-                        null == mProvider ? "(null)" : mProvider));
                 if (null != mProvider) {
                     retrieveResults(query);
                 } else {
@@ -328,13 +326,11 @@ public class SearchSupportFragment extends Fragment {
 
             @Override
             public void onSearchQuerySubmit(String query) {
-                if (DEBUG) Log.v(TAG, String.format("onSearchQuerySubmit %s", query));
                 submitQuery(query);
             }
 
             @Override
             public void onKeyboardDismiss(String query) {
-                if (DEBUG) Log.v(TAG, String.format("onKeyboardDismiss %s", query));
                 // MOD: don't focus on results row after hiding keyboard
                 //queryComplete();
             }
@@ -717,7 +713,6 @@ public class SearchSupportFragment extends Fragment {
      * @param submit Whether to submit the query.
      */
     public void setSearchQuery(String query, boolean submit) {
-        if (DEBUG) Log.v(TAG, "setSearchQuery " + query + " submit " + submit);
         if (query == null) {
             return;
         }
@@ -845,7 +840,6 @@ public class SearchSupportFragment extends Fragment {
     }
 
     void retrieveResults(String searchQuery) {
-        if (DEBUG) Log.v(TAG, "retrieveResults " + searchQuery);
         if (mProvider.onQueryTextChange(searchQuery)) {
             mStatus &= ~QUERY_COMPLETE;
         }

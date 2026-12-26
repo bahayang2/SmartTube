@@ -160,8 +160,6 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void loadSearchResult(String searchText) {
-        Log.d(TAG, "Start search for '%s'", searchText);
-
         disposeActions();
         getView().showProgressBar(true);
 
@@ -172,7 +170,6 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         mLoadAction = contentService.getSearchObserve(searchText, mSearchType)
                 .subscribe(
                         mediaGroups -> {
-                            Log.d(TAG, "Receiving results for '%s'", searchText);
                             for (MediaGroup mediaGroup : mediaGroups) {
                                 VideoGroup group = VideoGroup.from(mediaGroup);
                                 if (group.isEmpty()) {
@@ -304,9 +301,6 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         RxHelper.disposeActions(mLoadAction, mScrollAction);
         if (getView() != null) {
             getView().showProgressBar(false);
-        }
-        if (getSearchData().isSearchHistoryDisabled()) {
-            MediaServiceManager.instance().clearSearchHistory();
         }
     }
 
