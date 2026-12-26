@@ -295,7 +295,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     private void startSearch(String searchText, boolean enableRecognition) {
         mNewQuery = null;
 
-        if (searchText != null) {
+        if (searchText != null && !searchText.trim().isEmpty()) {
             setSearchQuery(searchText, true);
         } else {
             selectAllText();
