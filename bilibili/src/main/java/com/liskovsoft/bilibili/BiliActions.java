@@ -64,6 +64,14 @@ final class BiliActions {
         post("v2/history/report", historyForm(BiliVideoDetails.load(id), seconds));
     }
 
+    void enableHistory(boolean enable) {
+        post("v2/history/shadow/set", "switch=" + !enable);
+    }
+
+    void clearHistory() {
+        post("v2/history/clear", "business=archive");
+    }
+
     static String historyForm(BiliVideoDetails video, float seconds) {
         if (!Float.isFinite(seconds) || seconds < 0) throw new IllegalArgumentException("播放進度無效");
         int progress = video.seconds > 0 && seconds >= video.seconds ? -1 : (int) seconds;

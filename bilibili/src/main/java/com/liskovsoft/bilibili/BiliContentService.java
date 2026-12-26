@@ -189,7 +189,22 @@ public final class BiliContentService implements ContentService {
     @Override public MediaGroup getHistory() { return visible(BiliLibrary.history(account(), "")); }
     @Override public Observable<MediaGroup> getHistoryObserve() { return RxHelper.fromCallable(this::getHistory); }
     @Override public void enableHistory(boolean enable) {
-        if (!BiliSignInService.instance().mid().isEmpty()) BiliLibrary.historyAction("shadow/set", "switch=" + !enable + "&");
+        if (BiliSignInService.instance().isSigned()) new BiliActions().enableHistory(enable);
     }
-    @Override public void clearHistory() { BiliLibrary.historyAction("clear", "business=archive&"); }
+    @Override public void clearHistory() { new BiliActions().clearHistory(); }
+
+    public static Observable<Void> enableHistoryObserve() {
+        BiliSession login = BiliSignInService.instance().currentSession();
+        return login == null ? Observable.empty() : BiliActions.observe(login, action -> action.enableHistory(true));
+    }
+
+    public static Observable<Void> clearHistoryObserve() {
+        BiliSession login = BiliSignInService.instance().currentSession();
+        if (login == null) return Observable.empty(); // Guest history is local only.
+        return BiliActions.observe(login, BiliActions::clearHistory).doOnComplete(() -> {
+            // The active profile may change between the HTTP response and main-thread delivery.
+            if (login != BiliSignInService.instance().currentSession())
+                throw new IllegalStateException("登入狀態已變更");
+        });
+    }
 }

@@ -90,8 +90,4 @@ final class BiliLibrary {
         return "&max=" + max + "&view_at=" + time + "&business=" + business;
     }
 
-    static void historyAction(String path, String form) {
-        BiliActions action = new BiliActions();
-        BiliHttp.post(API + "v2/history/" + path, form + "csrf=" + BiliHttp.encode(action.csrf), action);
-    }
 }

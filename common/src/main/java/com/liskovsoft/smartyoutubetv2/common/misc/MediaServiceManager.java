@@ -31,6 +31,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.bilibili.BiliContentService;
 import com.liskovsoft.bilibili.BiliServiceManager;
 
 import io.reactivex.Observable;
@@ -371,13 +372,17 @@ public class MediaServiceManager implements OnAccountChange {
 
     public void enableHistory(boolean enable) {
         if (enable) { // don't disable history for other clients
-            RxHelper.runAsyncUser(() -> mContentService.enableHistory(true));
+            RxHelper.execute(BiliContentService.enableHistoryObserve());
         }
     }
 
     public void clearHistory(Context context, Runnable onFinish) {
-        RxHelper.runAsyncUser(mContentService::clearHistory, onFinish);
-        VideoStateService.instance(context).clear(); // even for the logged users this needed too
+        RxHelper.execute(BiliContentService.clearHistoryObserve(),
+                error -> MessageHelpers.showMessage(context, "未能確認清除結果，已保留本機觀看紀錄"),
+                () -> {
+                    VideoStateService.instance(context).clear();
+                    if (onFinish != null) onFinish.run();
+                });
     }
 
     public void clearSearchHistory() {

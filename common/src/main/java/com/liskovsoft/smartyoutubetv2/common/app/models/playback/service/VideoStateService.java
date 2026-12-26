@@ -89,7 +89,7 @@ public class VideoStateService implements ProfileChangeListener {
 
     public void clear() {
         mStates.clear();
-        persistState();
+        persistStateInt(); // A profile switch must not restore the cleared progress.
     }
 
     public void setHistoryBroken(boolean isBroken) {
