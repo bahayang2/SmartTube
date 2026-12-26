@@ -1,0 +1,44 @@
+# SmartTube · Bilibili
+
+[English](README.md) · **繁體中文** · [简体中文](README.zh-CN.md)
+
+在 Android TV 或電視盒上，用遙控器看嗶哩嗶哩。這個非官方版本以 [SmartTube](https://github.com/yuliskov/SmartTube) 為基礎，保留電視介面與播放器，改用嗶哩嗶哩的內容、播放服務和帳號登入。專案獨立維護，不代表嗶哩嗶哩或 SmartTube 原團隊。
+
+**[下載電視版 APK · 33.03 QA](https://github.com/bahayang2/SmartTube/releases/download/v33.03-bilibili-qa.1/SmartTube-Bilibili-33.03-sidebar-QA.apk)** · [版本說明與 SHA-256 校驗碼](https://github.com/bahayang2/SmartTube/releases/tag/v33.03-bilibili-qa.1)
+
+## 在電視上安裝
+
+1. 確認裝置使用 **Android 8.0（API 26）以上版本**。通用 APK 支援 ARMv7、ARM64 和 x86。遙控器需有方向鍵、確認鍵和返回鍵。
+2. 用 USB 隨身碟等方式將 APK 傳到電視，在檔案管理員開啟，依 Android 提示完成安裝。從應用程式清單開啟 **SmartTube · Bilibili**。
+3. 訪客可直接瀏覽公開影片。若要查看關注動態、收藏、稍後觀看與觀看紀錄，請開啟 **設定 → 帳戶**，用手機上的嗶哩嗶哩 App 掃描電視上的 QR Code，再於手機確認登入。
+
+> **測試版：** 這是使用 Android 偵錯金鑰簽署的 Release 建置，套件名稱為 `app.smarttube.bilibili`。簽章相同才能覆蓋安裝。如果簽章不同，請先備份設定再考慮解除安裝；解除安裝會清除本機資料。
+
+## 遙控器操作指南
+
+| 想做什麼 | 從哪裡開始 |
+| --- | --- |
+| 找影片 | 使用搜尋，或瀏覽推薦、熱門、分區與排行榜。 |
+| 追劇或看直播 | 在「番劇與影視」選集，或從「直播」進入直播間。 |
+| 調整彈幕 | **設定 → 播放器設定 → 彈幕與聊天室**。 |
+| 顯示隱藏的側欄項目 | 前往 **設定 → 一般 → 設定側邊欄區塊**。「嗶哩嗶哩服務」與「我的影片」預設隱藏，可分別勾選。 |
+
+可觀看的內容與畫質取決於嗶哩嗶哩的地區限制、帳號權限及裝置解碼能力。登入後仍須具備該內容所需的觀看權限。
+
+## 從原始碼建置
+
+準備 JDK 11 和 Android SDK（Platform 34、Build Tools 30.0.3），將 `JAVA_HOME` 和 `ANDROID_HOME` 設為對應的安裝路徑。以下指令會一併下載 `SharedModules` 與 `MediaServiceCore` 子模組。
+
+```sh
+git clone --branch main --recurse-submodules https://github.com/bahayang2/SmartTube.git
+cd SmartTube
+./gradlew :smarttubetv:assembleStfdroidDebug
+```
+
+Windows 請將 `./gradlew` 換成 `gradlew.bat`。通用版 `SmartTube_fdroid_33.03_universal.apk` 位於 `smarttubetv/build/outputs/apk/stfdroid/debug/`。若要建置 Release 版，請將任務換成 `:smarttubetv:assembleStfdroidRelease`。未設定 `keystore.properties` 時，須自行簽署 Release APK 才能安裝。
+
+[嗶哩嗶哩服務模組](bilibili/src/main/java/com/liskovsoft/bilibili/) 負責串接平台，[common](common/) 包含共用邏輯，[smarttubetv](smarttubetv/) 則包含電視介面和[建置設定](smarttubetv/build.gradle)。
+
+## 致謝與授權
+
+本專案源自 [yuliskov/SmartTube](https://github.com/yuliskov/SmartTube)，採用 [MIT 授權條款](LICENSE)。第三方元件沿用各自的授權條款。

@@ -1,0 +1,44 @@
+# SmartTube · Bilibili
+
+[English](README.md) · [繁體中文](README.zh-TW.md) · **简体中文**
+
+在 Android TV 或电视盒子上，用遥控器看哔哩哔哩。这个非官方版本基于 [SmartTube](https://github.com/yuliskov/SmartTube)，保留了电视界面和播放器，改用哔哩哔哩的内容、播放服务和账号登录。项目独立维护，不代表哔哩哔哩或 SmartTube 原团队。
+
+**[下载电视版 APK · 33.03 QA](https://github.com/bahayang2/SmartTube/releases/download/v33.03-bilibili-qa.1/SmartTube-Bilibili-33.03-sidebar-QA.apk)** · [版本说明与 SHA-256 校验值](https://github.com/bahayang2/SmartTube/releases/tag/v33.03-bilibili-qa.1)
+
+## 在电视上安装
+
+1. 确认设备运行 **Android 8.0（API 26）或更高版本**。通用 APK 支持 ARMv7、ARM64 和 x86。遥控器需要有方向键、确认键和返回键。
+2. 通过 U 盘等方式将 APK 传到电视，在文件管理器中打开，按 Android 提示完成安装。从应用列表打开 **SmartTube · Bilibili**。
+3. 游客可以直接浏览公开视频。如需查看关注动态、收藏、稍后再看和观看历史，请打开 **设置 → 帐号**，用手机上的哔哩哔哩 App 扫描电视上的二维码，再在手机上确认登录。
+
+> **测试版：** 这是使用 Android 调试密钥签名的 Release 构建，包名为 `app.smarttube.bilibili`。签名相同才能覆盖安装。如果签名不同，请先备份设置再考虑卸载；卸载会清除本地应用数据。
+
+## 遥控器操作指南
+
+| 想做什么 | 从哪里开始 |
+| --- | --- |
+| 找视频 | 使用搜索，或浏览推荐、热门、分区和排行榜。 |
+| 追剧或看直播 | 在「番剧与影视」选集，或从「直播」进入直播间。 |
+| 调整弹幕 | **设置 → 视频播放器 → 弹幕与聊天室**。 |
+| 显示隐藏的侧栏项目 | 前往 **设置 → 通用 → 设置分区**。「哔哩哔哩服务」和「我的视频」默认隐藏，可以分别勾选。 |
+
+可观看的内容和画质取决于哔哩哔哩的地区限制、账号权限和设备解码能力。登录后仍需具备相应内容的观看权限。
+
+## 从源码构建
+
+准备 JDK 11 和 Android SDK（Platform 34、Build Tools 30.0.3），将 `JAVA_HOME` 和 `ANDROID_HOME` 设为对应的安装路径。以下命令会一并下载 `SharedModules` 和 `MediaServiceCore` 子模块。
+
+```sh
+git clone --branch main --recurse-submodules https://github.com/bahayang2/SmartTube.git
+cd SmartTube
+./gradlew :smarttubetv:assembleStfdroidDebug
+```
+
+Windows 请将 `./gradlew` 换成 `gradlew.bat`。通用版 `SmartTube_fdroid_33.03_universal.apk` 位于 `smarttubetv/build/outputs/apk/stfdroid/debug/`。如需构建 Release 版，请将任务换成 `:smarttubetv:assembleStfdroidRelease`。未配置 `keystore.properties` 时，需要自行签名才能安装 Release APK。
+
+[哔哩哔哩服务模块](bilibili/src/main/java/com/liskovsoft/bilibili/) 负责对接平台，[common](common/) 包含通用逻辑，[smarttubetv](smarttubetv/) 则包含电视界面和[构建配置](smarttubetv/build.gradle)。
+
+## 致谢与许可
+
+本项目源自 [yuliskov/SmartTube](https://github.com/yuliskov/SmartTube)，采用 [MIT 许可证](LICENSE)。第三方组件沿用各自的许可证。
