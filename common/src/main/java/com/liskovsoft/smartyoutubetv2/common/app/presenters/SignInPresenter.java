@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 
 import com.liskovsoft.bilibili.BiliServiceManager;
+import com.liskovsoft.bilibili.BiliSignInService;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
@@ -71,13 +72,20 @@ public final class SignInPresenter extends BasePresenter<SignInView> {
                                 }
                             }
                         },
-                        error -> {
-                            if (getView() != null) {
-                                getView().showCode(error instanceof TimeoutException ? "QR Code 已過期" : "登入失敗",
-                                        "請選擇「重新取得 QR Code」再試一次。");
-                            }
-                        },
+                    error -> showFailure(getView(), error),
                         this::onActionClicked
                  );
+    }
+
+    static void showFailure(SignInView view, Throwable error) {
+        if (view == null) return;
+        if (error instanceof BiliSignInService.StorageException) {
+            view.showCode("電視無法安全儲存帳號", "請檢查電視儲存空間與系統金鑰服務，再重新啟動應用程式。");
+        } else if (error instanceof BiliSignInService.NetworkException) {
+            view.showCode("無法連線至 Bilibili", "請檢查網路連線，稍後重新取得 QR Code。");
+        } else {
+            view.showCode(error instanceof TimeoutException ? "QR Code 已過期" : "掃碼驗證未完成",
+                    "請選擇「重新取得 QR Code」再試一次。");
+        }
     }
 }

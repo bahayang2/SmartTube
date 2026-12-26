@@ -26,6 +26,18 @@ import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 
 public final class BiliSignInService implements SignInService {
+    public static final class StorageException extends IllegalStateException {
+        private StorageException() {
+            super("無法安全儲存帳號");
+        }
+    }
+
+    public static final class NetworkException extends IOException {
+        NetworkException() {
+            super("無法連線至 Bilibili");
+        }
+    }
+
     private static final BiliSignInService INSTANCE = new BiliSignInService();
     private final CopyOnWriteArraySet<OnAccountChange> listeners = new CopyOnWriteArraySet<>();
     private volatile BiliAccounts accounts = new BiliAccounts();
@@ -47,10 +59,11 @@ public final class BiliSignInService implements SignInService {
             return;
         }
         try {
-            store = new BiliAccountStore(context);
-            accounts = store.read();
+            BiliAccountStore candidate = new BiliAccountStore(context);
+            accounts = candidate.read();
+            store = candidate;
         } catch (GeneralSecurityException | IOException | JSONException | RuntimeException unavailable) {
-            // A corrupt or unavailable keystore must never cause a plaintext fallback.
+            // Leave writes disabled rather than overwrite an unreadable account file.
             accounts = new BiliAccounts();
         }
     }
@@ -112,7 +125,7 @@ public final class BiliSignInService implements SignInService {
             }
             store.write(next);
         } catch (GeneralSecurityException | IOException | JSONException | RuntimeException failure) {
-            throw new IllegalStateException("無法安全儲存帳號");
+            throw new StorageException();
         }
         accounts = next;
         revision++;
@@ -143,6 +156,7 @@ public final class BiliSignInService implements SignInService {
             }
             return Observable.<String>create(emitter -> {
                 try {
+                    if (store == null) throw new StorageException();
                     BiliSession session = BiliPassport.login(emitter);
                     synchronized (this) {
                         if (emitter.isDisposed()) {
@@ -156,6 +170,8 @@ public final class BiliSignInService implements SignInService {
                         commit(next);
                     }
                     emitter.onComplete();
+                } catch (StorageException | NetworkException failure) {
+                    emitter.tryOnError(failure);
                 } catch (TimeoutException expired) {
                     emitter.tryOnError(new TimeoutException("QR Code 已過期"));
                 } catch (InterruptedException | IOException | JSONException | RuntimeException failure) {

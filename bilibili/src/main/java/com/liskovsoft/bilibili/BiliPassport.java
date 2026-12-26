@@ -34,14 +34,28 @@ final class BiliPassport {
     private static Response execute(Request.Builder request, ObservableEmitter<String> emitter) throws IOException {
         Call call = CLIENT.newCall(request.build());
         emitter.setCancellable(call::cancel);
-        return call.execute();
+        try {
+            return call.execute();
+        } catch (IOException failure) {
+            throw new BiliSignInService.NetworkException();
+        }
     }
 
     static JSONObject data(Response response) throws IOException, JSONException {
-        if (response.code() != 200 || response.body() == null || response.body().source().request(262145)) {
+        if (response.code() >= 500) throw new BiliSignInService.NetworkException();
+        if (response.code() != 200 || response.body() == null) {
             throw new IOException();
         }
-        JSONObject body = new JSONObject(response.body().string());
+        boolean oversized;
+        String content;
+        try {
+            oversized = response.body().source().request(262145);
+            content = oversized ? null : response.body().string();
+        } catch (IOException failure) {
+            throw new BiliSignInService.NetworkException();
+        }
+        if (oversized) throw new IOException();
+        JSONObject body = new JSONObject(content);
         if (!Integer.valueOf(0).equals(body.opt("code"))) {
             throw new IOException();
         }
