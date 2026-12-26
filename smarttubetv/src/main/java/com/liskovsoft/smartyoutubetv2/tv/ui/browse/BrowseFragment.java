@@ -210,7 +210,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 Presenter presenter = mPresenterMap.get(o.hashCode());
 
                 if (presenter == null) {
-                    presenter = new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o));
+                    presenter = new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o), mSectionRowAdapter);
                     mPresenterMap.put(o.hashCode(), presenter);
                 }
 
@@ -416,6 +416,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             mSectionRowAdapter.add(pageRow); // add to the end
         } else {
             mSectionRowAdapter.add(index, pageRow);
+            refreshGroupStart(index + 1);
+        }
+    }
+
+    private void refreshGroupStart(int index) {
+        if (index < mSectionRowAdapter.size()) {
+            mSectionRowAdapter.notifyArrayItemRangeChanged(index, 1);
         }
     }
 
@@ -430,7 +437,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         }
 
         if (foundHeader != null) {
+            int index = mSectionRowAdapter.indexOf(foundHeader);
             mSectionRowAdapter.remove(foundHeader);
+            refreshGroupStart(index);
         }
     }
 

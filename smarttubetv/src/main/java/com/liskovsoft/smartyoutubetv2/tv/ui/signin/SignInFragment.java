@@ -9,6 +9,7 @@ import androidx.leanback.widget.GuidanceStylist;
 import androidx.leanback.widget.GuidedAction;
 import com.liskovsoft.bilibili.BiliSignInService;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
 
 import java.util.List;
@@ -46,7 +47,7 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
         icon.setVisibility(View.GONE);
         if (url != null) {
             try {
-                int size = Math.round(180 * getResources().getDisplayMetrics().density);
+                int size = getResources().getDimensionPixelSize(R.dimen.tv_qr_size);
                 icon.getLayoutParams().width = size;
                 icon.getLayoutParams().height = size;
                 icon.setImageBitmap(BiliSignInService.qrBitmap(url));
@@ -57,6 +58,9 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
             }
         }
         guidance.getTitleView().setTextSize(24);
+        guidance.getTitleView().setTextColor(requireContext().getColor(R.color.tv_focus));
+        guidance.getDescriptionView().setTextColor(requireContext().getColor(R.color.tv_text));
+        guidance.getDescriptionView().setTextSize(16);
         guidance.getTitleView().setText(title);
         guidance.getDescriptionView().setText(description);
         ((View) icon.getParent()).setContentDescription(title + "。 " + description);

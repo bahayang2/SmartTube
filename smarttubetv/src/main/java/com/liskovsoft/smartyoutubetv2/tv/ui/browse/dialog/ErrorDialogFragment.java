@@ -10,7 +10,6 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.leanback.app.BrowseSupportFragment;
 import androidx.leanback.app.BrowseSupportFragment.MainFragmentAdapter;
-import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.SignInError;
@@ -56,31 +55,37 @@ public class ErrorDialogFragment extends ErrorSupportFragment implements BrowseS
     }
 
     private void setDialogContent() {
-        if (mDialogData == null || getActivity() == null) {
+        if (mDialogData == null || getActivity() == null || getView() == null) {
             return;
         }
 
-        if (mDialogData instanceof CategoryEmptyError || mDialogData instanceof SignInError) {
+        if (mDialogData instanceof SignInError) {
+            setImageDrawable(ContextCompat.getDrawable(getActivity(), R.drawable.ic_user));
+        } else if (mDialogData instanceof CategoryEmptyError) {
             setImageDrawable(ContextCompat.getDrawable(getActivity(), R.drawable.lb_ic_sad_cloud));
         }
 
         setMessage(mDialogData.getMessage());
 
-        TextView mTextView = (TextView) Helpers.getField(this, "mTextView");
-        ImageView mImageView = (ImageView) Helpers.getField(this, "mImageView");
+        TextView mTextView = getView().findViewById(R.id.message);
+        ImageView mImageView = getView().findViewById(R.id.image);
         if (mTextView != null && mImageView != null) {
+            mImageView.setMinimumWidth(getResources().getDimensionPixelSize(R.dimen.lb_error_image_max_height));
+            mImageView.setColorFilter(ContextCompat.getColor(getActivity(), R.color.tv_link));
             mTextView.setMaxLines(mImageView.getVisibility() == View.GONE ? EXPANDED_MAX_LINES : NORMAL_MAX_LINES);
         }
 
+        Button button = getView().findViewById(R.id.button);
         if (mDialogData.getActionText() != null) {
+            button.setBackgroundResource(R.drawable.tv_option);
+            button.setActivated(true);
+            button.setAllCaps(false);
+            button.setTextColor(ContextCompat.getColor(getActivity(), R.color.tv_text));
+            button.setMinWidth(getResources().getDimensionPixelSize(R.dimen.settings_card_width));
             setButtonText(mDialogData.getActionText());
             setButtonClickListener(v -> mDialogData.onAction());
         } else {
-            Button mButton = (Button) Helpers.getField(this, "mButton");
-
-            if (mButton != null) {
-                mButton.setVisibility(View.GONE);
-            }
+            button.setVisibility(View.GONE);
         }
     }
 

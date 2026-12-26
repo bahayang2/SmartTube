@@ -1,0 +1,50 @@
+<resources>
+    <color name="tv_canvas">#0B1020</color>
+    <color name="tv_panel">#121B30</color>
+    <color name="tv_surface">#1C2840</color>
+    <color name="tv_highlight">#344364</color>
+    <color name="tv_text">#F5F7FF</color>
+    <color name="tv_secondary">#B8C6DF</color>
+    <color name="tv_focus">#FF88B0</color>
+    <color name="tv_brand">#CD306B</color>
+    <color name="tv_link">#78DAFF</color>
+    <dimen name="tv_radius">12dp</dimen>
+    <dimen name="tv_stroke">3dp</dimen>
+    <dimen name="tv_gap">8dp</dimen>
+    <dimen name="tv_inset">16dp</dimen>
+    <dimen name="tv_caption">13sp</dimen>
+    <dimen name="tv_body">16sp</dimen>
+    <dimen name="tv_heading">21sp</dimen>
+    <item name="lb_browse_header_unselect_alpha" type="fraction">80%</item>
+    <color name="lb_search_bar_hint">@color/tv_secondary</color>
+    <color name="lb_search_bar_hint_speech_mode">@color/tv_text</color>
+    <color name="lb_search_bar_text">@color/tv_text</color>
+    <color name="lb_search_bar_text_speech_mode">@color/tv_text</color>
+    <integer name="lb_search_bar_text_mode_background_alpha">255</integer>
+    <integer name="lb_search_bar_speech_mode_background_alpha">255</integer>
+    <color name="lb_error_message">@color/tv_text</color>
+    <color name="lb_error_background_color_translucent">@color/tv_canvas</color>
+    <color name="lb_error_background_color_opaque">@color/tv_canvas</color>
+    <dimen name="lb_error_image_max_height">76dp</dimen>
+    <dimen name="lb_error_message_max_width">460dp</dimen>
+    <dimen name="lb_error_message_text_size">18sp</dimen>
+    <dimen name="lb_error_under_message_baseline_margin">32dp</dimen>
+    <color name="lb_playback_controls_time_text_color">@color/tv_text</color>
+    <dimen name="lb_details_description_title_text_size">30sp</dimen>
+    <dimen name="lb_details_description_title_resized_text_size">24sp</dimen>
+    <color name="lb_preference_decor_list_background">@color/tv_panel</color>
+    <color name="lb_preference_item_primary_text_color">@color/tv_text</color>
+    <color name="lb_preference_item_secondary_text_color">@color/tv_secondary</color>
+    <dimen name="lb_preference_decor_title_text_size">@dimen/tv_heading</dimen>
+    <dimen name="lb_preference_item_primary_text_size">@dimen/tv_body</dimen>
+    <dimen name="lb_preference_item_secondary_text_size">@dimen/tv_caption</dimen>
+    <dimen name="tv_qr_size">180dp</dimen>
+    <style name="TvServiceDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/tv_dialog_panel</item>
+        <item name="android:colorAccent">@color/tv_focus</item>
+        <item name="android:colorControlHighlight">@color/tv_highlight</item>
+        <item name="android:textColorPrimary">@color/tv_text</item>
+        <item name="android:textColorSecondary">@color/tv_secondary</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/tv_option</item>
+    </style>
+</resources>

@@ -8,8 +8,8 @@
     <item android:id="@android:id/progress">
         <clip>
             <shape>
-                <solid android:color="@color/red"/>
+                <solid android:color="@color/tv_focus"/>
             </shape>
         </clip>
     </item>
-</layer-list> 
+</layer-list>

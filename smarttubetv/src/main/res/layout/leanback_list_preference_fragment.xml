@@ -33,7 +33,7 @@
         android:id="@+id/decor_title_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/defaultBrandColor"
+        android:background="@color/tv_surface"
         android:elevation="@dimen/lb_preference_decor_title_container_elevation"
         android:transitionGroup="false"
         >
@@ -41,7 +41,9 @@
         <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.TitleMarqueeTextViewCompat
             android:id="@+id/decor_title"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/lb_preference_decor_title_text_height"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/lb_preference_decor_title_text_height"
+            android:paddingVertical="@dimen/tv_gap"
             android:layout_marginTop="@dimen/lb_preference_decor_title_margin_top"
             android:layout_marginStart="@dimen/lb_preference_decor_title_margin_start"
             android:layout_marginEnd="@dimen/lb_preference_decor_title_margin_end"
@@ -52,13 +54,16 @@
             android:textColor="?android:attr/textColorPrimary"
 
             android:singleLine="false"
-            android:maxLines="2"
+            android:maxLines="4"
             android:ellipsize="end"
             />
     </FrameLayout>
 
     <TextView
         android:id="@android:id/message"
+        android:textColor="@color/tv_text"
+        android:textSize="@dimen/tv_body"
+        android:lineSpacingExtra="3dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-condensed"

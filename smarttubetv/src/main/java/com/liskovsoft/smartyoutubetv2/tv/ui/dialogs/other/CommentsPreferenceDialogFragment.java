@@ -90,6 +90,9 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
 
         if (mCommentsReceiver instanceof CommentsController.VideoComments) {
             Button compose = new Button(view.getContext());
+            compose.setBackgroundResource(R.drawable.tv_option);
+            compose.setActivated(true);
+            compose.setTextColor(view.getContext().getColor(R.color.tv_text));
             compose.setText("發表留言");
             compose.setOnClickListener(button -> ((CommentsController.VideoComments) mCommentsReceiver).compose());
             ((LinearLayout) view).addView(compose, 1,

@@ -1,0 +1,7 @@
+<resources>
+    <string name="tv_danmaku">Danmaku &amp; live chat</string>
+    <string name="tv_nav_discover">Explore</string>
+    <string name="tv_nav_channels">Channels &amp; services</string>
+    <string name="tv_nav_library">My library</string>
+    <string name="tv_nav_system">System</string>
+</resources>

@@ -25,9 +25,9 @@ public class TagPresenter extends LongClickPresenter {
         sDefaultTextColor =
                 ContextCompat.getColor(parent.getContext(), R.color.card_default_text);
         sSelectedBackgroundColor =
-                ContextCompat.getColor(parent.getContext(), R.color.card_selected_background_white);
+                ContextCompat.getColor(parent.getContext(), R.color.tv_focus);
         sSelectedTextColor =
-                ContextCompat.getColor(parent.getContext(), R.color.card_selected_text_grey);
+                ContextCompat.getColor(parent.getContext(), R.color.tv_canvas);
 
         TagCardView cardView = new TagCardView(parent.getContext()) {
             @Override

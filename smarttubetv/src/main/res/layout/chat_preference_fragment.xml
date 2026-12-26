@@ -15,7 +15,7 @@
         android:id="@+id/decor_title_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/defaultBrandColor"
+        android:background="@color/tv_surface"
         android:elevation="@dimen/lb_preference_decor_title_container_elevation"
         android:transitionGroup="false"
         >
@@ -23,7 +23,9 @@
         <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.TitleMarqueeTextViewCompat
             android:id="@+id/decor_title"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/lb_preference_decor_title_text_height"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/lb_preference_decor_title_text_height"
+            android:paddingVertical="@dimen/tv_gap"
             android:layout_marginTop="@dimen/lb_preference_decor_title_margin_top"
             android:layout_marginStart="@dimen/lb_preference_decor_title_margin_start"
             android:layout_marginEnd="@dimen/lb_preference_decor_title_margin_end"
@@ -34,7 +36,7 @@
             android:textColor="?android:attr/textColorPrimary"
 
             android:singleLine="false"
-            android:maxLines="2"
+            android:maxLines="4"
             android:ellipsize="end"
             />
     </FrameLayout>
@@ -59,14 +61,16 @@
         app:isMessageFocusable="true"
         app:incomingBubblePaddingLeft="10sp"
         app:incomingBubblePaddingRight="10sp"
-        app:incomingBubblePaddingTop="0sp"
-        app:incomingBubblePaddingBottom="0sp"
+        app:incomingBubblePaddingTop="4dp"
+        app:incomingBubblePaddingBottom="4dp"
         app:incomingAvatarWidth="30dp"
         app:incomingAvatarHeight="30dp"
-        app:incomingDefaultBubbleColor="@color/comments_bg"
-        app:incomingDefaultBubbleSelectedColor="@color/comments_bg_pressed"
-        app:incomingDefaultBubblePressedColor="@color/comments_bg_pressed"
-        app:incomingTextColor="@color/white"
+        app:incomingDefaultBubbleColor="@color/tv_surface"
+        app:incomingDefaultBubbleSelectedColor="@color/tv_highlight"
+        app:incomingDefaultBubblePressedColor="@color/tv_highlight"
+        app:incomingTextColor="@color/tv_text"
+        app:incomingTextLinkColor="@color/tv_link"
+        app:incomingTextSize="@dimen/tv_body"
         />
 
 </LinearLayout>

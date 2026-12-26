@@ -6,6 +6,7 @@ import android.os.Looper;
 import android.util.AttributeSet;
 import android.widget.ImageView.ScaleType;
 import android.widget.TextView;
+import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.ImageCardView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
@@ -93,6 +94,8 @@ public class ComplexImageCardView extends ImageCardView {
     @Override
     public void setSelected(boolean selected) {
         super.setSelected(selected);
+        // BaseCardView removes focus and selection from its drawable state.
+        setForeground(selected ? ContextCompat.getDrawable(getContext(), R.drawable.tv_focus_ring) : null);
 
         if (mIsCardTextAutoScrollEnabled) {
             enableTitleAnimation(selected);

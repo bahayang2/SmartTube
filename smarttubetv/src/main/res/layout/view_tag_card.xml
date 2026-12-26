@@ -21,10 +21,8 @@
         android:layout_height="wrap_content"
         android:layout_centerVertical="true"
         android:layout_toEndOf="@+id/image_icon"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
-        android:textSize="18sp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="@dimen/tv_gap"
+        android:textSize="@dimen/tv_body"
         android:textColor="@color/white"/>
 </RelativeLayout>

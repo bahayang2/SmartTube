@@ -33,6 +33,8 @@
     <!-- MOD: rounded search bg (old value: lb_in_app_search_bg) -->
     <RelativeLayout
             android:id="@+id/lb_search_bar_items"
+            android:addStatesFromChildren="true"
+            android:foreground="@drawable/tv_focus_overlay"
             android:layout_width="@dimen/lb_search_bar_items_width"
             android:layout_height="@dimen/lb_search_bar_items_height"
             android:layout_toEndOf="@+id/lb_search_bar_speech_orb"

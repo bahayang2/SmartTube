@@ -10,6 +10,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.leanback.widget.ArrayObjectAdapter;
 import androidx.leanback.widget.HeaderItem;
 import androidx.leanback.widget.ListRow;
 import androidx.leanback.widget.PageRow;
@@ -21,6 +22,8 @@ import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
@@ -31,9 +34,12 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     private final String mIconUrl;
     private Drawable mDefaultIcon;
 
-    public IconHeaderItemPresenter(int resId, String iconUrl) {
+    private final ArrayObjectAdapter mSections;
+
+    public IconHeaderItemPresenter(int resId, String iconUrl, ArrayObjectAdapter sections) {
         mResId = resId;
         mIconUrl = iconUrl;
+        mSections = sections;
     }
 
     @Override
@@ -45,7 +51,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         mDefaultIcon = new ColorDrawable(ContextCompat.getColor(viewGroup.getContext(), R.color.lb_grey));
 
         View view = inflater.inflate(R.layout.icon_header_item, null);
-        view.setAlpha(mUnselectedAlpha); // Initialize icons to be at half-opacity.
+        view.setAlpha(mUnselectedAlpha);
 
         return new ViewHolder(view);
     }
@@ -62,6 +68,16 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
 
         View rootView = viewHolder.view;
         rootView.setFocusable(true);
+        // Group captions belong to the first real row, not an extra D-pad stop.
+        int position = mSections.indexOf(item);
+        int group = groupFor(headerItem.getId());
+        TextView caption = rootView.findViewById(R.id.header_group);
+        boolean startsGroup = position <= 0 ||
+                groupFor(((PageRow) mSections.get(position - 1)).getHeaderItem().getId()) != group;
+        caption.setVisibility(startsGroup ? View.VISIBLE : View.GONE);
+        if (startsGroup) {
+            caption.setText(group);
+        }
 
         ImageView iconView = rootView.findViewById(R.id.header_icon);
         if (iconView != null) {
@@ -83,6 +99,19 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         if (label != null) {
             label.setText(headerItem.getName());
         }
+    }
+
+    private static int groupFor(long id) {
+        if (id == MediaGroup.TYPE_HOME || id == MediaGroup.TYPE_TRENDING ||
+                id == SidebarService.REGIONS || id == SidebarService.RANKINGS) {
+            return R.string.tv_nav_discover;
+        }
+        if (id == MediaGroup.TYPE_MOVIES || id == MediaGroup.TYPE_SHORTS || id == SidebarService.SERVICES ||
+                id == MediaGroup.TYPE_SPORTS || id == MediaGroup.TYPE_LIVE || id == MediaGroup.TYPE_GAMING ||
+                id == MediaGroup.TYPE_NEWS || id == MediaGroup.TYPE_MUSIC) {
+            return R.string.tv_nav_channels;
+        }
+        return id == MediaGroup.TYPE_SETTINGS ? R.string.tv_nav_system : R.string.tv_nav_library;
     }
 
     @Override

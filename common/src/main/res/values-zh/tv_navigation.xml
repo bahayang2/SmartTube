@@ -1,0 +1,7 @@
+<resources>
+    <string name="tv_danmaku">弹幕与聊天室</string>
+    <string name="tv_nav_discover">探索</string>
+    <string name="tv_nav_channels">频道与服务</string>
+    <string name="tv_nav_library">我的内容</string>
+    <string name="tv_nav_system">系统</string>
+</resources>
