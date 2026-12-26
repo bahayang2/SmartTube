@@ -26,6 +26,7 @@ public class VideoStateService implements ProfileChangeListener {
     private final AppPrefs mPrefs;
     private static final String DELIM = "&si;";
     private boolean mIsHistoryBroken;
+    private boolean mPendingSave;
     private final Runnable mPersistStateInt = () -> {
         try {
             persistStateInt();
@@ -89,6 +90,7 @@ public class VideoStateService implements ProfileChangeListener {
 
     public void clear() {
         mStates.clear();
+        Utils.removeCallbacks(mPersistStateInt);
         persistStateInt(); // A profile switch must not restore the cleared progress.
     }
 
@@ -116,6 +118,7 @@ public class VideoStateService implements ProfileChangeListener {
     }
 
     private void persistStateInt() {
+        mPendingSave = false;
         if (mIsHistoryBroken) {
             mPrefs.setStateUpdaterData(Helpers.mergeData(getStateData(), mIsHistoryBroken));
         } else {
@@ -125,11 +128,13 @@ public class VideoStateService implements ProfileChangeListener {
     }
 
     public void persistNow() {
+        mPendingSave = true;
         Utils.post(mPersistStateInt);
     }
 
     private void persistState() {
         // Improve memory and disc usage
+        mPendingSave = true;
         Utils.postDelayed(mPersistStateInt, PERSIST_DELAY_MS);
     }
 
@@ -205,6 +210,14 @@ public class VideoStateService implements ProfileChangeListener {
             }
 
             return false;
+        }
+    }
+
+    @Override
+    public void beforeProfileChanged() {
+        if (mPendingSave) {
+            Utils.removeCallbacks(mPersistStateInt);
+            mPersistStateInt.run();
         }
     }
 

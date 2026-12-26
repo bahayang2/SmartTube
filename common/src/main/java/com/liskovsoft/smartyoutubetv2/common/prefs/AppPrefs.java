@@ -28,6 +28,7 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
     private final WeakHashSet<ProfileChangeListener> mListeners = new WeakHashSet<>();
 
     public interface ProfileChangeListener {
+        default void beforeProfileChanged() {}
         void onProfileChanged();
     }
 
@@ -45,6 +46,7 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
 
     @Override
     public void onAccountChanged(Account account) {
+        mListeners.forEach(ProfileChangeListener::beforeProfileChanged);
         selectProfile();
         onProfileChanged();
     }
@@ -66,6 +68,7 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
             return;
         }
 
+        mListeners.forEach(ProfileChangeListener::beforeProfileChanged);
         putBoolean(MULTI_PROFILES, enabled);
         onProfileChanged();
         //selectAccount(enabled ? MediaServiceManager.instance().getSelectedAccount() : null);
