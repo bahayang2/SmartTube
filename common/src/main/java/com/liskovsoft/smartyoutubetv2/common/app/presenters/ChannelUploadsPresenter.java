@@ -250,8 +250,14 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
                         this::update,
                         error -> {
                             Log.e(TAG, "update error: %s", error.getMessage());
+                            if (getView() == null) return;
                             getView().showProgressBar(false);
-                            MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
+                            if (error instanceof IllegalStateException && error.getMessage() != null &&
+                                    error.getMessage().startsWith("Bilibili 暫時限制")) {
+                                MessageHelpers.showMessage(getContext(), error.getMessage());
+                            } else {
+                                MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
+                            }
                         },
                         () -> getView().showProgressBar(false)
                 );

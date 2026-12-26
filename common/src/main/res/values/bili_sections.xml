@@ -1,0 +1,9 @@
+<resources>
+    <string name="bili_anime">Anime</string>
+    <string name="bili_films">Movies &amp; TV</string>
+    <string name="bili_short_videos">Short videos</string>
+    <string name="bili_regions">Categories</string>
+    <string name="bili_rankings">Rankings</string>
+    <string name="bili_series">Series &amp; movies</string>
+    <string name="bili_services">Bilibili services</string>
+</resources>

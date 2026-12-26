@@ -1,0 +1,9 @@
+<resources>
+    <string name="bili_anime">番劇</string>
+    <string name="bili_films">影視</string>
+    <string name="bili_short_videos">熱門短片</string>
+    <string name="bili_regions">分區</string>
+    <string name="bili_rankings">排行榜</string>
+    <string name="bili_series">番劇與影視</string>
+    <string name="bili_services">嗶哩嗶哩服務</string>
+</resources>

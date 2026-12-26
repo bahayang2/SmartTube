@@ -9,6 +9,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 public class SplashActivity extends MotherActivity implements SplashView {
     private static final String TAG = SplashActivity.class.getSimpleName();
     private Intent mNewIntent;
+    private boolean mPendingIntent;
     private SplashPresenter mPresenter;
 
     @Override
@@ -19,9 +20,7 @@ public class SplashActivity extends MotherActivity implements SplashView {
 
         mPresenter = SplashPresenter.instance(this);
         mPresenter.setView(this);
-        mPresenter.onViewInitialized();
-
-        //finish();
+        dispatchWhenFocused();
     }
 
     @Override
@@ -29,7 +28,24 @@ public class SplashActivity extends MotherActivity implements SplashView {
         super.onNewIntent(intent);
 
         mNewIntent = intent;
+        dispatchWhenFocused();
+    }
 
+    private void dispatchWhenFocused() {
+        // Finishing the trampoline before it takes focus can strand the previous singleInstance task.
+        mPendingIntent = true;
+        if (hasWindowFocus()) dispatchPendingIntent();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) dispatchPendingIntent();
+    }
+
+    private void dispatchPendingIntent() {
+        if (!mPendingIntent || isFinishing()) return;
+        mPendingIntent = false;
         mPresenter.onViewInitialized();
     }
 

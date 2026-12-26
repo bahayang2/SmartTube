@@ -22,7 +22,6 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
-import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.base.LongClickPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.GridFragmentHelper;
@@ -40,7 +39,6 @@ public class VideoCardPresenter extends LongClickPresenter {
     private int mSelectedBackgroundColor = -1;
     private int mSelectedTextColor = -1;
     private int mCardPreviewType;
-    private int mThumbQuality;
     private int mWidth;
     private int mHeight;
 
@@ -58,7 +56,6 @@ public class VideoCardPresenter extends LongClickPresenter {
                 ContextCompat.getColor(context, R.color.card_selected_text_grey);
 
         mCardPreviewType = getCardPreviewType(context);
-        mThumbQuality = getThumbQuality(context);
 
         boolean isCardMultilineTitleEnabled = isCardMultilineTitleEnabled(context);
         boolean isCardMultilineSubtitleEnabled = isCardMultilineSubtitleEnabled(context);
@@ -150,9 +147,17 @@ public class VideoCardPresenter extends LongClickPresenter {
             return;
         }
 
+        DiscoveryCover cover = DiscoveryCover.forFolder(video);
+        if (cover != null) {
+            // A pending video thumbnail must not replace a rebound folder.
+            Glide.with(context).clear(cardView.getMainImageView());
+            cardView.setMainImage(cover, false);
+            return;
+        }
+
         Glide.with(context)
                 //.asBitmap() // disable animation (webp, gif)
-                .load(ClickbaitRemover.updateThumbnail(video, mThumbQuality))
+                .load(video.getCardImageUrl())
                 //.placeholder(mDefaultCardImage)
                 .apply(ViewUtil.glideOptions())
                 // improve image compression on low end devices
@@ -161,15 +166,7 @@ public class VideoCardPresenter extends LongClickPresenter {
                 // Cache makes app crashing on old android versions
                 .diskCacheStrategy(VERSION.SDK_INT > 21 ? DiskCacheStrategy.ALL : DiskCacheStrategy.NONE)
                 .listener(mErrorListener)
-                .error(
-                    // Updated thumbnail url not found
-                    Glide.with(context)
-                        .load(video.cardImageUrl) // always working
-                        //.placeholder(mDefaultCardImage)
-                        .apply(ViewUtil.glideOptions())
-                        .listener(mErrorListener)
-                        .error(R.drawable.card_placeholder) // R.color.lb_grey
-                )
+                .error(R.drawable.card_placeholder)
                 .into(cardView.getMainImageView());
     }
 
@@ -216,10 +213,6 @@ public class VideoCardPresenter extends LongClickPresenter {
 
     protected float getCardTextScrollSpeed(Context context) {
         return MainUIData.instance(context).getCardTextScrollSpeed();
-    }
-
-    protected int getThumbQuality(Context context) {
-        return MainUIData.instance(context).getThumbQuality();
     }
 
     protected boolean isContentEnabled() {

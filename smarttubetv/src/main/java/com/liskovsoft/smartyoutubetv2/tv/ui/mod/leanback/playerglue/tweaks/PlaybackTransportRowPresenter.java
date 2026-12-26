@@ -239,41 +239,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
             }
 
             if (mPositionsLength > 0) {
-                int thumbHeroIndex;
-                int newPosIndex = Arrays.binarySearch(mPositions, 0, mPositionsLength, newPos);
-
-                if (forward) {
-                    if (newPosIndex >= 0) {
-                        // found it, seek to neighbour key position at higher side
-                        thumbHeroIndex = newPosIndex;
-                    } else {
-                        // not found, seek to neighbour key position at higher side.
-                        int insertIndex = -newPosIndex;
-                        if (insertIndex <= mPositionsLength - 1) {
-                            thumbHeroIndex = insertIndex;
-                        } else {
-                            thumbHeroIndex = insertIndex > 0 ? insertIndex - 1 : 0;
-                        }
-                    }
-                } else {
-                    if (newPosIndex >= 0) {
-                        // found it, seek to neighbour key position at lower side.
-                        if (newPosIndex > 0) {
-                            thumbHeroIndex = newPosIndex;
-                        } else {
-                            thumbHeroIndex = 0;
-                        }
-                    } else {
-                        // not found, seek to neighbour key position at lower side.
-                        int insertIndex = -newPosIndex;
-                        if (insertIndex > 0) {
-                            thumbHeroIndex = insertIndex - 1;
-                        } else {
-                            thumbHeroIndex = 0;
-                        }
-                    }
-                }
-                updateThumbsInSeek(forward ? thumbHeroIndex - 1 : thumbHeroIndex, forward);
+                updateThumbsInSeek(thumbnailIndex(mPositions, mPositionsLength, newPos), forward);
             }
 
             double ratio = (double) newPos / mTotalTimeInMs;     // Range: [0, 1]
@@ -833,6 +799,11 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
 
             return timeMs >= 0 ? timeMs : 0;
         }
+    }
+
+    static int thumbnailIndex(long[] positions, int length, long positionMs) {
+        int index = Arrays.binarySearch(positions, 0, length, positionMs);
+        return index >= 0 ? index : Math.max(0, -index - 2);
     }
 
     static void formatTime(long ms, StringBuilder sb) {

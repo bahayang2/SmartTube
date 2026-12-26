@@ -1,12 +1,15 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu;
 
 import android.content.Context;
+import com.liskovsoft.bilibili.BiliSeries;
+import com.liskovsoft.bilibili.BiliSignInService;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
+import com.liskovsoft.bilibili.BiliItem;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
@@ -25,11 +28,13 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelUploadsView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.BiliCompanion;
 import com.liskovsoft.smartyoutubetv2.common.misc.StreamReminderService;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
+import com.liskovsoft.smartyoutubetv2.common.utils.BiliInteractionDialog;
 import com.liskovsoft.bilibili.BiliServiceManager;
 import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
@@ -152,6 +157,21 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     private void bootstrapPrepareAndShowDialogSigned() {
         mPlaylistInfos = null;
         RxHelper.disposeActions(mPlaylistsInfoAction);
+        String season = seasonKey();
+        if (season != null && mIsSubscribeButtonEnabled) {
+            String mid = BiliSignInService.instance().mid();
+            mSubscribeAction = RxHelper.execute(RxHelper.fromCallable(() -> BiliSeries.isFollowing(season)),
+                    following -> {
+                        if (!mid.equals(BiliSignInService.instance().mid())) return;
+                        mVideo.isSubscribed = following;
+                        prepareAndShowDialogSigned();
+                    }, error -> {
+                        mIsSubscribeButtonEnabled = false;
+                        MessageHelpers.showLongMessage(getContext(), error.getMessage());
+                        prepareAndShowDialogSigned();
+                    });
+            return;
+        }
         if (isAddToRecentPlaylistButtonEnabled()) {
             mPlaylistsInfoAction = mMediaItemService.getPlaylistsInfoObserve(mVideo.videoId)
                     .subscribe(
@@ -175,6 +195,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         }
 
         appendReturnToBackgroundVideoButton();
+        appendBiliActions(true);
 
         for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
             MenuAction menuAction = mMenuMapping.get(menuItem);
@@ -196,6 +217,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         }
 
         appendReturnToBackgroundVideoButton();
+        appendBiliActions(false);
 
         for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
             MenuAction menuAction = mMenuMapping.get(menuItem);
@@ -208,6 +230,43 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
             String title = mVideo != null ? mVideo.getTitle() : null;
             mDialogPresenter.showDialog(title);
         }
+    }
+
+    private void appendBiliActions(boolean signed) {
+        Video video = mVideo;
+        String id = video.videoId;
+        if (id == null) return;
+        boolean archive = AppDialogUtil.isArchive(video);
+        if (signed && archive) {
+            mDialogPresenter.appendSingleButton(UiOptionItem.from("投幣", option ->
+                    BiliInteractionDialog.open(mDialogPresenter.getContext(), video.getTitle(), prompt -> prompt.coin(id))));
+            mDialogPresenter.appendSingleButton(UiOptionItem.from("一鍵三連", option ->
+                    BiliInteractionDialog.open(mDialogPresenter.getContext(), video.getTitle(), prompt -> prompt.triple(id))));
+            String token = video.mediaItem == null ? null : video.mediaItem.getFeedbackToken();
+            if (token != null) {
+                mDialogPresenter.appendSingleButton(UiOptionItem.from("不感興趣", option ->
+                        BiliInteractionDialog.open(mDialogPresenter.getContext(), video.getTitle(),
+                                prompt -> prompt.notInterested(id, token, () -> {
+                                    closeDialog();
+                                    if (mCallback != null) mCallback.onItemAction(video, VideoMenuCallback.ACTION_REMOVE);
+                                }))));
+            }
+        }
+        if (id.matches("live:[1-9][0-9]*") || (archive && AppDialogUtil.isBiliNumber(video.channelId))) {
+            mDialogPresenter.appendSingleButton(UiOptionItem.from("手機互動", option -> {
+                closeDialog();
+                BiliCompanion.showVideo(getContext(), mVideo);
+            }));
+        }
+    }
+
+    private String seasonKey() {
+        if (mVideo.channelId != null && mVideo.channelId.matches("pgc:[1-9][0-9]*")) return mVideo.channelId;
+        return mVideo.playlistId != null && mVideo.playlistId.matches("pgc:[1-9][0-9]*") ? mVideo.playlistId : null;
+    }
+
+    private boolean isEpisode() {
+        return mVideo.videoId != null && mVideo.videoId.startsWith("ep:");
     }
 
     private void appendAddToWatchLaterButton() {
@@ -367,7 +426,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     }
 
     private void appendRemoveFromHistoryButton() {
-        if (mVideo == null || !mVideo.belongsToHistory() || !mIsRemoveFromHistoryButtonEnabled) {
+        if (mVideo == null || isEpisode() || !mVideo.belongsToHistory() || !mIsRemoveFromHistoryButtonEnabled) {
             return;
         }
 
@@ -463,11 +522,17 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         mDialogPresenter.appendSingleButton(
                 UiOptionItem.from(getContext().getString(R.string.open_comments),
                         optionItem -> {
+                            String key = mVideo.mediaItem instanceof BiliItem ? ((BiliItem) mVideo.mediaItem).commentsKey() : null;
+                            if (key != null) {
+                                new CommentsController(getContext(), key, mVideo.getTitle())
+                                        .onButtonClicked(R.id.action_chat, PlayerUI.BUTTON_ON);
+                                return;
+                            }
                             MessageHelpers.showMessage(getContext(), R.string.wait_data_loading);
                             mServiceManager.loadMetadata(mVideo, metadata -> {
                                 CommentsController controller = new CommentsController(getContext(), metadata);
                                 controller.onButtonClicked(R.id.action_chat, PlayerUI.BUTTON_ON);
-                            });
+                            }, error -> MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content), null);
                         }
                 ));
     }
@@ -523,6 +588,24 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     }
 
     private void appendSubscribeButton() {
+        String season = seasonKey();
+        if (mIsSubscribeButtonEnabled && season != null) {
+            boolean follow = !mVideo.isSubscribed;
+            String mid = BiliSignInService.instance().mid();
+            mDialogPresenter.appendSingleButton(UiOptionItem.from(follow ? "追番" : "取消追番", option -> {
+                if (!mid.equals(BiliSignInService.instance().mid())) {
+                    MessageHelpers.showMessage(getContext(), "帳號已變更，請重新開啟選單");
+                    return;
+                }
+                BiliInteractionDialog.open(mDialogPresenter.getContext(), mVideo.getTitle(),
+                        prompt -> prompt.followSeason(season, follow, () -> {
+                            mVideo.isSubscribed = follow;
+                            closeDialog();
+                        }));
+            }));
+            return;
+        }
+        if (isEpisode() || season != null) return;
         if (!mIsSubscribeButtonEnabled || mVideo == null ||
                 !(mVideo.isChannel() && AppDialogUtil.isBiliNumber(mVideo.channelId) || AppDialogUtil.isShareableVideo(mVideo))) {
             return;

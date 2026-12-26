@@ -8,7 +8,6 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase;
-import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
@@ -165,10 +164,6 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     public void setCartTitleLinesNum(int lines) {
         mCardTitleLinesNum = lines;
         persistState();
-    }
-
-    public int getThumbQuality() {
-        return ClickbaitRemover.THUMB_QUALITY_DEFAULT;
     }
 
     public float getVideoGridScale() {

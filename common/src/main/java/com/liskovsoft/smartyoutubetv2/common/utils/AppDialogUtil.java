@@ -12,6 +12,7 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
+import com.liskovsoft.smartyoutubetv2.common.misc.BiliCompanion;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
@@ -90,7 +91,7 @@ public class AppDialogUtil {
     }
 
     public static boolean isShareableVideo(Video video) {
-        return isArchive(video) || (video != null && video.videoId != null && video.videoId.matches("live:[1-9][0-9]*"));
+        return isArchive(video) || (video != null && video.videoId != null && video.videoId.matches("(live|ep):[1-9][0-9]{0,17}"));
     }
 
     private static int sharePosition(Video video, int positionSec) {
@@ -117,7 +118,8 @@ public class AppDialogUtil {
 
         dialogPresenter.appendSingleButton(UiOptionItem.from(context.getString(R.string.share_qr_link), optionItem -> {
             dialogPresenter.closeDialog();
-            Utils.openLink(context, Utils.toQrCodeLink(Utils.convertToFullVideoUrl(video.videoId, sharePosition(video, positionSec)).toString()));
+            BiliCompanion.qr(context, context.getString(R.string.share_qr_link),
+                    Utils.convertToFullVideoUrl(video.videoId, sharePosition(video, positionSec)).toString());
         }));
     }
 

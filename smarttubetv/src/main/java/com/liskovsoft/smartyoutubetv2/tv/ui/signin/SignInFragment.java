@@ -8,7 +8,7 @@ import androidx.leanback.app.GuidedStepSupportFragment;
 import androidx.leanback.widget.GuidanceStylist;
 import androidx.leanback.widget.GuidedAction;
 import com.liskovsoft.bilibili.BiliSignInService;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
 
 import java.util.List;
@@ -16,12 +16,12 @@ import java.util.List;
 public class SignInFragment extends GuidedStepSupportFragment implements SignInView {
     private static final int REFRESH = 2;
     private static final int CANCEL = 3;
-    private YTSignInPresenter mSignInPresenter;
+    private SignInPresenter mSignInPresenter;
 
     @Override
     public void onStart() {
         super.onStart();
-        mSignInPresenter = YTSignInPresenter.instance(getContext());
+        mSignInPresenter = SignInPresenter.instance(getContext());
         mSignInPresenter.setView(this);
         mSignInPresenter.onViewInitialized();
     }

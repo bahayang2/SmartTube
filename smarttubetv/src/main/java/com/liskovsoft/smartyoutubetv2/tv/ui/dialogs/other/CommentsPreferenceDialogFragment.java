@@ -6,6 +6,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.CommentsController;
 import androidx.annotation.Nullable;
 import androidx.preference.DialogPreference;
 import com.bumptech.glide.Glide;
@@ -83,6 +86,14 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
 
         if (mCommentsReceiver == null) {
             return view;
+        }
+
+        if (mCommentsReceiver instanceof CommentsController.VideoComments) {
+            Button compose = new Button(view.getContext());
+            compose.setText("發表留言");
+            compose.setOnClickListener(button -> ((CommentsController.VideoComments) mCommentsReceiver).compose());
+            ((LinearLayout) view).addView(compose, 1,
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
         MessagesList messagesList = (MessagesList) view.findViewById(R.id.messagesList);

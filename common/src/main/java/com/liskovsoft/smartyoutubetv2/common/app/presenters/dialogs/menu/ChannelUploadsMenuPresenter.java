@@ -14,7 +14,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter.VideoMenuCallback;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.BiliFollowGroups;
 import com.liskovsoft.bilibili.BiliServiceManager;
+import com.liskovsoft.bilibili.BiliSignInService;
 import io.reactivex.disposables.Disposable;
 
 public class ChannelUploadsMenuPresenter extends BaseMenuPresenter {
@@ -73,6 +75,11 @@ public class ChannelUploadsMenuPresenter extends BaseMenuPresenter {
         // Doesn't need this since this is the main action.
         //appendOpenChannelUploadsButton();
         appendOpenChannelButton();
+        if (AppDialogUtil.isBiliNumber(mVideo.channelId) && getSignInService().isSigned()) {
+            String owner = BiliSignInService.instance().mid();
+            mDialogPresenter.appendSingleButton(UiOptionItem.from("設定關注分組", option ->
+                    BiliFollowGroups.assign(mDialogPresenter.getContext(), owner, mVideo.channelId, mVideo.getTitle())));
+        }
         appendUnsubscribeButton();
         appendMarkAsWatched();
         appendTogglePinVideoToSidebarButton();

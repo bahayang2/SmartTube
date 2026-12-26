@@ -99,6 +99,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     private final Runnable mPersistStateInt = this::persistStateInt;
     private boolean mIsLegacyCodecsForced;
     private boolean mIsAudioDelayEnabled;
+    private boolean mIsSeekPreviewEnabled;
 
     private static class SpeedItem {
         public String channelId;
@@ -161,7 +162,16 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     }
 
     public int getSeekPreviewMode() {
-        return SEEK_PREVIEW_NONE;
+        return mIsSeekPreviewEnabled ? SEEK_PREVIEW_SINGLE : SEEK_PREVIEW_NONE;
+    }
+
+    public boolean isSeekPreviewEnabled() {
+        return mIsSeekPreviewEnabled;
+    }
+
+    public void setSeekPreviewEnabled(boolean enable) {
+        mIsSeekPreviewEnabled = enable;
+        persistState();
     }
 
     public boolean isSeekConfirmPauseEnabled() {
@@ -829,6 +839,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         mLastAudioLanguages = Helpers.parseStrList(split, 60);
         mIsVideoFlipEnabled = Helpers.parseBoolean(split, 61, false);
         mIsAudioDelayEnabled = Helpers.parseBoolean(split, 62, false);
+        mIsSeekPreviewEnabled = Helpers.parseBoolean(split, 63, true);
 
         if (speeds != null) {
             for (String speedSpec : speeds) {
@@ -866,7 +877,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
                 mIsNumberKeySeekEnabled, mIsSkip24RateEnabled, mAfrPauseMs, mIsLiveChatEnabled, mLastSubtitleFormats, mLastSpeed, mRotationAngle,
                 mZoomPercents, mPlaybackMode, mAudioLanguage, mSubtitleLanguage, mEnabledSubtitlesPerChannel, mIsSubtitlesPerChannelEnabled,
                 mIsSpeedPerChannelEnabled, Helpers.mergeArray(mSpeeds.values().toArray()), mPitch, null, mLastAudioLanguages,
-                mIsVideoFlipEnabled, mIsAudioDelayEnabled
+                mIsVideoFlipEnabled, mIsAudioDelayEnabled, mIsSeekPreviewEnabled
         ));
     }
 

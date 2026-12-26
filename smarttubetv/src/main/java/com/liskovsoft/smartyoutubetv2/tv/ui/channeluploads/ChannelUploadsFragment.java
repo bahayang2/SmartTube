@@ -67,8 +67,11 @@ public class ChannelUploadsFragment extends VideoGridFragment implements Channel
 
     @Override
     public void onDestroy() {
+        // A new uploads view can bind the singleton before the old activity is destroyed.
+        if (mChannelUploadsPresenter.getView() == this || mChannelUploadsPresenter.getView() == null) {
+            mChannelUploadsPresenter.onViewDestroyed();
+        }
         super.onDestroy();
-        mChannelUploadsPresenter.onViewDestroyed();
     }
 
     public void onFinish() {

@@ -71,10 +71,6 @@
                 tools:node="remove" />
         </provider>
 
-        <!-- Screen Mirror (e.g. DIAL) for Amazon TV -->
-        <!-- Not implemented yet( -->
-        <!--<meta-data android:name="whisperplay" android:resource="@xml/whisperplay"/>-->
-
         <!-- This activity's name used inside atv channels -->
         <!-- More info: com.liskovsoft.leanbackassistant.utils.AppUtil -->
         <activity

@@ -106,21 +106,12 @@ import okhttp3.Request;
 import okhttp3.Response;
 
 public class Utils {
-    public static final String[] KNOWN_PACKAGES = {
-            "com.liskovsoft.smarttubetv.beta",
-            "com.teamsmart.videomanager.tv",
-            "org.smarttube.beta",
-            "org.smarttube.stable",
-            "app.smarttube.fdroid",
-    };
     public static final String[] BACKUP_PREFS = {
-            "yt_service_prefs.xml",
             "com.liskovsoft.sharedutils.prefs.GlobalPreferences.xml",
             "_preferences.xml" // before _ should be the app package name
     };
     public static final String[] BACKUP_DIRS = {
             "app_prefs",
-            "yt_service_prefs",
             "global_prefs"
     };
     private static final String SUPER_PASSWD = "smarttube";
@@ -128,7 +119,6 @@ public class Utils {
     private static final String UPDATE_CHANNELS_RECEIVER_CLASS_NAME = "com.liskovsoft.leanbackassistant.channels.UpdateChannelsReceiver";
     private static final String BOOTSTRAP_ACTIVITY_CLASS_NAME = "com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity";
     private static final String TAG = Utils.class.getSimpleName();
-    private static final String QR_CODE_URL_TEMPLATE = "https://api.qrserver.com/v1/create-qr-code/?data=%s";
     private static final int GLOBAL_VOLUME_TYPE = AudioManager.STREAM_MUSIC;
     private static final String GLOBAL_VOLUME_SERVICE = Context.AUDIO_SERVICE;
     public static final Handler sHandler = new Handler(Looper.getMainLooper());
@@ -470,10 +460,6 @@ public class Utils {
                 );
             }
         }
-    }
-
-    public static String toQrCodeLink(String data) {
-        return String.format(QR_CODE_URL_TEMPLATE, data);
     }
 
     public static void openLink(Context context, String url) {

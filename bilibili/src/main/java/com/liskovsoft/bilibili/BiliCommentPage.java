@@ -59,6 +59,16 @@ final class BiliCommentPage implements CommentGroup {
             return params;
         }
 
+        // Split messages have synthetic row IDs. Both original keys survive splitting and likes.
+        String replyTarget(String selectedKey) {
+            if (reply == null || page != 1) throw new IllegalArgumentException("未指定討論串");
+            Key selected = new Key(selectedKey);
+            if (!aid.equals(selected.aid) || selected.reply == null || selected.page != 1) {
+                throw new IllegalArgumentException("回覆對象無效");
+            }
+            return "&root=" + reply + "&parent=" + selected.reply;
+        }
+
         String continuation(JSONObject data) {
             if (reply != null) {
                 JSONObject info = data.optJSONObject("page");

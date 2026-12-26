@@ -34,6 +34,9 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     private Disposable mUpdateAction;
     private Disposable mScrollAction;
     private Disposable mSortingAction;
+    private Disposable mUploadsAction;
+    private boolean mReplacedUploads;
+    private boolean mHasUploads;
     private int mSortIdx;
     private Video mChannel;
 
@@ -129,7 +132,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
 
     @Override
     public boolean hasPendingActions() {
-        return RxHelper.isAnyActionRunning(mScrollAction, mUpdateAction);
+        return RxHelper.isAnyActionRunning(mScrollAction, mUpdateAction, mUploadsAction);
     }
 
     public static boolean canOpenChannel(Video item) {
@@ -184,7 +187,9 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     private void disposeActions() {
-        RxHelper.disposeActions(mUpdateAction, mScrollAction, mSortingAction);
+        RxHelper.disposeActions(mUpdateAction, mScrollAction, mSortingAction, mUploadsAction);
+        mReplacedUploads = false;
+        mHasUploads = false;
         getServiceManager().disposeActions();
         mSortIdx = 0;
     }
@@ -229,6 +234,11 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
             }
 
             VideoGroup group = VideoGroup.from(mediaGroup);
+            if (mediaGroup.getChannelId() != null) {
+                if (mReplacedUploads) continue;
+                group.setId(MediaGroup.TYPE_CHANNEL);
+                mHasUploads = true;
+            }
             getView().update(group);
         }
 
@@ -364,9 +374,9 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
             return;
         }
 
-        RxHelper.disposeActions(mUpdateAction, mScrollAction);
+        RxHelper.disposeActions(mUploadsAction, mScrollAction);
         getView().showProgressBar(true);
-        mUpdateAction = uploads.subscribe(
+        mUploadsAction = uploads.subscribe(
                 items -> {
                     if (getView() == null) {
                         return;
@@ -380,8 +390,12 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                         return;
                     }
 
-                    // A Bilibili creator has one uploads row. Replace it, keeping the search header.
-                    update.setAction(VideoGroup.ACTION_REPLACE);
+                    // A position of -1 clears all rows, including the creator's collections.
+                    update.setId(MediaGroup.TYPE_CHANNEL);
+                    update.setPosition(0);
+                    if (mHasUploads) update.setAction(VideoGroup.ACTION_REPLACE);
+                    mHasUploads = true;
+                    mReplacedUploads = true;
                     getView().update(update);
                     mSortIdx = sortIndex;
                 },

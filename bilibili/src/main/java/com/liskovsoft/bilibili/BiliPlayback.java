@@ -48,6 +48,11 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         Map<String, String> part = new HashMap<>();
         part.put("bvid", video.bvid);
         part.put("cid", Long.toString(video.cid));
+        if (video.episode != null) {
+            part.put("ep_id", video.id.substring(3));
+            JSONObject play = BiliSeries.play(video);
+            return new BiliPlayback(video, play, BiliSubtitle.load(part, video));
+        }
         Map<String, String> params = new HashMap<>(part);
         params.put("qn", "127");
         params.put("fnver", "0");
@@ -76,6 +81,14 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         mpd = BiliDashFormat.manifest(formats, subtitles, durationMs);
         hls = null;
         startMs = -1;
+        if (video.episode != null) {
+            author = BiliItem.text(video.view, "title");
+            title = author + " · " + BiliSeries.episodeTitle(video.episode);
+            channel = "pgc:" + BiliItem.text(video.view, "season_id");
+            description = BiliItem.text(video.view, "evaluate");
+            views = null;
+            return;
+        }
         JSONObject owner = video.view.optJSONObject("owner");
         JSONObject stat = video.view.optJSONObject("stat");
         title = video.view.optString("title") + (video.multiple() ? " · " + video.partTitle(video.index) : "");

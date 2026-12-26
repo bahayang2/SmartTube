@@ -16,6 +16,8 @@ public final class BiliItem implements MediaItem {
     private final int type;
     private final String title;
     private String video, channel, playlist, author, image, badge, details, date;
+    private String feedbackToken;
+    private String commentsKey;
     private boolean live, updated;
     private int index = -1, progress = -1, percent = -1, width, height;
     private long duration, published;
@@ -110,6 +112,10 @@ public final class BiliItem implements MediaItem {
         }
         if (history == null && selectedCid == null) BiliVideoDetails.remember(row);
         BiliItem item = new BiliItem(TYPE_VIDEO, title);
+        String aid = text(row, "aid");
+        if (history == null && aid.matches("[1-9][0-9]{0,17}")) item.commentsKey = aid;
+        if ("av".equals(row.optString("goto")) && BiliContentPages.flag(row, "dislike_switch"))
+            item.feedbackToken = text(row, "track_id");
         item.video = selectedCid != null ? bv + ":" + selectedCid : bv;
         JSONObject owner = row.optJSONObject("owner");
         if (owner == null) owner = row.optJSONObject("upper");
@@ -190,6 +196,35 @@ public final class BiliItem implements MediaItem {
         return item;
     }
 
+    static BiliItem series(JSONObject row) {
+        String id = text(row, "season_id");
+        String title = clean(text(row, "title"));
+        if (!numeric(id) || title.isEmpty()) return null;
+        BiliItem item = folder("pgc:" + id, title, text(row, "horizontal_cover_16_9", "cover"));
+        item.updated = BiliContentPages.flag(row, "is_new");
+        String latest = text(row.optJSONObject("new_ep"), "index_show");
+        if (latest.isEmpty()) latest = text(row, "index_show");
+        item.details = ServiceHelper.combineItems(" · ", latest.replace('话', '話'), text(row, "progress"));
+        item.badge = item.updated ? "有更新" : BiliSeries.badge(row);
+        return item;
+    }
+
+    static BiliItem episode(JSONObject season, JSONObject episode) {
+        String id = BiliSeries.episodeId(episode);
+        if (id == null) return null;
+        BiliItem item = new BiliItem(TYPE_VIDEO, BiliSeries.episodeTitle(episode));
+        item.video = id;
+        item.channel = "pgc:" + text(season, "season_id");
+        item.author = text(season, "title");
+        item.details = item.author;
+        item.image = firstImage(episode, "cover");
+        if (item.image == null) item.image = firstImage(season, "cover");
+        item.duration = Math.max(0, episode.optLong("duration"));
+        item.badge = BiliSeries.badge(episode);
+        if (item.badge == null && item.duration > 0) item.badge = ServiceHelper.millisToTimeText(item.duration);
+        return item;
+    }
+
     BiliItem inPlaylist(String id, int position) {
         playlist = id;
         index = position;
@@ -223,7 +258,8 @@ public final class BiliItem implements MediaItem {
     @Override public String getBackgroundImageUrl() { return image; }
     @Override public int getWidth() { return width; }
     @Override public int getHeight() { return height; }
-    @Override public String getFeedbackToken() { return null; }
+    @Override public String getFeedbackToken() { return feedbackToken; }
+    public String commentsKey() { return commentsKey; }
     @Override public String getFeedbackToken2() { return null; }
     @Override public FeedbackEndpoint getFeedbackEndpoint() { return null; }
     @Override public String getParams() { return null; }

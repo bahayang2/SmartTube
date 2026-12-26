@@ -5,6 +5,7 @@ import android.content.Context;
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.SearchOptions;
+import com.liskovsoft.bilibili.BiliSearch;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
@@ -318,6 +319,8 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         for (int[] pair : new int[][] {
                 {R.string.content_type_video, SearchOptions.TYPE_VIDEO},
                 {R.string.content_type_channel, SearchOptions.TYPE_CHANNEL},
+                {R.string.bili_anime, BiliSearch.TYPE_ANIME},
+                {R.string.bili_films, SearchOptions.TYPE_MOVIE},
                 {R.string.video_feature_live, SearchOptions.FEATURE_LIVE}}) {
             options.add(UiOptionItem.from(getContext().getString(pair[0]),
                     optionItem -> {

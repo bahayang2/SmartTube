@@ -3,197 +3,153 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.playback.previewtimebar;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.collection.ArraySet;
+
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.RequestManager;
 import com.bumptech.glide.request.target.CustomTarget;
-import com.bumptech.glide.request.target.Target;
 import com.bumptech.glide.request.transition.Transition;
+import com.liskovsoft.bilibili.BiliServiceManager;
+import com.liskovsoft.bilibili.BiliStoryboard;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
-import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaItemStoryboard;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaItemStoryboard.Size;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
-import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
-import com.liskovsoft.bilibili.BiliServiceManager;
-import io.reactivex.Observable;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase;
+
 import io.reactivex.disposables.Disposable;
 
-import java.util.Set;
-
-public class StoryboardManager {
+public class StoryboardManager implements DataChangeBase.OnDataChange {
     private static final String TAG = StoryboardManager.class.getSimpleName();
-    private static final long FRAME_DURATION_MS = 10_000;
-    private static final int MAX_PRELOADED_IMAGES = 3;
-    private static final int DIRECTION_RIGHT = 0;
-    private static final int DIRECTION_LEFT = 1;
-    private final MediaItemService mMediaItemService;
-    private final Context mContext;
-    private long mLengthMs;
-    private MediaItemStoryboard mStoryboard;
-    private Disposable mFormatAction;
+    private final MediaItemService mService = BiliServiceManager.instance().getMediaItemService();
+    private final RequestManager mImages;
+    private final PlayerData mPlayerData;
+    private String mVideoId;
+    private Disposable mLoad;
+    private BiliStoryboard mStoryboard;
     private long[] mSeekPositions;
-    private int mCurrentImgNum = -1;
-    private final Set<Integer> mCachedImageNums = new ArraySet<>();
-    private int mSeekDirection = DIRECTION_RIGHT;
+    private Sheet mSheet;
 
     public interface Callback {
         void onBitmapLoaded(Bitmap bitmap);
     }
 
     public StoryboardManager(Context context) {
-        mContext = context;
-        ServiceManager service = BiliServiceManager.instance();
-        mMediaItemService = service.getMediaItemService();
+        mImages = Glide.with(context);
+        mPlayerData = PlayerData.instance(context);
+        mPlayerData.setOnChange(this);
     }
 
     public void init(Video video, long lengthMs) {
-        mLengthMs = lengthMs;
-        mSeekPositions = null;
+        mVideoId = null;
+        if (video != null && !video.isLive && !video.isUpcoming) {
+            mVideoId = video.videoId != null || video.mediaItem == null ? video.videoId : video.mediaItem.getVideoId();
+        }
+        reload();
+    }
+
+    @Override
+    public void onDataChange() {
+        if (mVideoId != null && mPlayerData.isSeekPreviewEnabled() != (mLoad != null)) {
+            reload();
+        }
+    }
+
+    private void reload() {
+        RxHelper.disposeActions(mLoad);
+        mLoad = null;
+        clearSheet();
         mStoryboard = null;
-        mCachedImageNums.clear();
+        mSeekPositions = null;
+        if (mVideoId == null || !mPlayerData.isSeekPreviewEnabled()) return;
 
-        RxHelper.disposeActions(mFormatAction);
-
-        if (video == null || video.isUpcoming) {
-            return;
-        }
-
-        Observable<MediaItemStoryboard> storyboardObserve;
-
-        if (video.mediaItem != null) {
-            storyboardObserve = mMediaItemService.getStoryboardObserve(video.mediaItem);
-        } else {
-            storyboardObserve = mMediaItemService.getStoryboardObserve(video.videoId);
-        }
-
-        mFormatAction = storyboardObserve
-                .subscribe(
-                        storyboard -> {
-                            mStoryboard = storyboard;
-                            initSeekPositions();
-                        },
-                        error -> Log.e(TAG, "Error obtaining format info: %s", error.getMessage())
-                );
-    }
-
-    private void initSeekPositions() {
-        if (mLengthMs <= 0 || mStoryboard == null) {
-            return;
-        }
-
-        long frameDurationMS = getFrameDurationMsAlt();
-
-        if (frameDurationMS <= 100) {
-            return;
-        }
-
-        int size = (int) (mLengthMs / frameDurationMS);
-        mSeekPositions = new long[size];
-        for (int i = 0; i < mSeekPositions.length; i++) {
-            mSeekPositions[i] = i * (mLengthMs / mSeekPositions.length);
-        }
-    }
-
-    private long getFrameDurationMs() {
-        return FRAME_DURATION_MS;
-    }
-
-    private long getFrameDurationMsAlt() {
-        if (mStoryboard == null) {
-            return -1;
-        }
-
-        Size groupSize = mStoryboard.getGroupSize();
-
-        return mStoryboard.getGroupDurationMS() / ((long) groupSize.getRowCount() * groupSize.getColCount());
+        mLoad = mService.getStoryboardObserve(mVideoId).subscribe(storyboard -> {
+            if (storyboard instanceof BiliStoryboard) {
+                mStoryboard = (BiliStoryboard) storyboard;
+                mSeekPositions = mStoryboard.getSeekPositions();
+            }
+        }, error -> Log.e(TAG, "Unable to load previews: %s", error.getMessage()));
     }
 
     public long[] getSeekPositions() {
-        if (mSeekPositions == null || mSeekPositions.length < 10) {
-            // Preventing from video being skipped fully
-            return null;
-        }
-
-        return mSeekPositions;
+        return mPlayerData.isSeekPreviewEnabled() ? mSeekPositions : null;
     }
 
     public void getBitmap(int index, Callback callback) {
-        if (mStoryboard == null || mSeekPositions == null || index >= mSeekPositions.length) {
+        if (getSeekPositions() == null || index < 0 || index >= mSeekPositions.length) return;
+        int sheet = mStoryboard.sheet(index);
+        if (mSheet != null && mSheet.number == sheet) {
+            mSheet.show(index, callback);
             return;
         }
 
-        loadPreview(mSeekPositions[index], callback);
+        clearSheet();
+        mSheet = new Sheet(sheet);
+        mSheet.show(index, callback);
+        // A full HD videoshot sheet can be 4800x2700. Decode once per sheet, not once per key press.
+        mImages.asBitmap().load(mStoryboard.getGroupUrl(sheet))
+                .override(1920, 1920).centerInside().disallowHardwareConfig().into(mSheet);
     }
 
-    private void loadPreview(long currentPosition, Callback callback) {
-        if (mStoryboard == null || mStoryboard.getGroupDurationMS() == 0) {
-            return;
-        }
-
-        int groupNum = (int) currentPosition / mStoryboard.getGroupDurationMS();
-        long realPosMS = currentPosition % mStoryboard.getGroupDurationMS();
-        Size size = mStoryboard.getGroupSize();
-        GlideThumbnailTransformation transformation =
-                new GlideThumbnailTransformation(realPosMS, size.getWidth(), size.getHeight(), size.getRowCount(), size.getColCount(), size.getDurationEachMS());
-
-        //Log.d(TAG, "Loading preview. Position: %s, groupNum: %s, groupDurationMS: %s, groupSize", currentPosition, groupNum, mStoryboard.getGroupDurationMS(), size);
-
-        Glide.with(mContext)
-                .asBitmap()
-                .load(mStoryboard.getGroupUrl(groupNum))
-                .apply(ViewUtil.glideOptions())
-                .override(Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL)
-                .transform(transformation)
-                .into(new CustomTarget<Bitmap>() {
-                    @Override
-                    public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
-                        //Log.d(TAG, "onPreviewLoaded: image hashCode: %s", resource.hashCode());
-                        callback.onBitmapLoaded(resource);
-                    }
-
-                    @Override
-                    public void onLoadCleared(@Nullable Drawable placeholder) {
-                        // NOP
-                    }
-                });
-
-        if (mCurrentImgNum != groupNum) {
-            mSeekDirection = mCurrentImgNum < groupNum ? DIRECTION_RIGHT : DIRECTION_LEFT;
-            mCachedImageNums.add(groupNum);
-            mCurrentImgNum = groupNum;
-
-            preloadNextImage();
+    private void clearSheet() {
+        if (mSheet != null) {
+            mImages.clear(mSheet);
+            mSheet = null;
         }
     }
 
-    private void preloadNextImage() {
-        if (mStoryboard == null) {
-            return;
+    private final class Sheet extends CustomTarget<Bitmap> {
+        final int number;
+        private Bitmap bitmap;
+        private int frame;
+        private Callback callback;
+
+        Sheet(int number) {
+            this.number = number;
         }
 
-        for (int i = 1; i <= MAX_PRELOADED_IMAGES; i++) {
-            int imgNum = mSeekDirection == DIRECTION_RIGHT ? mCurrentImgNum + i : mCurrentImgNum - i; // get next image
-            preloadImage(imgNum);
+        void show(int index, Callback result) {
+            frame = index;
+            callback = result;
+            if (bitmap == null) return;
+            int cols = mStoryboard.getColCount();
+            int rows = mStoryboard.getRowCount();
+            int x = mStoryboard.column(frame);
+            int y = mStoryboard.row(frame);
+            int w = bitmap.getWidth();
+            int h = bitmap.getHeight();
+            if (w < cols || h < rows) {
+                callback.onBitmapLoaded(null);
+                return;
+            }
+            int left = x * w / cols;
+            int top = y * h / rows;
+            callback.onBitmapLoaded(Bitmap.createBitmap(bitmap, left, top,
+                    (x + 1) * w / cols - left, (y + 1) * h / rows - top));
         }
-    }
 
-    private void preloadImage(int imgNum) {
-        if (mCachedImageNums.contains(imgNum) || imgNum < 0) {
-            return;
+        @Override
+        public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
+            if (mSheet != this) return;
+            bitmap = resource;
+            show(frame, callback);
         }
 
-        Log.d(TAG, "Oops, image #" + imgNum + " didn't cached yet");
+        @Override
+        public void onLoadFailed(@Nullable Drawable errorDrawable) {
+            if (mSheet == this) {
+                callback.onBitmapLoaded(null);
+                mSheet = null;
+            }
+        }
 
-        mCachedImageNums.add(imgNum);
-
-        String link = mStoryboard.getGroupUrl(imgNum);
-
-        Glide.with(mContext)
-                .load(link)
-                .preload();
+        @Override
+        public void onLoadCleared(@Nullable Drawable placeholder) {
+            bitmap = null;
+            if (mSheet == this) callback.onBitmapLoaded(null);
+        }
     }
 }

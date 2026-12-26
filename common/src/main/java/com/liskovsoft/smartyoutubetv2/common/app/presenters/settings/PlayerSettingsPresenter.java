@@ -56,6 +56,9 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
         appendPlaybackModeCategory(settingsPresenter);
+        settingsPresenter.appendSingleSwitch(UiOptionItem.from("進度條預覽縮圖",
+                option -> mPlayerData.setSeekPreviewEnabled(option.isSelected()), mPlayerData.isSeekPreviewEnabled()));
+        new DanmakuSettings(getContext()).append(settingsPresenter);
         appendVideoPresetsCategory(settingsPresenter);
         appendPlayerButtonsCategory(settingsPresenter);
         //appendNetworkEngineCategory(settingsPresenter);

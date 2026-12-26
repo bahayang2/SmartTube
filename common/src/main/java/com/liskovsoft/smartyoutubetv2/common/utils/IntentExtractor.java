@@ -20,6 +20,7 @@ public class IntentExtractor {
         Uri uri = extractUri(intent);
         if (uri == null) return null;
         List<String> path = uri.getPathSegments();
+        if (isSeriesLink(uri, "ep")) return "ep:" + uri.getLastPathSegment().substring(2);
         if ("live.bilibili.com".equals(uri.getHost()) && path.size() == 1 && path.get(0).matches("[0-9]+")) {
             return "live:" + path.get(0);
         }
@@ -48,8 +49,14 @@ public class IntentExtractor {
     public static String extractPlaylistId(Intent intent) {
         Uri uri = extractUri(intent);
         if (uri == null || uri.getPath() == null) return null;
+        if (isSeriesLink(uri, "ss")) return "pgc:" + uri.getLastPathSegment().substring(2);
         if (uri.getPath().matches("/watchlater/?")) return "watchlater";
         return uri.getPath().matches("/list/ml[0-9]+/?") ? uri.getLastPathSegment().substring(2) : null;
+    }
+
+    private static boolean isSeriesLink(Uri uri, String prefix) {
+        return ("www.bilibili.com".equals(uri.getHost()) || "m.bilibili.com".equals(uri.getHost()))
+                && uri.getPath() != null && uri.getPath().matches("/bangumi/play/" + prefix + "[1-9][0-9]{0,17}/?");
     }
 
     public static boolean hasData(Intent intent) {

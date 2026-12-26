@@ -5,12 +5,15 @@ import java.util.Locale;
 public final class ServiceHelper {
     public static String videoIdToFullUrl(String id) {
         if (id == null) return null;
+        if (BiliSeries.isEpisode(id)) return "https://www.bilibili.com/bangumi/play/ep" + id.substring(3);
         if (id.matches("live:[0-9]+")) return "https://live.bilibili.com/" + id.substring(5);
         if (!id.matches("BV[a-zA-Z0-9]{10}(:[0-9]+)?")) return null;
         return "https://www.bilibili.com/video/" + id.replace(":", "?cid=");
     }
 
     public static String channelIdToFullUrl(String id) {
+        if (id != null && id.startsWith("pgc:") && BiliItem.numeric(id.substring(4)))
+            return "https://www.bilibili.com/bangumi/play/ss" + id.substring(4);
         return id != null && id.matches("[0-9]+") ? "https://space.bilibili.com/" + id : null;
     }
 

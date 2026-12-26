@@ -45,6 +45,9 @@ public final class BiliContentService implements ContentService {
     }
 
     @Override public MediaGroup getGroup(String key) {
+        if (key != null && key.startsWith("pgc:")) return BiliSeries.group(key);
+        if (key != null && key.startsWith("discovery:")) return BiliDiscovery.group(key);
+        if (key != null && key.startsWith("space:")) return BiliSpace.group(key);
         if (BiliLibrary.LATER.equals(key) || numeric(key))
             return visible(BiliLibrary.playlist(account(), key, 1));
         if (key != null && key.startsWith("channel:")) return channel(key.substring(8));
@@ -97,7 +100,7 @@ public final class BiliContentService implements ContentService {
     @Override public Observable<List<MediaGroup>> getLiveObserve() { return sections(() -> live(0, 1), () -> live(2, 1)); }
 
     @SafeVarargs
-    private static Observable<List<MediaGroup>> sections(Supplier<MediaGroup>... rows) {
+    static Observable<List<MediaGroup>> sections(Supplier<MediaGroup>... rows) {
         return RxHelper.create(emitter -> {
             IllegalStateException failure = null;
             boolean loaded = false;
@@ -119,8 +122,14 @@ public final class BiliContentService implements ContentService {
         });
     }
 
-    private BiliGroup channel(String mid) { return visible(BiliChannels.uploads(mid, "pubdate", "", 1)); }
-    @Override public Observable<List<MediaGroup>> getChannelObserve(String mid) { return sections(() -> channel(mid)); }
+    private BiliGroup channel(String mid) {
+        if (mid != null && mid.startsWith("pgc:")) return BiliSeries.group(mid);
+        return visible(BiliChannels.uploads(mid, "pubdate", "", 1));
+    }
+    @Override public Observable<List<MediaGroup>> getChannelObserve(String mid) {
+        if (mid != null && mid.startsWith("pgc:")) return sections(() -> channel(mid));
+        return BiliSpace.rows(mid);
+    }
     @Override public Observable<List<MediaGroup>> getChannelObserve(MediaItem item) { return getChannelObserve(item.getChannelId()); }
     @Override public Observable<List<MediaGroup>> getChannelSortingOptionsObserve(String mid) {
         return RxHelper.fromCallable(() -> BiliChannels.sorting(mid));

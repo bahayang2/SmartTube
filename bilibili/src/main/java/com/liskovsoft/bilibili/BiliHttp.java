@@ -57,6 +57,10 @@ public final class BiliHttp {
         return request(url, null, false);
     }
 
+    public static byte[] bytes(String url) {
+        return transfer(url, null, true);
+    }
+
     private static JSONObject json(String body) {
         try {
             return new JSONObject(body);
@@ -70,6 +74,7 @@ public final class BiliHttp {
         if (!(code instanceof Integer || code instanceof Long)) throw new IllegalStateException("缺少 Bilibili 回應代碼");
         long status = ((Number) code).longValue();
         if (status == -101) throw new IllegalStateException("請先登入 Bilibili");
+        if (status == -352) throw new IllegalStateException("Bilibili 暫時限制此請求（-352），請稍後再試");
         if (status != 0) throw new IllegalStateException("Bilibili 請求失敗：" + status + " " + root.optString("message"));
         return root;
     }
@@ -88,9 +93,18 @@ public final class BiliHttp {
     }
 
     private static String request(String url, String form, boolean api) {
+        return new String(transfer(url, form, api), StandardCharsets.UTF_8);
+    }
+
+    static boolean canPost(URI uri) {
+        return "api.bilibili.com".equals(uri.getHost()) ||
+                "https://api.live.bilibili.com/msg/send".equals(uri.toASCIIString());
+    }
+
+    private static byte[] transfer(String url, String form, boolean api) {
         URI uri = validate(url, api);
         String cookie = api ? BiliSignInService.instance().cookie() : "";
-        if (form != null && (cookie.isEmpty() || !"api.bilibili.com".equals(uri.getHost()))) {
+        if (form != null && (cookie.isEmpty() || !canPost(uri))) {
             throw new IllegalStateException("需要 Bilibili 帳號");
         }
         try {
@@ -123,7 +137,7 @@ public final class BiliHttp {
                     if (api && !cookie.equals(BiliSignInService.instance().cookie())) {
                         throw new IllegalStateException("登入狀態已變更");
                     }
-                    return out.toString("UTF-8");
+                    return out.toByteArray();
                 }
             } finally {
                 conn.disconnect();

@@ -1,42 +1,17 @@
-# Privacy Policy for SmartTube (F-Droid Build)
+# SmartTube Bilibili TV 資料說明
 
-**Last Updated:** March 21, 2026
+適用套件：`app.smarttube.bilibili`、`app.smarttube.bilibili.beta`、`app.smarttube.bilibili.stable`。這是獨立改版，不是嗶哩嗶哩官方發行的用戶端。
 
-This Privacy Policy applies specifically to the **F-Droid flavor** of SmartTube (Package ID: `app.smarttube.fdroid`). This version is specifically hardened for user privacy and compliance with F-Droid’s inclusion policy.
+## 網路與帳號
 
-## 1. Scope of this Policy
-This document covers the **F-Droid build** only. Other versions or "flavors" of the application (e.g., Stable, Beta) may contain additional features such as self-update mechanisms or crash reporting that are removed in this specific F-Droid release.
+瀏覽、搜尋、播放、讀取彈幕與留言時，電視會連線至嗶哩嗶哩及其內容分發服務。這些服務可收到 IP 位址、裝置請求資訊、搜尋字詞與內容識別碼等。登入後，支援帳號的請求會帶有工作階段憑證，播放進度可能寫入雲端歷史紀錄。登入後的按讚、收藏、關注、投幣、發送留言及彈幕等操作會影響所選帳戶，公開內容可能被其他使用者看見。
 
-## 2. Data Collection and Processing
-* **No Backend:** The F-Droid build of SmartTube operates entirely as a client-side application. It does not communicate with any developer-controlled servers.
-* **No Telemetry or Analytics:** This version contains no tracking code, telemetry, or analytics frameworks (e.g., no Firebase, no Crashlytics). We do not monitor how you use the app.
-* **No Update Tracking:** The self-update mechanism is disabled in this flavor. Updates are handled exclusively through the F-Droid client.
+登入 QR 圖片由電視在本機產生；請只在自己的裝置上核對並確認登入。帳號資料使用 Android Keystore 金鑰加密並存於應用程式的非備份目錄。從本機移除帳號不會刪除站方的紀錄。若需管理站方資料或撤銷其他裝置的登入，請使用官方帳號設定。
 
-## 3. Third-Party Services (YouTube/Google)
-* **Authentication:** When you sign in, the application uses the official Google OAuth 2.0 flow. This is a secure method that allows you to authorize the app without sharing your password with the developer.
-* **Local Storage:** Authentication tokens are stored exclusively on your device's secure local storage. They are never transmitted to, or stored by, the developer.
-* **Data Flow:** Video data and account information are fetched directly from YouTube/Google servers to your device.
+## 共用電視與外部操作
 
-## 4. Community-Driven Services & Third-Party APIs
-To provide core functionality and enhanced features, the application communicates with the following community-driven services:
-* **SponsorBlock:** The app sends the ID of the video being viewed to the SponsorBlock API to retrieve crowd-sourced skip segments.
-* **DeArrow:** The app sends the ID of the video being viewed to the DeArrow API to retrieve crowd-sourced titles.
-* **Return YouTube Dislike (RYD):** The app sends the Video ID to the RYD API to retrieve estimated dislike counts.
-* **Anonymous Metadata Requests:** These requests are "read-only" and do not include personal identifiers, Google account tokens, or user-specific profile data. 
-* **General API Communication:** The application may communicate with other third-party infrastructure (such as official YouTube/Google endpoints) solely to fetch media content and metadata required for the application to function. These functional requests do not involve the collection or storage of personal user data by the developer.
+共用電視的其他使用者可能看到歷史紀錄、訊息或操作目前的帳號。離開共用裝置前請移除帳號。匯出應用程式設定或分享畫面之前，請先確認沒有私人資訊。
 
-## 5. Automated Decision-Making and Profiling
-In accordance with **GDPR Article 15**, we confirm for this build:
-* **No Profiling:** We do not track user behavior to build profiles.
-* **No Automated Decisions:** The app does not use algorithms or AI to make decisions about users or to manipulate content ranking. Content is served as-is from the YouTube API.
+分享連結、開啟官方服務的 QR 圖片在電視本機產生。持有圖片的人可以取得其中的網址。手機開啟連結後使用手機上的登入狀態，可能與電視帳號不同；投稿、修改個人資料、付費與贊助前請確認頁面、帳號和金額。手機投屏與遙控請只在信任的區域網路使用。
 
-## 6. External Links & Donations
-The application contains static links and addresses for project documentation (GitHub) and donations (e.g., PayPal, Patreon, Bitcoin, Ethereum, and other cryptocurrencies).
-* **Manual Action Only:** These links do not trigger automatically. No data is transmitted until the user manually clicks a link or copies an address.
-* **Third-Party Policies:** Once you leave the application to a donation platform or use a third-party wallet, your data is governed by the privacy policy of those respective services.
-
-## 7. Your Rights (GDPR / CCPA)
-Because this specific build flavor does not store or transmit personal data to the developer, we hold no identifiable records (names, emails, IPs) associated with your identity. Therefore, we have no data to provide or delete upon request.
-
-## 8. Contact
-For technical inquiries regarding the privacy architecture of the F-Droid build, please open an issue on the official GitHub repository.
+使用系統語音輸入、外部瀏覽器或其他應用程式時，資料由相應服務依其政策處理。

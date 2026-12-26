@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.Map;
 
 public class SidebarService implements ProfileChangeListener {
+    public static final int REGIONS = 23;
+    public static final int RANKINGS = 24;
+    public static final int SERVICES = 25;
     @SuppressLint("StaticFieldLeak")
     private static SidebarService sInstance;
     private final Context mContext;
@@ -238,6 +241,11 @@ public class SidebarService implements ProfileChangeListener {
     private void initSections() {
         mDefaultSections.put(R.string.header_home, MediaGroup.TYPE_HOME);
         mDefaultSections.put(R.string.header_trending, MediaGroup.TYPE_TRENDING);
+        mDefaultSections.put(R.string.bili_regions, REGIONS);
+        mDefaultSections.put(R.string.bili_rankings, RANKINGS);
+        mDefaultSections.put(R.string.bili_series, MediaGroup.TYPE_MOVIES);
+        mDefaultSections.put(R.string.bili_short_videos, MediaGroup.TYPE_SHORTS);
+        mDefaultSections.put(R.string.bili_services, SERVICES);
         mDefaultSections.put(R.string.header_sports, MediaGroup.TYPE_SPORTS);
         mDefaultSections.put(R.string.badge_live, MediaGroup.TYPE_LIVE);
         mDefaultSections.put(R.string.header_gaming, MediaGroup.TYPE_GAMING);
@@ -295,12 +303,20 @@ public class SidebarService implements ProfileChangeListener {
 
         if (mPinnedItems.isEmpty()) {
             initPinnedItems();
+        } else if (!Helpers.parseBoolean(split, 3, false)) {
+            // Upgrade each saved profile once without re-enabling sections the viewer later hides.
+            enableSection(REGIONS, true);
+            enableSection(RANKINGS, true);
+            enableSection(MediaGroup.TYPE_MOVIES, true);
+            enableSection(MediaGroup.TYPE_SHORTS, true);
+            enableSection(SERVICES, true);
         }
 
         // Backward compatibility
         enableSection(MediaGroup.TYPE_SETTINGS, true);
 
         cleanupPinnedItems();
+        if (!Helpers.parseBoolean(split, 3, false)) persistState();
     }
 
     private void transferOldPinnedItems() {
@@ -316,7 +332,7 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     public void persistState() {
-        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled));
+        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled, true));
     }
 
     @Override

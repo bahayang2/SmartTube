@@ -2,6 +2,8 @@ package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
 import android.content.Context;
 import android.util.Pair;
+import android.app.AlertDialog;
+import com.liskovsoft.smartyoutubetv2.common.utils.BiliInteractionDialog;
 
 import com.liskovsoft.mediaserviceinterfaces.data.CommentGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.CommentItem;
@@ -20,6 +22,14 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import io.reactivex.disposables.Disposable;
 
 public class CommentsController extends BasePlayerController {
+    public abstract static class VideoComments extends AbstractCommentsReceiver {
+        VideoComments(Context context) {
+            super(context);
+        }
+
+        public abstract void compose();
+    }
+
     private static final String TAG = CommentsController.class.getSimpleName();
     private Disposable mCommentsAction;
     private String mLiveChatKey;
@@ -36,10 +46,18 @@ public class CommentsController extends BasePlayerController {
         onMetadata(metadata);
     }
 
+    public CommentsController(Context context, String key, String title) {
+        setAltContext(context);
+        onInit();
+        mCommentsKey = key;
+        mTitle = title;
+    }
+
     @Override
     public void onMetadata(MediaItemMetadata metadata) {
         mLiveChatKey = metadata != null && metadata.getLiveChatKey() != null ? metadata.getLiveChatKey() : null;
-        mCommentsKey = metadata != null && metadata.getCommentsKey() != null ? metadata.getCommentsKey() : null;
+        mCommentsKey = metadata == null || (metadata.getVideoId() != null && metadata.getVideoId().startsWith("ep:"))
+                ? null : metadata.getCommentsKey();
         mTitle = metadata != null ? metadata.getTitle() : null;
         if (mBackup != null && !Helpers.equals(mBackup.first, mCommentsKey)) {
             mBackup = null;
@@ -63,7 +81,22 @@ public class CommentsController extends BasePlayerController {
 
         String title = getPlayer() != null && getPlayer().getVideo() != null ? getPlayer().getVideo().getTitleFull() : mTitle;
 
-        CommentsReceiver commentsReceiver = new AbstractCommentsReceiver(getContext()) {
+        CommentsReceiver commentsReceiver = new VideoComments(getContext()) {
+            private boolean changed;
+
+            @Override
+            public void compose() {
+                writeComment(backupKey, null);
+            }
+
+            private void writeComment(String key, CommentItem selected) {
+                BiliInteractionDialog.open(getAppDialogPresenter().getContext(), title,
+                        prompt -> prompt.compose(key, selected, () -> {
+                            changed = true;
+                            mBackup = null;
+                        }));
+            }
+
             @Override
             public void onLoadMore(CommentGroup commentGroup) {
                 if (commentGroup == null) {
@@ -75,20 +108,28 @@ public class CommentsController extends BasePlayerController {
 
             @Override
             public void onStart() {
-                if (mBackup != null && Helpers.equals(mBackup.first, mCommentsKey)) {
+                if (mBackup != null && Helpers.equals(mBackup.first, backupKey)) {
                     loadBackup(mBackup.second);
                     return;
                 }
 
-                loadComments(this, mCommentsKey);
+                loadComments(this, backupKey);
             }
 
             @Override
             public void onCommentClicked(CommentItem commentItem) {
-                if (commentItem.isEmpty()) {
-                    return;
-                }
+                String thread = commentItem.getNestedCommentsKey();
+                if (thread == null) return;
+                new AlertDialog.Builder(getAppDialogPresenter().getContext())
+                        .setTitle(commentItem.getAuthorName())
+                        .setItems(new String[]{"查看回覆", "回覆此留言"}, (dialog, index) -> {
+                            if (index == 0) openThread(thread);
+                            else writeComment(thread, commentItem);
+                        })
+                        .setNegativeButton("取消", null).show();
+            }
 
+            private void openThread(String thread) {
                 CommentsReceiver nestedReceiver = new AbstractCommentsReceiver(getContext()) {
                     @Override
                     public void onLoadMore(CommentGroup commentGroup) {
@@ -97,7 +138,12 @@ public class CommentsController extends BasePlayerController {
 
                     @Override
                     public void onStart() {
-                        loadComments(this, commentItem.getNestedCommentsKey());
+                        loadComments(this, thread);
+                    }
+
+                    @Override
+                    public void onCommentClicked(CommentItem reply) {
+                        if (reply.getNestedCommentsKey() != null) writeComment(thread, reply);
                     }
 
                     @Override
@@ -117,7 +163,7 @@ public class CommentsController extends BasePlayerController {
             @Override
             public void onFinish(Backup backup) {
                 super.onFinish(backup);
-                if (Helpers.equals(backupKey, mCommentsKey)) {
+                if (!changed && Helpers.equals(backupKey, mCommentsKey)) {
                     mBackup = new Pair<>(mCommentsKey, backup);
                 }
             }

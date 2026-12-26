@@ -129,7 +129,7 @@ final class BiliChannels {
     private static final String[] RESTRICTED = {"is_upower_exclusive", "is_upower_play", "is_charging_arc",
             "is_charging_arc_v2", "is_charging", "is_pay", "pay", "is_private", "private", "is_exclusive",
             "is_lesson_video", "is_locked", "is_vip", "is_deleted", "is_hidden", "is_ad", "is_self_only",
-            "is_only_self", "is_pay_video", "is_upower", "is_premiere", "is_charge"};
+            "is_only_self", "is_pay_video", "is_upower", "is_premiere", "is_charge", "ugc_pay"};
 
     static BiliItem dynamicVideo(JSONObject post) {
         if (!"DYNAMIC_TYPE_AV".equals(text(post, "type")) || restricted(post)) return null;

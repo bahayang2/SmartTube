@@ -7,11 +7,15 @@ import static com.liskovsoft.bilibili.BiliVideoDetails.API;
 /** Bound to one operation, never retained on the service singleton. */
 final class BiliActions {
     private final BiliSignInService session = BiliSignInService.instance();
-    final String mid = session.mid();
-    private final String csrf = session.csrf();
+    final String mid;
+    final String csrf;
 
     BiliActions() {
-        if (!BiliItem.numeric(mid) || session.cookie().isEmpty()) throw new IllegalStateException("請先登入 Bilibili");
+        synchronized (session) {
+            mid = session.mid();
+            csrf = session.csrf();
+            if (!BiliItem.numeric(mid) || session.cookie().isEmpty()) throw new IllegalStateException("請先登入 Bilibili");
+        }
     }
 
     void checkSession() {
@@ -27,10 +31,12 @@ final class BiliActions {
     }
 
     void like(String id, boolean like) {
+        if (id != null && id.startsWith("ep:")) throw new IllegalArgumentException("番劇不支援此操作");
         post("web-interface/archive/like", "bvid=" + BiliVideoDetails.bvid(id) + "&like=" + (like ? 1 : 2));
     }
 
     void history(String id, float seconds) {
+        if (id != null && id.startsWith("ep:")) return;
         post("v2/history/report", historyForm(BiliVideoDetails.load(id), seconds));
     }
 
@@ -75,6 +81,11 @@ final class BiliActions {
     }
 
     void follow(String target, boolean follow) {
+        if (target != null && target.startsWith("pgc:")) {
+            checkSession();
+            BiliSeries.follow(target, follow);
+            return;
+        }
         if (!BiliItem.numeric(target) || mid.equals(target)) throw new IllegalArgumentException("無效的關注對象");
         String url = API + "relation?fid=" + target;
         int before = relation(target, BiliHttp.get(url).optJSONObject("data"));

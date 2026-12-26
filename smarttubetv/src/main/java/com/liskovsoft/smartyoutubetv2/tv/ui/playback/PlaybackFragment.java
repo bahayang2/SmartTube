@@ -1,5 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.playback;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.drawable.BitmapDrawable;
 import android.media.session.PlaybackState;
 import android.os.Build.VERSION;
 import android.os.Bundle;
@@ -19,6 +23,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.leanback.app.RowsSupportFragment;
 import androidx.leanback.media.PlayerAdapter;
+import androidx.leanback.widget.Action;
 import androidx.leanback.widget.ArrayObjectAdapter;
 import androidx.leanback.widget.ClassPresenterSelector;
 import androidx.leanback.widget.HeaderItem;
@@ -40,6 +45,7 @@ import com.google.android.exoplayer2.DefaultControlDispatcher;
 import com.google.android.exoplayer2.DefaultRenderersFactory;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.SimpleExoPlayer;
+import com.google.android.exoplayer2.Timeline;
 import com.google.android.exoplayer2.ext.leanback.LeanbackPlayerAdapter;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
 import com.google.android.exoplayer2.trackselection.AdaptiveTrackSelection;
@@ -87,6 +93,8 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.chat.LiveChatView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.time.DateTimeView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.time.EndingTimeView;
 import com.liskovsoft.bilibili.ServiceHelper;
+import com.liskovsoft.bilibili.Danmaku;
+import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 
 import java.io.InputStream;
 import java.util.HashMap;
@@ -103,6 +111,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private static final int UPDATE_DELAY_MS = 100;
     private static final int SUGGESTIONS_START_INDEX = 1;
     private VideoPlayerGlue mPlayerGlue;
+    private DanmakuOverlay mDanmaku;
+    private String mStoryboardId;
     private SimpleExoPlayer mPlayer;
     private PlaybackPresenter mPlaybackPresenter;
     private ArrayObjectAdapter mRowsAdapter;
@@ -398,6 +408,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private void destroyPlayerObjects() {
+        if (mDanmaku != null) {
+            mDanmaku.release();
+            mDanmaku = null;
+        }
+        mStoryboardId = null;
         setAdapter(null); // PlayerGlue->LeanbackPlayerAdapter->Context memory leak fix
         if (mRowsAdapter != null) {
             mRowsAdapter.clear();
@@ -492,18 +507,66 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         PlayerAdapter playerAdapter = new LeanbackPlayerAdapter(getContext(), mPlayer, UPDATE_DELAY_MS); // NOTE: possible context memory leak
 
         OnActionClickedListener playerActionListener = new PlayerActionListener();
-        mPlayerGlue = new VideoPlayerGlue(getContext(), playerAdapter, playerActionListener); // NOTE: possible context memory leak
+        mPlayerGlue = new VideoPlayerGlue(getContext(), playerAdapter, playerActionListener) {
+            private Action danmaku;
+
+            @Override
+            protected void onCreateSecondaryActions(ArrayObjectAdapter adapter) {
+                super.onCreateSecondaryActions(adapter);
+                Bitmap icon = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888);
+                Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                paint.setTextSize(57);
+                paint.setColor(0xffffffff);
+                paint.setTextAlign(Paint.Align.CENTER);
+                new Canvas(icon).drawText("彈", 36, 56, paint);
+                danmaku = new Action(View.generateViewId(), "彈幕", null, new BitmapDrawable(getResources(), icon));
+                adapter.add(danmaku);
+            }
+
+            @Override
+            public void onActionClicked(Action action) {
+                if (action != danmaku) {
+                    super.onActionClicked(action);
+                } else if (mDanmaku != null && getVideo() != null && Danmaku.supports(getVideo().videoId)) {
+                    mDanmaku.showSettings();
+                } else {
+                    MessageHelpers.showMessage(getContext(), "此影片不支援彈幕");
+                }
+            }
+        };
         mPlayerGlue.setHost(new SurfacePlaybackFragmentGlueHost(this));
         mPlayerGlue.setSeekEnabled(true);
         // Static sabr timeline doesn't know the live stream state. Ask the controller when needed (like dash does)
         mPlayerGlue.setLiveStateProvider(mExoPlayerController);
         mPlayerGlue.setControlsOverlayAutoHideEnabled(false); // don't show controls on some player events like play/pause/end
-        StoryboardSeekDataProvider.setSeekProvider(mPlayerGlue);
+        mPlayerGlue.setSeekProvider(new StoryboardSeekDataProvider(getContext()));
+        mDanmaku = new DanmakuOverlay((ViewGroup) requireView(), mPlayer);
+        mPlayer.addListener(new Player.EventListener() {
+            @Override
+            public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
+                onMediaReady();
+            }
+
+            @Override
+            public void onTimelineChanged(Timeline timeline, Object manifest, int reason) {
+                onMediaReady();
+            }
+        });
         hideControlsOverlay(true); // fix player ui not synced correctly
 
         mIsUIAnimationsEnabled = getPlayerTweaksData().isUIAnimationsEnabled();
 
         mExoPlayerController.setPlayerView(mPlayerGlue);
+    }
+
+    private void onMediaReady() {
+        if (mPlayer == null || mPlayer.getPlaybackState() != Player.STATE_READY || mDanmaku == null) return;
+        Video video = getVideo();
+        if (video == null || video.videoId == null || video.videoId.equals(mStoryboardId)) return;
+        if (!video.isLive && !video.videoId.startsWith("live:") && getDurationMs() <= 0) return;
+        mStoryboardId = video.videoId;
+        loadStoryboard();
+        mDanmaku.bind(video.videoId);
     }
 
     private void createSubtitleManager() {
@@ -837,6 +900,10 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void setVideo(Video video) {
+        if (mDanmaku != null && (video == null || !TextUtils.equals(mStoryboardId, video.videoId))) {
+            mStoryboardId = null;
+            mDanmaku.bind(null);
+        }
         mExoPlayerController.setVideo(video);
 
         if (mPlayerGlue != null && video != null) {
@@ -1591,7 +1658,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         mExoPlayerController.resetPlayerState();
         // Hide last frame of the previous video
         showBackgroundColor(R.color.player_background);
-        setChatReceiver(null);
+        if (mDanmaku == null) setChatReceiver(null);
         setSeekBarSegments(null);
         setSeekPreviewTitle(null);
     }

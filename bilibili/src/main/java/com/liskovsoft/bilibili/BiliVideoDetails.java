@@ -4,7 +4,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.LinkedHashMap;
 
-/** One verified archive and the exact part requested by the player. */
+/** One verified archive part or PGC episode. */
 final class BiliVideoDetails {
     static final String API = "https://api.bilibili.com/x/";
     final String id;
@@ -12,6 +12,7 @@ final class BiliVideoDetails {
     final long aid;
     final long cid;
     final JSONObject view;
+    final JSONObject episode;
     final JSONArray pages;
     final int index;
     final int seconds;
@@ -45,15 +46,17 @@ final class BiliVideoDetails {
     }
 
     static synchronized BiliVideoDetails load(String id) {
-        String key = bvid(id);
+        boolean pgc = BiliSeries.isEpisode(id);
+        String key = pgc ? id : bvid(id);
         String mid = BiliSignInService.instance().mid();
         BiliVideoDetails cached = last;
-        if (cached != null && key.equals(cached.bvid) && mid.equals(owner)
+        if (cached != null && key.equals(cached.episode == null ? cached.bvid : cached.id) && mid.equals(owner)
                 && System.nanoTime() - loadedAt < 30_000_000_000L) {
             return id.equals(cached.id) ? cached : new BiliVideoDetails(id, cached.view);
         }
         JSONObject archive;
-        synchronized (archives) { archive = archives.get(id); }
+        if (pgc) archive = BiliSeries.season("ep_id=" + id.substring(3));
+        else synchronized (archives) { archive = archives.get(id); }
         if (archive == null) archive = BiliHttp.get(API + "web-interface/view?bvid=" + key).optJSONObject("data");
         BiliVideoDetails result = new BiliVideoDetails(id, archive);
         owner = mid;
@@ -64,11 +67,22 @@ final class BiliVideoDetails {
 
     BiliVideoDetails(String id, JSONObject view) {
         this.id = id;
+        this.view = view;
+        if (BiliSeries.isEpisode(id)) {
+            episode = BiliSeries.findEpisode(view, id);
+            aid = episode.optLong("aid");
+            cid = episode.optLong("cid");
+            bvid = BiliItem.text(episode, "bvid");
+            seconds = (int) (episode.optLong("duration") / 1000);
+            pages = null;
+            index = -1;
+            return;
+        }
+        episode = null;
         bvid = bvid(id);
         if (view == null || !bvid.equals(view.optString("bvid")) || view.optLong("aid") <= 0) {
             throw new IllegalStateException("無法確認影片資料");
         }
-        this.view = view;
         aid = view.optLong("aid");
         pages = view.optJSONArray("pages");
         boolean implicit = id.equals(bvid);

@@ -7,6 +7,10 @@ import android.util.Pair;
 
 import androidx.annotation.Nullable;
 
+import com.liskovsoft.bilibili.BiliDiscovery;
+import com.liskovsoft.bilibili.BiliSeries;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService;
+import com.liskovsoft.smartyoutubetv2.common.misc.BiliCompanion;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
@@ -182,6 +186,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mSectionsMapping.clear();
         mSectionsMapping.put(MediaGroup.TYPE_HOME, new BrowseSection(MediaGroup.TYPE_HOME, getContext().getString(R.string.header_home), BrowseSection.TYPE_ROW, R.drawable.icon_home, false));
         mSectionsMapping.put(MediaGroup.TYPE_TRENDING, new BrowseSection(MediaGroup.TYPE_TRENDING, getContext().getString(R.string.header_trending), BrowseSection.TYPE_ROW, R.drawable.icon_trending));
+        mSectionsMapping.put(SidebarService.REGIONS, new BrowseSection(SidebarService.REGIONS, getContext().getString(R.string.bili_regions), BrowseSection.TYPE_ROW, R.drawable.icon_channels));
+        mSectionsMapping.put(SidebarService.RANKINGS, new BrowseSection(SidebarService.RANKINGS, getContext().getString(R.string.bili_rankings), BrowseSection.TYPE_ROW, R.drawable.icon_queue));
+        mSectionsMapping.put(MediaGroup.TYPE_MOVIES, new BrowseSection(MediaGroup.TYPE_MOVIES, getContext().getString(R.string.bili_series), BrowseSection.TYPE_ROW, R.drawable.icon_playlist));
+        mSectionsMapping.put(MediaGroup.TYPE_SHORTS, new BrowseSection(MediaGroup.TYPE_SHORTS, getContext().getString(R.string.bili_short_videos), BrowseSection.TYPE_GRID, R.drawable.icon_shorts));
+        mSectionsMapping.put(SidebarService.SERVICES, new BrowseSection(SidebarService.SERVICES, getContext().getString(R.string.bili_services), BrowseSection.TYPE_SETTINGS_GRID, R.drawable.icon_notification));
         mSectionsMapping.put(MediaGroup.TYPE_SPORTS, new BrowseSection(MediaGroup.TYPE_SPORTS, getContext().getString(R.string.header_sports), BrowseSection.TYPE_ROW, R.drawable.icon_sports));
         mSectionsMapping.put(MediaGroup.TYPE_LIVE, new BrowseSection(MediaGroup.TYPE_LIVE, getContext().getString(R.string.badge_live), BrowseSection.TYPE_ROW, R.drawable.icon_live));
         mSectionsMapping.put(MediaGroup.TYPE_MY_VIDEOS, new BrowseSection(MediaGroup.TYPE_MY_VIDEOS, getContext().getString(R.string.my_videos), BrowseSection.TYPE_GRID, R.drawable.icon_playlist, true));
@@ -204,6 +213,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private void initRowAndGridMapping() {
         mRowMapping.put(MediaGroup.TYPE_HOME, getContentService().getHomeObserve());
         mRowMapping.put(MediaGroup.TYPE_TRENDING, getContentService().getTrendingObserve());
+        mRowMapping.put(SidebarService.REGIONS, BiliDiscovery.regions());
+        mRowMapping.put(SidebarService.RANKINGS, BiliDiscovery.rankings());
+        mRowMapping.put(MediaGroup.TYPE_MOVIES, BiliSeries.rows());
         mRowMapping.put(MediaGroup.TYPE_SPORTS, getContentService().getSportsObserve());
         mRowMapping.put(MediaGroup.TYPE_LIVE, getContentService().getLiveObserve());
         mRowMapping.put(MediaGroup.TYPE_NEWS, getContentService().getNewsObserve());
@@ -213,6 +225,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         mGridMapping.put(MediaGroup.TYPE_SUBSCRIPTIONS, getContentService().getSubscriptionsObserve());
         mGridMapping.put(MediaGroup.TYPE_HISTORY, getContentService().getHistoryObserve());
+        mGridMapping.put(MediaGroup.TYPE_SHORTS, getContentService().getShortsObserve());
         mGridMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, getContentService().getSubscribedChannelsByNewContentObserve());
         mGridMapping.put(MediaGroup.TYPE_MY_VIDEOS, getContentService().getMyVideosObserve());
     }
@@ -243,6 +256,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void initSettingsGridMapping() {
+        mSettingsGridMapping.put(SidebarService.SERVICES, () -> BiliCompanion.items(getContext()));
         mSettingsGridMapping.put(MediaGroup.TYPE_SETTINGS, () -> mDataSourcePresenter.getSettingItems(getContext()));
     }
 
@@ -525,6 +539,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         enableSection(MediaGroup.TYPE_NEWS, enable);
         enableSection(MediaGroup.TYPE_HOME, enable);
         enableSection(MediaGroup.TYPE_TRENDING, enable);
+        enableSection(SidebarService.REGIONS, enable);
+        enableSection(SidebarService.RANKINGS, enable);
+        enableSection(MediaGroup.TYPE_MOVIES, enable);
+        enableSection(MediaGroup.TYPE_SHORTS, enable);
+        enableSection(SidebarService.SERVICES, enable);
         enableSection(MediaGroup.TYPE_SPORTS, enable);
         enableSection(MediaGroup.TYPE_LIVE, enable);
         enableSection(MediaGroup.TYPE_MY_VIDEOS, enable);

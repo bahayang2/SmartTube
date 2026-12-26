@@ -24,7 +24,8 @@ import java.util.Set;
 import static com.liskovsoft.bilibili.BiliContentPages.*;
 import static com.liskovsoft.mediaserviceinterfaces.data.SearchOptions.*;
 
-final class BiliSearch {
+public final class BiliSearch {
+    public static final int TYPE_ANIME = 1 << 19;
     private static final String HISTORY = "queries";
     private final String query;
     private final int options;
@@ -34,7 +35,8 @@ final class BiliSearch {
     BiliSearch(String query, int options) {
         this.query = query == null ? "" : query.trim();
         this.options = options;
-        kind = has(TYPE_CHANNEL) ? "bili_user" : has(FEATURE_LIVE) ? "live_room" : "video";
+        kind = has(TYPE_CHANNEL) ? "bili_user" : has(FEATURE_LIVE) ? "live_room"
+                : has(TYPE_ANIME) ? "media_bangumi" : has(TYPE_MOVIE) ? "media_ft" : "video";
     }
 
     private boolean has(int option) {
@@ -66,7 +68,6 @@ final class BiliSearch {
         params.put("order", has(SORT_BY_UPLOAD_DATE) ? "pubdate" : has(SORT_BY_VIEW_COUNT) ? "click"
                 : has(SORT_BY_RATING) ? "scores" : "totalrank");
         if (has(DURATION_UNDER_4)) params.put("duration", "1");
-        if (has(TYPE_MOVIE)) params.put("tids", "23");
         LocalDate today = LocalDate.now();
         LocalDate start = has(UPLOAD_DATE_TODAY) ? today : has(UPLOAD_DATE_THIS_WEEK) ? today.with(java.time.DayOfWeek.MONDAY)
                 : has(UPLOAD_DATE_THIS_MONTH) ? today.withDayOfMonth(1) : has(UPLOAD_DATE_THIS_YEAR) ? today.withDayOfYear(1) : null;
@@ -80,17 +81,26 @@ final class BiliSearch {
 
     private BiliGroup page(int page) {
         JSONObject data = data(BiliHttp.wbi(API + "web-interface/wbi/search/type", params(page)));
-        JSONArray rows = rows(data, "result");
+        JSONArray rows = results(data);
         BiliGroup group = new BiliGroup(MediaGroup.TYPE_SEARCH,
-                "bili_user".equals(kind) ? "UP 主" : "live_room".equals(kind) ? "直播" : "影片", items(rows, this::parse));
+                "bili_user".equals(kind) ? "UP 主" : "live_room".equals(kind) ? "直播" :
+                        "media_bangumi".equals(kind) ? "番劇" : "media_ft".equals(kind) ? "影視" : "影片",
+                items(rows, this::parse));
         if (rows.length() > 0 && page < data.optInt("numPages"))
             group.more("search:" + (page + 1), () -> page(page + 1));
         return group;
     }
 
+    static JSONArray results(JSONObject data) {
+        // Search omits "result" for a valid zero-match response.
+        if (!data.has("result") && data.optInt("numResults", -1) == 0) return new JSONArray();
+        return rows(data, "result");
+    }
+
     BiliItem parse(JSONObject row) {
         if ("bili_user".equals(kind)) return BiliItem.channel(row, false);
         if ("live_room".equals(kind)) return BiliItem.live(row);
+        if ("media_bangumi".equals(kind) || "media_ft".equals(kind)) return BiliItem.series(row);
         BiliItem item = BiliItem.video(row);
         if (item == null) return null;
         long seconds = item.getDurationMs() / 1000;

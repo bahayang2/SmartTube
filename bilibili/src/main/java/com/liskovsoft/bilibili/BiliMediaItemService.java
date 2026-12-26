@@ -146,10 +146,18 @@ public final class BiliMediaItemService implements MediaItemService {
     @Override public Observable<Void> savePlaylistObserve(String fid) { return Observable.error(unsupported()); }
     @Override public Observable<Void> savePlaylistObserve(MediaItem item) { return Observable.error(unsupported()); }
 
-    @Override public MediaItemStoryboard getStoryboard(MediaItem item) { return null; }
-    @Override public MediaItemStoryboard getStoryboard(String id) { return null; }
-    @Override public Observable<MediaItemStoryboard> getStoryboardObserve(MediaItem item) { return Observable.empty(); }
-    @Override public Observable<MediaItemStoryboard> getStoryboardObserve(String id) { return Observable.empty(); }
+    @Override public MediaItemStoryboard getStoryboard(MediaItem item) { return getStoryboard(item.getVideoId()); }
+    @Override public MediaItemStoryboard getStoryboard(String id) { return BiliStoryboard.load(id); }
+    @Override public Observable<MediaItemStoryboard> getStoryboardObserve(MediaItem item) {
+        return getStoryboardObserve(item.getVideoId());
+    }
+    @Override public Observable<MediaItemStoryboard> getStoryboardObserve(String id) {
+        return RxHelper.create(emitter -> {
+            MediaItemStoryboard storyboard = getStoryboard(id);
+            if (storyboard != null) emitter.onNext(storyboard);
+            emitter.onComplete();
+        });
+    }
     @Override public FeedbackReasons getFeedbackReasons(String token) { return null; }
     @Override public Observable<FeedbackReasons> getFeedbackReasonsObserve(String token) { return Observable.empty(); }
     @Override public List<String> getFeedbackTokens(FeedbackEndpoint endpoint) { return Collections.emptyList(); }

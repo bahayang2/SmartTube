@@ -54,6 +54,7 @@ final class BiliMetadata implements MediaItemMetadata {
         } else {
             BiliVideoDetails video = BiliVideoDetails.load(id);
             metadata = new BiliMetadata(video);
+            if (video.episode != null) return metadata;
             JSONObject related = optional(() -> BiliHttp.get(API + "web-interface/archive/related?bvid=" + video.bvid));
             if (related != null) metadata.addRelated(video.bvid, related.optJSONArray("data"));
             if (signed) {
@@ -86,11 +87,31 @@ final class BiliMetadata implements MediaItemMetadata {
     BiliMetadata(BiliVideoDetails video) {
         id = video.id;
         JSONObject view = video.view;
+        commentsKey = Long.toString(video.aid);
+        if (video.episode != null) {
+            BiliGroup group = BiliSeries.episodes(view);
+            author = group.getTitle();
+            mid = group.getReloadPageKey();
+            photo = image(BiliItem.text(view, "cover"));
+            title = author + " · " + BiliSeries.episodeTitle(video.episode);
+            description = BiliItem.text(view, "evaluate");
+            durationMs = video.episode.optLong("duration");
+            published = date(video.episode.optLong("pub_time"));
+            subscribed = BiliContentPages.flag(view.optJSONObject("user_status"), "follow");
+            List<MediaItem> episodes = group.getMediaItems();
+            suggestions.add(new BiliGroup(MediaGroup.TYPE_SUGGESTIONS, "選集", episodes).reload(mid));
+            for (int i = 0; i + 1 < episodes.size(); i++) {
+                if (id.equals(episodes.get(i).getVideoId())) {
+                    next = episodes.get(i + 1);
+                    break;
+                }
+            }
+            return;
+        }
         title = view.optString("title");
         description = view.optString("desc");
         published = date(view.optLong("pubdate"));
         durationMs = video.seconds * 1000L;
-        commentsKey = Long.toString(video.aid);
         JSONObject owner = view.optJSONObject("owner");
         if (owner != null) {
             author = owner.optString("name");

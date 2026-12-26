@@ -176,7 +176,8 @@ public class TrackSelectorUtil {
             return null;
         }
 
-        String codec = codecNameFull.toLowerCase();
+        String codec = codecNameFull.toLowerCase(java.util.Locale.ROOT);
+        if (codec.startsWith("hev1") || codec.startsWith("hvc1")) return "hev1";
 
         String[] codecNames = {CODEC_PREFIX_AV1, CODEC_PREFIX_AVC, CODEC_PREFIX_VP9, CODEC_PREFIX_VP09, CODEC_PREFIX_MP4A, CODEC_PREFIX_VORBIS};
 

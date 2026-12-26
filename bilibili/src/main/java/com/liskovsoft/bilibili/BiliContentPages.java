@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import static com.liskovsoft.mediaserviceinterfaces.data.MediaGroup.*;
@@ -43,14 +44,19 @@ final class BiliContentPages {
     }
 
     static List<MediaItem> items(JSONArray rows, Function<JSONObject, BiliItem> parse) {
+        return indexedItems(rows, (row, index) -> parse.apply(row));
+    }
+
+    static List<MediaItem> indexedItems(JSONArray rows, BiFunction<JSONObject, Integer, BiliItem> parse) {
         List<MediaItem> result = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (int i = 0; i < rows.length(); i++) {
             JSONObject row = rows.optJSONObject(i);
             if (row == null) continue;
-            BiliItem item = parse.apply(row);
-            if (item != null && seen.add(item.getVideoId() != null ? item.getVideoId() : item.getChannelId()))
-                result.add(item);
+            BiliItem item = parse.apply(row, i);
+            if (item == null) continue;
+            String id = item.getVideoId() != null ? item.getVideoId() : item.getChannelId();
+            if (seen.add(id != null ? id : item.getPlaylistId())) result.add(item);
         }
         return result;
     }
@@ -135,12 +141,7 @@ final class BiliContentPages {
                     : rows(get(WEB + "newlist?rid=" + rid + "&pn=1&ps=50"), "archives");
             return snapshot(new BiliGroup(type, title, items(rows, BiliItem::video)).reload(key), 0);
         }
-        String path = "region/feed/rcmd?from_region=" + rid + "&request_cnt=15&device=web&plat=30&display_id=" + page;
-        JSONArray rows = rows(get(WEB + path), "archives");
-        BiliGroup group = new BiliGroup(type, title, items(rows, BiliItem::video)).reload(key);
-        if (rows.length() > 0 && page < 100)
-            group.more(key + ":" + (page + 1), () -> region(rid, page + 1));
-        return group;
+        return BiliDiscovery.region(rid, key, page);
     }
 
     static BiliGroup snapshot(BiliGroup source, int start) {
