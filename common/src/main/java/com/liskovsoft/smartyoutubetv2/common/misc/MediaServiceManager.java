@@ -32,7 +32,6 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.bilibili.BiliContentService;
-import com.liskovsoft.bilibili.BiliSearch;
 import com.liskovsoft.bilibili.BiliServiceManager;
 
 import io.reactivex.Observable;
@@ -387,11 +386,11 @@ public class MediaServiceManager implements OnAccountChange {
     }
 
     public void clearSearchHistory() {
-        RxHelper.runAsyncUser(BiliSearch.deleteHistory(null));
+        mContentService.clearSearchHistory();
     }
 
     public void removeSearchTag(String tag) {
-        if (tag != null) RxHelper.runAsyncUser(BiliSearch.deleteHistory(tag));
+        mContentService.removeSearchTag(tag);
     }
 
     public void updateHistory(Video video, long positionMs) {

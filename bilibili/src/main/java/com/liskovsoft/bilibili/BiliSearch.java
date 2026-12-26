@@ -28,8 +28,9 @@ public final class BiliSearch {
     public static final int TYPE_ANIME = 1 << 19;
     private static final String HISTORY = "queries";
     private static volatile boolean historyEnabled;
-    final String owner = BiliSignInService.instance().mid();
-    private final boolean mayRecord = historyEnabled;
+    private static volatile long historyRevision;
+    private final String owner = BiliSignInService.instance().mid();
+    private final long revision = historyRevision;
     private final String query;
     private final int options;
     private final String kind;
@@ -58,7 +59,11 @@ public final class BiliSearch {
             result = BiliContentService.visible(page(1));
         }
         BiliChannels.check(owner);
-        if (remember && mayRecord) update(owner, query, true);
+        if (remember) {
+            synchronized (BiliSearch.class) {
+                if (revision == historyRevision) update(owner, query, true);
+            }
+        }
         return Collections.singletonList(result);
     }
 
@@ -145,24 +150,28 @@ public final class BiliSearch {
         List<String> tags = new ArrayList<>();
         try {
             JSONArray values = new JSONArray(prefs.getString(HISTORY, "[]"));
-            for (int i = 0; i < values.length(); i++) tags.add(values.optString(i));
-        } catch (JSONException malformed) {
-            throw new IllegalStateException("無法讀取搜尋紀錄", malformed);
+            for (int i = 0; i < values.length() && tags.size() < 50; i++) {
+                Object value = values.opt(i);
+                if (value instanceof String && !((String) value).trim().isEmpty()) tags.add((String) value);
+            }
+        } catch (JSONException | ClassCastException malformed) {
+            android.util.Log.w("BiliSearch", "無法讀取本機搜尋紀錄");
         }
         return tags;
     }
 
     public static synchronized void setHistoryEnabled(boolean enabled) {
+        if (historyEnabled != enabled) historyRevision++;
         historyEnabled = enabled;
     }
 
-    public static Runnable deleteHistory(String tag) {
-        String owner = BiliSignInService.instance().mid();
-        return () -> update(owner, tag, false);
+    static long historyRevision() {
+        return historyRevision;
     }
 
     static synchronized void update(String owner, String tag, boolean add) {
         if (add && !historyEnabled) return;
+        if (!add) historyRevision++;
         SharedPreferences prefs = preferences(owner);
         if (tag == null) {
             prefs.edit().remove(HISTORY).apply();
