@@ -6,10 +6,12 @@ import android.content.Context;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.SearchShortcuts;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -21,6 +23,51 @@ public class SidebarService implements ProfileChangeListener {
     public static final int REGIONS = 23;
     public static final int RANKINGS = 24;
     public static final int SERVICES = 25;
+    public static final int MANAGE_SEARCH = 26;
+
+    public static boolean isChannelGroup(long id) {
+        return id == MediaGroup.TYPE_MOVIES || id == MediaGroup.TYPE_SHORTS || id == SERVICES ||
+                id == MediaGroup.TYPE_SPORTS || id == MediaGroup.TYPE_LIVE || id == MediaGroup.TYPE_GAMING ||
+                id == MediaGroup.TYPE_NEWS || id == MediaGroup.TYPE_MUSIC;
+    }
+
+    public static final class SearchSection extends BrowseSection {
+        public final String query;
+
+        private SearchSection(int id, String query) {
+            super(id, query, TYPE_GRID, R.drawable.settings_search);
+            this.query = query;
+        }
+    }
+
+    public void addSearchRows(List<BrowseSection> sections) {
+        int insert = 0;
+        for (int i = 0; i < sections.size(); i++) {
+            int id = sections.get(i).getId();
+            if (isChannelGroup(id)) {
+                insert = i;
+                break;
+            }
+            if (id == MediaGroup.TYPE_HOME || id == MediaGroup.TYPE_TRENDING ||
+                    id == REGIONS || id == RANKINGS) insert = i + 1;
+        }
+        int id = -2; // -1 means no selection. Pinned channels can also have negative hash IDs.
+        for (String query : new SearchShortcuts(mPrefs).queries()) {
+            while (findPinnedItemIndex(id) >= 0) id--;
+            sections.add(insert++, new SearchSection(id--, query));
+        }
+    }
+
+    public void addSearchSections(List<BrowseSection> sections) {
+        addSearchRows(sections);
+        for (int i = 0; i < sections.size(); i++) {
+            if (sections.get(i).getId() == MediaGroup.TYPE_SETTINGS) {
+                sections.add(i, new BrowseSection(MANAGE_SEARCH, mContext.getString(R.string.shortcut_manage),
+                        BrowseSection.TYPE_SETTINGS_GRID, R.drawable.icon_manage_search));
+                break;
+            }
+        }
+    }
     @SuppressLint("StaticFieldLeak")
     private static SidebarService sInstance;
     private final Context mContext;

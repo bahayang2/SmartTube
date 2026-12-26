@@ -25,6 +25,7 @@ import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.SectionHeaderItem;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 public class IconHeaderItemPresenter extends RowHeaderPresenter {
@@ -70,10 +71,10 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         rootView.setFocusable(true);
         // Group captions belong to the first real row, not an extra D-pad stop.
         int position = mSections.indexOf(item);
-        int group = groupFor(headerItem.getId());
+        int group = groupFor(headerItem);
         TextView caption = rootView.findViewById(R.id.header_group);
         boolean startsGroup = position <= 0 ||
-                groupFor(((PageRow) mSections.get(position - 1)).getHeaderItem().getId()) != group;
+                groupFor(((PageRow) mSections.get(position - 1)).getHeaderItem()) != group;
         caption.setVisibility(startsGroup ? View.VISIBLE : View.GONE);
         if (startsGroup) {
             caption.setText(group);
@@ -101,17 +102,21 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         }
     }
 
-    private static int groupFor(long id) {
+    private static int groupFor(HeaderItem header) {
+        long id = header.getId();
+        if (header instanceof SectionHeaderItem &&
+                ((SectionHeaderItem) header).getSection() instanceof SidebarService.SearchSection) {
+            return R.string.shortcut_group;
+        }
         if (id == MediaGroup.TYPE_HOME || id == MediaGroup.TYPE_TRENDING ||
                 id == SidebarService.REGIONS || id == SidebarService.RANKINGS) {
             return R.string.tv_nav_discover;
         }
-        if (id == MediaGroup.TYPE_MOVIES || id == MediaGroup.TYPE_SHORTS || id == SidebarService.SERVICES ||
-                id == MediaGroup.TYPE_SPORTS || id == MediaGroup.TYPE_LIVE || id == MediaGroup.TYPE_GAMING ||
-                id == MediaGroup.TYPE_NEWS || id == MediaGroup.TYPE_MUSIC) {
+        if (SidebarService.isChannelGroup(id)) {
             return R.string.tv_nav_channels;
         }
-        return id == MediaGroup.TYPE_SETTINGS ? R.string.tv_nav_system : R.string.tv_nav_library;
+        return id == MediaGroup.TYPE_SETTINGS || id == SidebarService.MANAGE_SEARCH ?
+                R.string.tv_nav_system : R.string.tv_nav_library;
     }
 
     @Override

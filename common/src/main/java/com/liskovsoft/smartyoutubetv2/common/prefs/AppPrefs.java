@@ -112,6 +112,10 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
         setData(getProfileKey(SIDEBAR_DATA,  true), data);
     }
 
+    public String getSearchShortcutsKey() {
+        return getProfileKey("search_shortcuts", true);
+    }
+
     public String getProfileData(String key) {
         //String data = getData(getProfileKey(key, isMultiProfilesEnabled()));
 

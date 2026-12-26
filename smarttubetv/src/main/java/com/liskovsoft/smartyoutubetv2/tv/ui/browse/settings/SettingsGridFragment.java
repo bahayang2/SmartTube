@@ -104,13 +104,20 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
             return;
         }
 
-        // Always clear (continuation not supported)
-        clear();
-
-        if (group != null) {
-            for (SettingsItem item : group.getItems()) {
-                mSettingsAdapter.add(item);
-            }
+        if (group == null) {
+            clear();
+            return;
+        }
+        if (group.selectedPosition < 0) clear();
+        int index = 0;
+        for (SettingsItem item : group.getItems()) {
+            if (index < mSettingsAdapter.size()) mSettingsAdapter.replace(index, item);
+            else mSettingsAdapter.add(item);
+            index++;
+        }
+        if (index < mSettingsAdapter.size()) mSettingsAdapter.removeItems(index, mSettingsAdapter.size() - index);
+        if (group.selectedPosition >= 0 && group.selectedPosition < index) {
+            setSelectedPosition(group.selectedPosition);
         }
     }
 

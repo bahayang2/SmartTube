@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.common.app.models.data;
 import java.util.List;
 
 public class SettingsGroup {
+    public int selectedPosition = -1;
     private List<SettingsItem> mItems;
     private BrowseSection mCategory;
 

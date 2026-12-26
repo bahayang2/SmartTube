@@ -1,0 +1,7 @@
+<resources>
+    <style name="SearchShortcutDialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:colorBackground">#121B30</item>
+        <item name="colorAccent">#FF88B0</item>
+        <item name="colorControlHighlight">#344364</item>
+    </style>
+</resources>

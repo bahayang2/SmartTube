@@ -1,6 +1,20 @@
 <resources>
     <string name="tv_danmaku">弹幕与聊天室</string>
     <string name="tv_nav_discover">探索</string>
+    <string name="shortcut_group">自定义搜索</string>
+    <string name="shortcut_manage">管理自定义搜索</string>
+    <string name="shortcut_add">新增关键词</string>
+    <string name="shortcut_hint">输入搜索关键词</string>
+    <string name="shortcut_edit">编辑关键词</string>
+    <string name="shortcut_up">上移</string>
+    <string name="shortcut_down">下移</string>
+    <string name="shortcut_delete">删除</string>
+    <string name="shortcut_confirm">从自定义搜索删除“%1$s”？</string>
+    <string name="shortcut_blank">请输入关键词</string>
+    <string name="shortcut_invalid">请输入单行文字，勿使用控制字符</string>
+    <string name="shortcut_duplicate">已有相同的关键词</string>
+    <string name="shortcut_long">关键词最多 100 个字符</string>
+    <string name="shortcut_changed">列表已变更，请重试</string>
     <string name="tv_nav_channels">频道与服务</string>
     <string name="tv_nav_library">我的内容</string>
     <string name="tv_nav_system">系统</string>

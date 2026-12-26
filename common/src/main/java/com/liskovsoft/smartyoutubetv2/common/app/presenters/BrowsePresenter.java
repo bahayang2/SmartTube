@@ -11,6 +11,7 @@ import com.liskovsoft.bilibili.BiliDiscovery;
 import com.liskovsoft.bilibili.BiliSeries;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService;
 import com.liskovsoft.smartyoutubetv2.common.misc.BiliCompanion;
+import com.liskovsoft.smartyoutubetv2.common.misc.SearchShortcutManager;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
@@ -256,8 +257,27 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void initSettingsGridMapping() {
+        mSettingsGridMapping.put(SidebarService.MANAGE_SEARCH, () -> new SearchShortcutManager(getContext(), this::refreshShortcuts).items());
         mSettingsGridMapping.put(SidebarService.SERVICES, () -> BiliCompanion.items(getContext()));
         mSettingsGridMapping.put(MediaGroup.TYPE_SETTINGS, () -> mDataSourcePresenter.getSettingItems(getContext()));
+    }
+
+    private void refreshShortcuts(int position) {
+        if (getView() == null || !isSection(SidebarService.MANAGE_SEARCH)) return;
+        // Keep the active management row and its grid attached while editing.
+        for (BrowseSection section : mSections) {
+            if (section instanceof SidebarService.SearchSection) getView().removeSection(section);
+        }
+        mSections.removeIf(section -> section instanceof SidebarService.SearchSection);
+        getSidebarService().addSearchRows(mSections);
+        for (BrowseSection section : mSections) {
+            if (section instanceof SidebarService.SearchSection) {
+                getView().addSection(findSectionIndex(section.getId()), section);
+            }
+        }
+        SettingsGroup group = SettingsGroup.from(Helpers.get(mSettingsGridMapping.get(SidebarService.MANAGE_SEARCH)), mCurrentSection);
+        group.selectedPosition = position;
+        getView().updateSection(group);
     }
 
     private void initLocalGridMapping() {
@@ -330,6 +350,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     private void initPinnedData() {
         initPinnedSections();
+        getSidebarService().addSearchSections(mSections);
         initPasswordSection();
     }
 
@@ -492,7 +513,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onSectionLongPressed(int sectionId) {
-        SectionMenuPresenter.instance(getContext()).showMenu(findSectionById(sectionId));
+        BrowseSection section = findSectionById(sectionId);
+        if (section instanceof SidebarService.SearchSection) {
+            refresh(false);
+        } else if (sectionId != SidebarService.MANAGE_SEARCH) {
+            SectionMenuPresenter.instance(getContext()).showMenu(section);
+        }
     }
 
     @Override
@@ -637,7 +663,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private void updateSection(BrowseSection section) {
         switch (section.getType()) {
             case BrowseSection.TYPE_GRID:
-                if (mGridMapping.containsKey(section.getId())) {
+                if (section instanceof SidebarService.SearchSection) {
+                    String query = ((SidebarService.SearchSection) section).query;
+                    // Merely moving through the sidebar must not write to search history.
+                    Observable<MediaGroup> results = RxHelper.fromCallable(() -> getContentService().getSearch(query))
+                            .filter(groups -> !groups.isEmpty()).map(groups -> groups.get(0));
+                    updateVideoGrid(section, results, false);
+                } else if (mGridMapping.containsKey(section.getId())) {
                     Observable<MediaGroup> group = mGridMapping.get(section.getId());
                     updateVideoGrid(section, group, section.isAuthOnly());
                 } else if (mLocalGridMappings.containsKey(section.getId())) {
@@ -777,13 +809,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         Disposable updateAction = group
                 .subscribe(
                         mediaGroup -> {
-                            getView().showProgressBar(false);
-
-                            if (getView() == null) {
-                                Log.e(TAG, "Browse view has been unloaded from the memory. Low RAM?");
-                                getViewManager().startView(BrowseView.class);
+                            if (getView() == null || section != mCurrentSection) {
                                 return;
                             }
+                            getView().showProgressBar(false);
 
                             VideoGroup videoGroup = VideoGroup.from(baseGroup, mediaGroup);
                             appendLocalHistory(videoGroup);
@@ -814,6 +843,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        if ((group.getSection() instanceof SidebarService.SearchSection || mCurrentSection instanceof SidebarService.SearchSection)
+                && group.getSection() != mCurrentSection) {
+            return;
+        }
         if (getCurrentSection() != null && mLocalGridMappings.containsKey(getCurrentSection().getId())) {
             Log.d(TAG, "Local grid section doesn't assume a continuation...");
             return;
