@@ -113,14 +113,21 @@ public class IntentExtractor {
     }
 
     public static boolean isStartVoiceCommand(Intent intent) {
-        return intent != null && extractUri(intent) != null && extractUri(intent).toString().contains("launch=voice");
+        return hasCommand(intent, "launch", "voice");
     }
 
     /**
      * Detect Amazon Alexa play command
      */
     public static boolean isInstantPlayCommand(Intent intent) {
-        return intent != null && extractUri(intent) != null && extractUri(intent).toString().contains("method=play");
+        return hasCommand(intent, "method", "play");
+    }
+
+    private static boolean hasCommand(Intent intent, String key, String value) {
+        Uri uri = extractUri(intent);
+        if (uri == null) return false;
+        List<String> values = uri.getQueryParameters(key);
+        return values.size() == 1 && value.equals(values.get(0));
     }
 
     public static boolean hasFinishOnEndedFlag(Intent intent) {
