@@ -88,13 +88,12 @@ final class BiliSocialReader {
     }
 
     void show(String title, boolean bottom) {
-        AlertDialog dialog = BiliSocial.open(builder.setTitle(title));
-        if (action != null) dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> action.run());
-        if (forward != null) dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> forward.run());
-        dialog.setOnDismissListener(d -> {
+        AlertDialog dialog = BiliSocial.open(builder.setTitle(title), () -> {
             closed = true;
             for (Picture picture : pictures) picture.clear();
         });
+        if (action != null) dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> action.run());
+        if (forward != null) dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> forward.run());
         scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> update());
         scroll.requestFocus();
         scroll.post(() -> {

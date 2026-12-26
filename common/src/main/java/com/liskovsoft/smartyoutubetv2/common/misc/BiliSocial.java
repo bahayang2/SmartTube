@@ -22,12 +22,14 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 import io.reactivex.Single;
+import io.reactivex.SingleObserver;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.Disposable;
+import io.reactivex.disposables.SerialDisposable;
 import io.reactivex.schedulers.Schedulers;
 
 public final class BiliSocial {
-    private static boolean sending;
+    private static Disposable sending;
     private final Activity activity;
     private final BiliSocialAccount account;
 
@@ -146,7 +148,7 @@ public final class BiliSocial {
     }
 
     private void confirm(Post post) {
-        if (!current() || sending) return;
+        if (!current() || sending != null) return;
         String message = "帳號 UID " + account.mid() + " 將以「轉發動態」公開分享：\n" + preview(post.label());
         confirmForward(activity, message, () -> send(new BiliSocialAccount.PostTarget(post)));
     }
@@ -165,18 +167,22 @@ public final class BiliSocial {
     }
 
     private void send(BiliSocialAccount.PostTarget target) {
-        if (!current() || sending) return;
-        sending = true;
+        if (!current() || sending != null) return;
         AlertDialog progress = open(new AlertDialog.Builder(activity).setTitle("正在轉發…").setCancelable(false));
+        // Closing the screen cannot undo a submitted repost. Keep it single-flight until the result.
         Single.fromCallable(() -> {
             account.forward(target);
             return true;
         }).subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
-                .subscribe(ok -> sent(progress, true), error -> sent(progress, false));
+                .subscribe(new SingleObserver<Boolean>() {
+                    @Override public void onSubscribe(Disposable request) { sending = request; }
+                    @Override public void onSuccess(Boolean ok) { sent(progress, true); }
+                    @Override public void onError(Throwable error) { sent(progress, false); }
+                });
     }
 
     private void sent(AlertDialog progress, boolean success) {
-        sending = false;
+        sending = null;
         if (!alive() || !progress.isShowing()) return;
         progress.dismiss();
         if (success && account.current()) notice("轉發成功", "已分享到你的動態");
@@ -185,9 +191,10 @@ public final class BiliSocial {
 
     private <T> void load(String title, Callable<T> task, Consumer<T> display) {
         if (!current()) return;
+        SerialDisposable request = new SerialDisposable();
         AlertDialog progress = open(new AlertDialog.Builder(activity).setTitle(title)
-                .setMessage("正在讀取…").setNegativeButton("取消", null));
-        Disposable request = Single.fromCallable(() -> {
+                .setMessage("正在讀取…").setNegativeButton("取消", null), request::dispose);
+        request.set(Single.fromCallable(() -> {
             try {
                 return task.call();
             } catch (Exception error) {
@@ -204,8 +211,7 @@ public final class BiliSocial {
             if (current()) open(new AlertDialog.Builder(activity).setTitle(title)
                     .setMessage("無法讀取。請檢查網路和登入狀態，或稍後再試。")
                     .setNegativeButton("返回", null).setPositiveButton("重試", (d, i) -> load(title, task, display)));
-        });
-        progress.setOnDismissListener(dialog -> request.dispose());
+        }));
     }
 
     private void list(String title, String[] labels, IntConsumer selected) {
@@ -246,9 +252,20 @@ public final class BiliSocial {
     }
 
     static AlertDialog open(AlertDialog.Builder builder) {
+        return open(builder, null);
+    }
+
+    static AlertDialog open(AlertDialog.Builder builder, Runnable cleanup) {
         AlertDialog dialog = builder.create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        MediaServiceManager service = MediaServiceManager.instance();
+        MediaServiceManager.AccountChangeListener changed = account -> dialog.dismiss();
+        dialog.setOnDismissListener(ignored -> {
+            service.removeAccountListener(changed);
+            if (cleanup != null) cleanup.run();
+        });
         dialog.show();
+        service.addAccountListener(changed);
         return dialog;
     }
 }
