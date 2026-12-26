@@ -91,6 +91,10 @@ final class DanmakuOverlay extends View implements SharedPreferences.OnSharedPre
 
     @Override public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
         settings.refresh();
+        // Discard messages accepted by the old filters, not by unrelated style changes.
+        if (live && ("words".equals(key) || "mono".equals(key) || "scroll".equals(key))) {
+            sidebar.setChatReceiver(null);
+        }
         update();
     }
 

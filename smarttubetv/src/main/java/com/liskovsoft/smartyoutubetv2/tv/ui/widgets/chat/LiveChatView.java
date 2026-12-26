@@ -37,6 +37,10 @@ public class LiveChatView extends com.stfalcon.chatkit.messages.MessagesList {
     }
 
     public void setChatReceiver(ChatReceiver chatReceiver) {
+        if (chatReceiver != null && chatReceiver == mChatReceiver) {
+            alignChat();
+            return;
+        }
         if (mChatReceiver != null) {
             mChatReceiver.setCallback(null);
             mChatReceiver = null;
