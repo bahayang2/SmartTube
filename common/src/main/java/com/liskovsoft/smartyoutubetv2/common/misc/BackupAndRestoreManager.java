@@ -5,6 +5,7 @@ import android.content.pm.PackageManager;
 import android.os.Build.VERSION;
 import android.os.Environment;
 import android.os.Handler;
+import android.util.Xml;
 
 import com.liskovsoft.sharedutils.helpers.AppInfoHelpers;
 import com.liskovsoft.sharedutils.helpers.FileHelpers;
@@ -19,9 +20,17 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.HiddenPrefs;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
 
 import io.reactivex.disposables.Disposable;
 
@@ -205,23 +214,13 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
         Log.d(TAG, "App just updated. Restoring data...");
 
         File currentBackup = getBackupCheck(backupName);
-        File sharedPrefsBackupDir = new File(currentBackup, SHARED_PREFS_SUBDIR);
-        File filesBackupDir = new File(currentBackup, FILES_SUBDIR);
-
-        if (FileHelpers.isEmpty(sharedPrefsBackupDir)) {
-            Log.d(TAG, "Oops. Backup folder is empty.");
-            MessageHelpers.showLongMessage(mContext, "Oops. Backup folder is empty.");
+        try {
+            restorePreferences(currentBackup);
+        } catch (IOException | XmlPullParserException | SecurityException error) {
+            Log.e(TAG, "Restore failed: " + error.getMessage());
+            MessageHelpers.showLongMessage(mContext, "無法還原，請檢查備份檔及可用空間");
             return;
         }
-
-        if (mSharedPrefsDir.isDirectory()) {
-            // remove old data
-            FileHelpers.delete(mSharedPrefsDir);
-        }
-
-        FileHelpers.copy(sharedPrefsBackupDir, mSharedPrefsDir);
-        FileHelpers.copy(filesBackupDir, mFilesDir);
-        fixFileNames(mSharedPrefsDir);
 
         MessageHelpers.showMessage(mContext, R.string.msg_done);
 
@@ -230,21 +229,73 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
         new Handler(mContext.getMainLooper()).postDelayed(() -> Runtime.getRuntime().exit(0), 1_000);
     }
 
-    /**
-     * Fix file names from other app versions
-     */
-    private void fixFileNames(File dataDir) {
-        Collection<File> files = FileHelpers.listFileTree(dataDir);
+    private void restorePreferences(File backup) throws IOException, XmlPullParserException {
+        if (backup == null) throw new IOException("Missing backup");
+        File preferences = new File(backup, SHARED_PREFS_SUBDIR);
+        File files = new File(backup, FILES_SUBDIR);
+        if (Files.isSymbolicLink(backup.toPath()) || Files.isSymbolicLink(preferences.toPath())
+                || Files.isSymbolicLink(files.toPath())) throw new IOException("Invalid backup directory");
+        File[] prefs = preferences.listFiles();
+        if (prefs == null) throw new IOException("Missing preferences");
 
-        String suffix = "_preferences.xml";
-        String targetName = mContext.getPackageName() + suffix;
-
-        for (File file : files) {
-            if (file.getName().endsWith(suffix) && !file.getName().endsWith(targetName)) {
-                FileHelpers.copy(file, new File(file.getParentFile(), targetName));
-                FileHelpers.delete(file);
+        // Stage every input before replacing anything. Older exports omit device-local settings.
+        Map<File, File> staged = new LinkedHashMap<>();
+        try {
+            for (File source : prefs) {
+                String name = source.getName();
+                if (name.endsWith("_preferences.xml")) {
+                    name = mContext.getPackageName() + "_preferences.xml";
+                } else if (!name.equals("com.liskovsoft.sharedutils.prefs.GlobalPreferences.xml")) {
+                    continue;
+                }
+                File temp = stage(staged, source, new File(mSharedPrefsDir, name));
+                try (FileInputStream in = new FileInputStream(temp)) {
+                    XmlPullParser parser = Xml.newPullParser();
+                    parser.setInput(in, "UTF-8");
+                    parser.nextTag();
+                    parser.require(XmlPullParser.START_TAG, null, "map");
+                    // A truncated Android pull stream can report END_DOCUMENT with open tags.
+                    while (parser.next() != XmlPullParser.END_TAG || parser.getDepth() != 1) {
+                        if (parser.getEventType() == XmlPullParser.END_DOCUMENT) {
+                            throw new IOException("Incomplete preferences");
+                        }
+                    }
+                    parser.require(XmlPullParser.END_TAG, null, "map");
+                    if (parser.next() != XmlPullParser.END_DOCUMENT) throw new IOException("Unexpected trailing data");
+                }
             }
+            if (staged.isEmpty()) throw new IOException("No recognized preferences");
+            for (String dir : Utils.BACKUP_DIRS) {
+                File folder = new File(files, dir);
+                if (Files.isSymbolicLink(folder.toPath())) throw new IOException("Invalid settings directory");
+                if (!folder.exists()) continue;
+                File[] entries = folder.listFiles();
+                if (entries == null) throw new IOException("Unreadable settings directory");
+                for (File source : entries) {
+                    stage(staged, source, new File(new File(mFilesDir, dir), source.getName()));
+                }
+            }
+            for (Map.Entry<File, File> entry : staged.entrySet()) {
+                Files.move(entry.getValue().toPath(), entry.getKey().toPath(),
+                        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            for (File temp : staged.values()) Files.deleteIfExists(temp.toPath());
         }
+    }
+
+    private static File stage(Map<File, File> staged, File source, File target) throws IOException {
+        if (!source.isFile() || Files.isSymbolicLink(source.toPath()) || staged.containsKey(target)) {
+            throw new IOException("Invalid or duplicate settings file");
+        }
+        File parent = target.getParentFile();
+        if (Files.isSymbolicLink(parent.toPath()) || Files.isSymbolicLink(target.toPath())
+                || (target.exists() && !target.isFile())) throw new IOException("Invalid settings destination");
+        Files.createDirectories(parent.toPath());
+        File temp = File.createTempFile("restore", ".tmp", parent);
+        staged.put(target, temp);
+        Files.copy(source.toPath(), temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        return temp;
     }
 
     private void verifyStoragePermissionsAndReturn() {
