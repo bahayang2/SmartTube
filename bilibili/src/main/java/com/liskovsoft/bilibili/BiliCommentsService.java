@@ -29,7 +29,12 @@ public final class BiliCommentsService implements CommentsService {
     }
 
     @Override public Observable<Void> toggleLikeObserve(String key) {
-        return RxHelper.fromRunnable(() -> new BiliActions().toggleCommentLike(key));
+        try {
+            BiliActions action = new BiliActions();
+            return RxHelper.fromRunnable(() -> action.toggleCommentLike(key));
+        } catch (IllegalStateException guest) {
+            return Observable.error(guest);
+        }
     }
 
     @Override public Observable<Void> toggleDislikeObserve(String key) {

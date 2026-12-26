@@ -32,6 +32,7 @@ public class CommentsController extends BasePlayerController {
 
     private static final String TAG = CommentsController.class.getSimpleName();
     private Disposable mCommentsAction;
+    private Disposable mLikeAction;
     private String mLiveChatKey;
     private String mCommentsKey;
     private String mTitle;
@@ -188,12 +189,14 @@ public class CommentsController extends BasePlayerController {
     @Override
     public void onEngineReleased() {
         disposeActions();
+        RxHelper.disposeActions(mLikeAction);
         mBackup = null;
     }
 
     @Override
     public void onFinish() {
         disposeActions();
+        RxHelper.disposeActions(mLikeAction);
     }
 
     private void disposeActions() {
@@ -222,13 +225,16 @@ public class CommentsController extends BasePlayerController {
     }
 
     private void toggleLike(CommentsReceiver receiver, CommentItem commentItem) {
-        MyCommentItem myCommentItem = MyCommentItem.from(commentItem);
-        myCommentItem.setLiked(!myCommentItem.isLiked());
-
-        receiver.sync(myCommentItem);
-
-        RxHelper.execute(
-                getCommentsService().toggleLikeObserve(commentItem.getNestedCommentsKey()), e -> MessageHelpers.showMessage(getContext(), e.getMessage()));
+        String key = commentItem.getNestedCommentsKey();
+        if (key == null || RxHelper.isAnyActionRunning(mLikeAction)) return;
+        mLikeAction = RxHelper.execute(getCommentsService().toggleLikeObserve(key),
+                error -> MessageHelpers.showMessage(getContext(), error.getMessage()),
+                () -> {
+                    MyCommentItem updated = MyCommentItem.from(commentItem);
+                    updated.setLiked(!updated.isLiked());
+                    mBackup = null;
+                    receiver.sync(updated);
+                });
     }
 
     private static final class MyCommentItem implements CommentItem {
