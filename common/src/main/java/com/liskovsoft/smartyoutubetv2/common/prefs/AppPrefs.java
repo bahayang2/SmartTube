@@ -2,8 +2,8 @@ package com.liskovsoft.smartyoutubetv2.common.prefs;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.text.TextUtils;
 
+import com.liskovsoft.bilibili.BiliSignInService;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.sharedutils.misc.WeakHashSet;
 import com.liskovsoft.sharedutils.prefs.SharedPreferencesBase;
@@ -16,7 +16,6 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
     private static final String PREFS_DIR = "app_prefs";
     @SuppressLint("StaticFieldLeak")
     private static AppPrefs sInstance;
-    private static final String ANONYMOUS_PROFILE_NAME = "anonymous";
     private static final String MULTI_PROFILES = "multi_profiles";
     private static final String STATE_UPDATER_DATA = "state_updater_data";
     private static final String CHANNEL_GROUP_DATA = "channel_group_data";
@@ -24,7 +23,7 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
     private static final String VIEW_MANAGER_DATA = "view_manager_data";
     private static final String WEB_PROXY_URI = "web_proxy_uri";
     private static final String WEB_PROXY_ENABLED = "web_proxy_enabled";
-    private static final String LAST_PROFILE_NAME = "last_profile_name";
+    private String mProfileId;
     private String mBootResolution;
     private final WeakHashSet<ProfileChangeListener> mListeners = new WeakHashSet<>();
 
@@ -41,11 +40,12 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
 
     private void initProfiles() {
         MediaServiceManager.instance().addAccountListener(this);
+        selectProfile();
     }
 
     @Override
     public void onAccountChanged(Account account) {
-        selectProfile(account);
+        selectProfile();
         onProfileChanged();
     }
 
@@ -149,18 +149,8 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
         putBoolean(WEB_PROXY_ENABLED, enabled);
     }
 
-    private String getProfileName() {
-        return getString(LAST_PROFILE_NAME, null);
-    }
-
-    private void setProfileName(String profileName) {
-        putString(LAST_PROFILE_NAME, profileName);
-    }
-
-    private void selectProfile(Account account) {
-        String profileName = account != null && account.getName() != null ? account.getName().replace(" ", "_") : ANONYMOUS_PROFILE_NAME;
-
-        setProfileName(profileName);
+    private void selectProfile() {
+        mProfileId = BiliSignInService.instance().mid();
     }
 
     private void onProfileChanged() {
@@ -183,22 +173,9 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
         mListeners.remove(listener);
     }
 
-    //private String getProfileKey(String key) {
-    //    String profileName = getProfileName();
-    //    if (!TextUtils.isEmpty(profileName)) {
-    //        key = profileName + "_" + key;
-    //    }
-    //
-    //    return key;
-    //}
-
     private String getProfileKey(String key, boolean isMultiProfilesEnabled) {
-        String profileName = getProfileName();
-        if (!TextUtils.isEmpty(profileName) && isMultiProfilesEnabled) {
-            key = profileName + "_" + key;
-        }
-
-        return key;
+        // Legacy display-name keys cannot prove ownership. Never claim them for a different UID.
+        return !mProfileId.isEmpty() && isMultiProfilesEnabled ? "uid-" + mProfileId + "." + key : key;
     }
     
     @Override
