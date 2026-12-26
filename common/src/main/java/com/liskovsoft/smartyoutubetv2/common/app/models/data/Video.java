@@ -23,6 +23,7 @@ import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
+import com.liskovsoft.bilibili.BiliMetadata;
 import com.liskovsoft.bilibili.ServiceHelper;
 
 import java.lang.ref.WeakReference;
@@ -774,6 +775,9 @@ public final class Video {
             metadataTitle = metadata.getTitle();
         }
         metadataSecondTitle = metadata.getSecondTitle();
+        if (TextUtils.isEmpty(cardImageUrl) && metadata instanceof BiliMetadata) {
+            cardImageUrl = ((BiliMetadata) metadata).getCardImageUrl();
+        }
         // NOTE: Upcoming videos metadata wrongly reported as live (live == true, upcoming == false)
         //isLive = metadata.isLive();
         //isUpcoming = metadata.isUpcoming();

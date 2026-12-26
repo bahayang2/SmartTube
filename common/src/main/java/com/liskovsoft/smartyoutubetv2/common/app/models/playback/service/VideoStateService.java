@@ -150,6 +150,11 @@ public class VideoStateService implements ProfileChangeListener {
         }
 
         public State(Video video, long positionMs, long durationMs, float speed) {
+            // Direct links have playback metadata but no original browse card.
+            if (video.title == null || video.title.isEmpty()) {
+                video.title = video.getTitleFull();
+                if (video.secondTitle == null) video.secondTitle = video.getSecondTitleFull();
+            }
             this.video = video;
             this.positionMs = positionMs;
             this.durationMs = durationMs;

@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 
 import static com.liskovsoft.bilibili.BiliVideoDetails.API;
 
-final class BiliMetadata implements MediaItemMetadata {
+public final class BiliMetadata implements MediaItemMetadata {
     private final String id;
     private final List<MediaGroup> suggestions = new ArrayList<>();
     private String title, description, author, photo, mid, views, likes, published, commentsKey, followers;
@@ -33,6 +33,7 @@ final class BiliMetadata implements MediaItemMetadata {
     private MediaItem next;
     private BiliGroup partsGroup;
     private String audienceLabel;
+    private String cardImage;
     private BiliPlaylistContext playlist;
 
     static BiliMetadata load(String id) {
@@ -93,6 +94,8 @@ final class BiliMetadata implements MediaItemMetadata {
             author = group.getTitle();
             mid = group.getReloadPageKey();
             photo = image(BiliItem.text(view, "cover"));
+            cardImage = BiliItem.firstImage(video.episode, "cover");
+            if (cardImage == null) cardImage = photo;
             title = author + " · " + BiliSeries.episodeTitle(video.episode);
             description = BiliItem.text(view, "evaluate");
             durationMs = video.episode.optLong("duration");
@@ -109,6 +112,8 @@ final class BiliMetadata implements MediaItemMetadata {
             return;
         }
         title = view.optString("title");
+        if (video.index >= 0) cardImage = BiliItem.firstImage(video.pages.optJSONObject(video.index), "first_frame");
+        if (cardImage == null) cardImage = BiliItem.firstImage(view, "pic", "cover");
         description = view.optString("desc");
         published = date(view.optLong("pubdate"));
         durationMs = video.seconds * 1000L;
@@ -141,6 +146,7 @@ final class BiliMetadata implements MediaItemMetadata {
         mid = Long.toString(room.optLong("uid"));
         live = room.optInt("live_status") == 1;
         title = room.optString("title");
+        cardImage = BiliItem.firstImage(room, "user_cover", "cover", "show_cover", "system_cover", "keyframe");
         description = room.optString("description");
         audienceLabel = BiliItem.text(room.optJSONObject("watched_show"), "text_large");
         long attention = room.optLong("attention", -1);
@@ -218,6 +224,7 @@ final class BiliMetadata implements MediaItemMetadata {
         return https.matches("https://[a-zA-Z0-9.-]+\\.(hdslb|biliimg|bilibili)\\.com/[^\\s]+") ? https : null;
     }
 
+    public String getCardImageUrl() { return cardImage; }
     @Override public String getTitle() { return title; }
     @Override public CharSequence getSecondTitle() {
         List<String> parts = new ArrayList<>();

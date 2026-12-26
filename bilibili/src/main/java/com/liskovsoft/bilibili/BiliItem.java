@@ -52,7 +52,7 @@ public final class BiliItem implements MediaItem {
         return url.matches("https://[a-zA-Z0-9.-]+\\.(hdslb|biliimg|bilibili)\\.com/[^\\s]+") ? url : null;
     }
 
-    private static String firstImage(JSONObject row, String... fields) {
+    static String firstImage(JSONObject row, String... fields) {
         for (String field : fields) {
             if (row.isNull(field)) continue;
             String url = image(row.optString(field).trim());
