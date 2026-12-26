@@ -4,7 +4,7 @@
 
 在 Android TV 或电视盒子上，用遥控器看哔哩哔哩。这个非官方版本基于 [SmartTube](https://github.com/yuliskov/SmartTube)，保留了电视界面和播放器，改用哔哩哔哩的内容、播放服务和账号登录。项目独立维护，不代表哔哩哔哩或 SmartTube 原团队。
 
-**[下载电视版 APK · 33.03 QA](https://github.com/bahayang2/SmartTube/releases/download/v33.03-bilibili-qa.1/SmartTube-Bilibili-33.03-sidebar-QA.apk)** · [版本说明与 SHA-256 校验值](https://github.com/bahayang2/SmartTube/releases/tag/v33.03-bilibili-qa.1)
+**[下载电视版 APK · 33.03 正式版](https://github.com/bahayang2/SmartTube/releases/download/v33.03-bilibili-qa.1/SmartTube-Bilibili-33.03-sidebar-QA.apk)** · [版本说明与 SHA-256 校验值](https://github.com/bahayang2/SmartTube/releases/tag/v33.03-bilibili-qa.1)
 
 ## 在电视上安装
 
@@ -12,7 +12,7 @@
 2. 通过 U 盘等方式将 APK 传到电视，在文件管理器中打开，按 Android 提示完成安装。从应用列表打开 **SmartTube · Bilibili**。
 3. 游客可以直接浏览公开视频。如需查看关注动态、收藏、稍后再看和观看历史，请打开 **设置 → 帐号**，用手机上的哔哩哔哩 App 扫描电视上的二维码，再在手机上确认登录。
 
-> **测试版：** 这是使用 Android 调试密钥签名的 Release 构建，包名为 `app.smarttube.bilibili`。签名相同才能覆盖安装。如果签名不同，请先备份设置再考虑卸载；卸载会清除本地应用数据。
+> **更新提醒：** 此版本使用 Android 调试密钥签名，包名为 `app.smarttube.bilibili`。签名相同才能覆盖安装。如果签名不同，请先备份设置再考虑卸载；卸载会清除本地应用数据。
 
 ## 遥控器操作指南
 

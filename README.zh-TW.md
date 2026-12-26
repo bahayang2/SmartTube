@@ -4,7 +4,7 @@
 
 在 Android TV 或電視盒上，用遙控器看嗶哩嗶哩。這個非官方版本以 [SmartTube](https://github.com/yuliskov/SmartTube) 為基礎，保留電視介面與播放器，改用嗶哩嗶哩的內容、播放服務和帳號登入。專案獨立維護，不代表嗶哩嗶哩或 SmartTube 原團隊。
 
-**[下載電視版 APK · 33.03 QA](https://github.com/bahayang2/SmartTube/releases/download/v33.03-bilibili-qa.1/SmartTube-Bilibili-33.03-sidebar-QA.apk)** · [版本說明與 SHA-256 校驗碼](https://github.com/bahayang2/SmartTube/releases/tag/v33.03-bilibili-qa.1)
+**[下載電視版 APK · 33.03 正式版](https://github.com/bahayang2/SmartTube/releases/download/v33.03-bilibili-qa.1/SmartTube-Bilibili-33.03-sidebar-QA.apk)** · [版本說明與 SHA-256 校驗碼](https://github.com/bahayang2/SmartTube/releases/tag/v33.03-bilibili-qa.1)
 
 ## 在電視上安裝
 
@@ -12,7 +12,7 @@
 2. 用 USB 隨身碟等方式將 APK 傳到電視，在檔案管理員開啟，依 Android 提示完成安裝。從應用程式清單開啟 **SmartTube · Bilibili**。
 3. 訪客可直接瀏覽公開影片。若要查看關注動態、收藏、稍後觀看與觀看紀錄，請開啟 **設定 → 帳戶**，用手機上的嗶哩嗶哩 App 掃描電視上的 QR Code，再於手機確認登入。
 
-> **測試版：** 這是使用 Android 偵錯金鑰簽署的 Release 建置，套件名稱為 `app.smarttube.bilibili`。簽章相同才能覆蓋安裝。如果簽章不同，請先備份設定再考慮解除安裝；解除安裝會清除本機資料。
+> **更新提醒：** 此版本使用 Android 偵錯金鑰簽署，套件名稱為 `app.smarttube.bilibili`。簽章相同才能覆蓋安裝。如果簽章不同，請先備份設定再考慮解除安裝；解除安裝會清除本機資料。
 
 ## 遙控器操作指南
 
