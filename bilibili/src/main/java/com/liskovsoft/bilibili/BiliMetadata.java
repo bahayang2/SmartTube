@@ -153,9 +153,11 @@ final class BiliMetadata implements MediaItemMetadata {
 
     private void addParts(BiliVideoDetails video) {
         List<MediaItem> parts = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
         for (int i = 0; i < video.pages.length(); i++) {
             JSONObject page = video.pages.optJSONObject(i);
-            if (page == null || page.optLong("cid") <= 0) continue;
+            long cid = page == null ? 0 : page.optLong("cid");
+            if (cid <= 0 || !seen.add(cid)) continue;
             Map<String, Object> row = new HashMap<>();
             row.put("bvid", video.bvid);
             row.put("title", video.partTitle(i));
@@ -163,7 +165,7 @@ final class BiliMetadata implements MediaItemMetadata {
             String frame = image(BiliItem.text(page, "first_frame"));
             row.put("pic", frame != null ? frame : video.view.optString("pic"));
             row.put("pubdate", video.view.optLong("pubdate"));
-            MediaItem item = BiliItem.video(new JSONObject(row), video.view.optJSONObject("owner"), page.optString("cid"));
+            MediaItem item = BiliItem.video(new JSONObject(row), video.view.optJSONObject("owner"), Long.toString(cid));
             if (item == null) continue;
             parts.add(item);
             if (next == null && i > video.index) next = item;
