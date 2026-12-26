@@ -114,18 +114,16 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     private int getDefaultSectionIndex(int sectionId) {
-        int index = -1;
-
-        Collection<Integer> values = mDefaultSections.values();
-
-        for (int item : values) {
-            index++;
+        int index = 0;
+        for (int item : mDefaultSections.values()) {
             if (item == sectionId) {
-                break;
+                return index;
+            }
+            if (isSectionPinned(item)) {
+                index++;
             }
         }
-
-        return index;
+        return -1;
     }
 
     /**
@@ -265,6 +263,8 @@ public class SidebarService implements ProfileChangeListener {
         for (int sectionId : mDefaultSections.values()) {
             // Hidden sections
             enableSection(sectionId, !Helpers.equalsAny(sectionId, new int[] {
+                    SERVICES,
+                    MediaGroup.TYPE_MY_VIDEOS,
                     MediaGroup.TYPE_PLAYBACK_QUEUE,
                     MediaGroup.TYPE_BLOCKED_CHANNELS
             }));
@@ -309,7 +309,14 @@ public class SidebarService implements ProfileChangeListener {
             enableSection(RANKINGS, true);
             enableSection(MediaGroup.TYPE_MOVIES, true);
             enableSection(MediaGroup.TYPE_SHORTS, true);
-            enableSection(SERVICES, true);
+        }
+
+        // Migrate each old default independently so earlier opt-ins survive upgrades.
+        if (!Helpers.parseBoolean(split, 4, false)) {
+            enableSection(SERVICES, false);
+        }
+        if (!Helpers.parseBoolean(split, 5, false)) {
+            enableSection(MediaGroup.TYPE_MY_VIDEOS, false);
         }
 
         // Backward compatibility
@@ -332,7 +339,7 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     public void persistState() {
-        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled, true));
+        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled, true, true, true));
     }
 
     @Override

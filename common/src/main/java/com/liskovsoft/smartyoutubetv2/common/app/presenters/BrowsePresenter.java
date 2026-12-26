@@ -543,10 +543,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         enableSection(SidebarService.RANKINGS, enable);
         enableSection(MediaGroup.TYPE_MOVIES, enable);
         enableSection(MediaGroup.TYPE_SHORTS, enable);
-        enableSection(SidebarService.SERVICES, enable);
+        if (!enable) {
+            enableSection(SidebarService.SERVICES, false);
+            enableSection(MediaGroup.TYPE_MY_VIDEOS, false);
+        }
         enableSection(MediaGroup.TYPE_SPORTS, enable);
         enableSection(MediaGroup.TYPE_LIVE, enable);
-        enableSection(MediaGroup.TYPE_MY_VIDEOS, enable);
     }
 
     public void enableSection(int sectionId, boolean enable) {
