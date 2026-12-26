@@ -2,7 +2,9 @@ package com.liskovsoft.bilibili;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** One verified archive part or PGC episode. */
 final class BiliVideoDetails {
@@ -79,7 +81,8 @@ final class BiliVideoDetails {
             try {
                 archive = BiliHttp.get(API + "web-interface/view?bvid=" + key).optJSONObject("data");
             } catch (IllegalStateException unavailable) {
-                if (archive == null || !"Bilibili HTTP 412".equals(unavailable.getMessage())) throw unavailable;
+                if (!"Bilibili HTTP 412".equals(unavailable.getMessage())) throw unavailable;
+                if (archive == null) archive = playerArchive(id, key);
             }
         }
         BiliVideoDetails result = new BiliVideoDetails(id, archive);
@@ -87,6 +90,41 @@ final class BiliVideoDetails {
         loadedAt = System.nanoTime();
         last = result;
         return result;
+    }
+
+    // A page list alone has no archive ID. Cross-check the selected part with the player.
+    private static JSONObject playerArchive(String id, String bv) {
+        JSONArray pages = BiliHttp.get(API + "player/pagelist?bvid=" + bv).optJSONArray("data");
+        String wanted = id.equals(bv) ? null : id.substring(bv.length() + 1);
+        for (int i = 0; pages != null && i < pages.length(); i++) {
+            JSONObject page = pages.optJSONObject(i);
+            if (page == null || page.optInt("page") != i + 1 || page.optLong("cid") <= 0) continue;
+            String cid = page.optString("cid");
+            if (wanted == null ? i != 0 : !wanted.equals(cid)) continue;
+            Map<String, String> params = new HashMap<>();
+            params.put("bvid", bv);
+            params.put("cid", cid);
+            JSONObject player = BiliHttp.wbi(API + "player/wbi/v2", params).optJSONObject("data");
+            return verifiedArchive(bv, pages, i, player);
+        }
+        throw new IllegalStateException("找不到指定的分 P");
+    }
+
+    static JSONObject verifiedArchive(String bv, JSONArray pages, int index, JSONObject player) {
+        JSONObject page = pages.optJSONObject(index);
+        if (page == null || player == null || !bv.equals(player.optString("bvid"))
+                || player.optLong("aid") <= 0 || player.optLong("cid") <= 0
+                || page.optLong("cid") != player.optLong("cid") || player.optInt("page_no") != index + 1
+                || BiliContentPages.flag(player, "is_ugc_pay_preview")
+                || BiliContentPages.flag(player, "is_upower_exclusive")) {
+            throw new IllegalStateException("無法確認影片資料或播放權限");
+        }
+        Map<String, Object> view = new HashMap<>();
+        view.put("bvid", bv);
+        view.put("aid", player.optLong("aid"));
+        view.put("pages", pages);
+        view.put("title", pages.length() == 1 && !BiliItem.text(page, "part").isEmpty() ? page.optString("part") : bv);
+        return new JSONObject(view);
     }
 
     BiliVideoDetails(String id, JSONObject view) {
