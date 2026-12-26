@@ -81,10 +81,12 @@ public final class BiliMediaItemService implements MediaItemService {
         }
     }
     @Override public Observable<Void> updateHistoryPositionObserve(MediaItem item, float seconds) {
-        return RxHelper.fromRunnable(() -> updateHistoryPosition(item, seconds));
+        return updateHistoryPositionObserve(item.getVideoId(), seconds);
     }
     @Override public Observable<Void> updateHistoryPositionObserve(String id, float seconds) {
-        return RxHelper.fromRunnable(() -> updateHistoryPosition(id, seconds));
+        BiliSession login = BiliSignInService.instance().currentSession();
+        if (login == null || id == null || id.startsWith("live:") || id.startsWith("ep:")) return Observable.empty();
+        return BiliActions.observe(login, action -> action.history(id, seconds));
     }
 
     @Override public void setLike(MediaItem item) { new BiliActions().like(item.getVideoId(), true); }
@@ -94,22 +96,24 @@ public final class BiliMediaItemService implements MediaItemService {
     @Override public void subscribe(String mid) { new BiliActions().follow(mid, true); }
     @Override public void unsubscribe(String mid) { new BiliActions().follow(mid, false); }
     @Override public Observable<Void> setLikeObserve(MediaItem item) {
-        return RxHelper.fromRunnable(() -> setLike(item));
+        String id = item.getVideoId();
+        return BiliActions.observe(action -> action.like(id, true));
     }
     @Override public Observable<Void> removeLikeObserve(MediaItem item) {
-        return RxHelper.fromRunnable(() -> removeLike(item));
+        String id = item.getVideoId();
+        return BiliActions.observe(action -> action.like(id, false));
     }
     @Override public Observable<Void> subscribeObserve(MediaItem item) {
-        return RxHelper.fromRunnable(() -> subscribe(item));
+        return subscribeObserve(item.getChannelId());
     }
     @Override public Observable<Void> unsubscribeObserve(MediaItem item) {
-        return RxHelper.fromRunnable(() -> unsubscribe(item));
+        return unsubscribeObserve(item.getChannelId());
     }
     @Override public Observable<Void> subscribeObserve(String mid) {
-        return RxHelper.fromRunnable(() -> subscribe(mid));
+        return BiliActions.observe(action -> action.follow(mid, true));
     }
     @Override public Observable<Void> unsubscribeObserve(String mid) {
-        return RxHelper.fromRunnable(() -> unsubscribe(mid));
+        return BiliActions.observe(action -> action.follow(mid, false));
     }
 
     @Override public List<PlaylistInfo> getPlaylistsInfo(String id) { return new BiliFavorites().list(id); }
@@ -120,25 +124,25 @@ public final class BiliMediaItemService implements MediaItemService {
         return RxHelper.fromCallable(() -> getPlaylistsInfo(id));
     }
     @Override public Observable<Void> addToPlaylistObserve(String fid, String id) {
-        return RxHelper.fromRunnable(() -> new BiliFavorites().change(fid, id, true));
+        return BiliActions.observe(action -> new BiliFavorites(action).change(fid, id, true));
     }
     @Override public Observable<Void> addToPlaylistObserve(String fid, MediaItem item) {
         return addToPlaylistObserve(fid, item.getVideoId());
     }
     @Override public Observable<Void> removeFromPlaylistObserve(String fid, String id) {
-        return RxHelper.fromRunnable(() -> removeFromPlaylist(fid, id));
+        return BiliActions.observe(action -> new BiliFavorites(action).change(fid, id, false));
     }
     @Override public Observable<Void> createPlaylistObserve(String name, MediaItem item) {
         return createPlaylistObserve(name, item == null ? null : item.getVideoId());
     }
     @Override public Observable<Void> createPlaylistObserve(String name, String id) {
-        return RxHelper.fromRunnable(() -> new BiliFavorites().create(name, id));
+        return BiliActions.observe(action -> new BiliFavorites(action).create(name, id));
     }
     @Override public Observable<Void> renamePlaylistObserve(String fid, String name) {
-        return RxHelper.fromRunnable(() -> renamePlaylist(fid, name));
+        return BiliActions.observe(action -> new BiliFavorites(action).rename(fid, name));
     }
     @Override public Observable<Void> removePlaylistObserve(String fid) {
-        return RxHelper.fromRunnable(() -> removePlaylist(fid));
+        return BiliActions.observe(action -> new BiliFavorites(action).delete(fid));
     }
 
     private static UnsupportedOperationException unsupported() {

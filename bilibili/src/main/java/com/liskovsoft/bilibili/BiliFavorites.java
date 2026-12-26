@@ -16,7 +16,15 @@ import static com.liskovsoft.bilibili.BiliLibrary.LATER;
 final class BiliFavorites {
     private static final String FOLDER = "v3/fav/folder/";
     private static final String TO_VIEW = "v2/history/toview";
-    private final BiliActions account = new BiliActions();
+    private final BiliActions account;
+
+    BiliFavorites() {
+        this(new BiliActions());
+    }
+
+    BiliFavorites(BiliActions account) {
+        this.account = account;
+    }
 
     private static final class Entry implements PlaylistInfo {
         final String id, title;

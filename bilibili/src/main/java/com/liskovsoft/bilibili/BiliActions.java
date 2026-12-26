@@ -1,6 +1,9 @@
 package com.liskovsoft.bilibili;
 
 import org.json.JSONObject;
+import com.liskovsoft.sharedutils.rx.RxHelper;
+import java.util.function.Consumer;
+import io.reactivex.Observable;
 
 import static com.liskovsoft.bilibili.BiliVideoDetails.API;
 
@@ -11,11 +14,28 @@ final class BiliActions {
     final String csrf;
 
     BiliActions() {
-        login = BiliSignInService.instance().currentSession();
+        this(BiliSignInService.instance().currentSession());
+    }
+
+    private BiliActions(BiliSession login) {
+        this.login = login;
         if (login == null || !BiliItem.numeric(login.mid) || login.cookie.isEmpty())
             throw new IllegalStateException("請先登入 Bilibili");
         mid = login.mid;
         csrf = login.csrf;
+    }
+
+    static Observable<Void> observe(Consumer<BiliActions> operation) {
+        return observe(BiliSignInService.instance().currentSession(), operation);
+    }
+
+    static Observable<Void> observe(BiliSession login, Consumer<BiliActions> operation) {
+        if (login == null) return Observable.error(new IllegalStateException("請先登入 Bilibili"));
+        return RxHelper.fromRunnable(() -> {
+            BiliActions action = new BiliActions(login);
+            action.checkSession();
+            operation.accept(action);
+        });
     }
 
     void checkSession() {
