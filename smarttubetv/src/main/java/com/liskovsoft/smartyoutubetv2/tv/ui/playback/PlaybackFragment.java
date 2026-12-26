@@ -906,6 +906,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
         mExoPlayerController.setVideo(video);
 
+        // Bilibili's title can arrive after ExoPlayer has already published the timeline.
+        if (mMediaSessionConnector != null) {
+            mMediaSessionConnector.invalidateMediaSessionMetadata();
+        }
+
         if (mPlayerGlue != null && video != null) {
             // Preserve player formatting
             mPlayerGlue.setTitle(video.getTitleFull() != null ? video.getTitleFull() : "...");
