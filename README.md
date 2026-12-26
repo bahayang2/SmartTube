@@ -6,6 +6,8 @@ Watch Bilibili on Android TV and TV boxes with a remote. This unofficial fork of
 
 **[Download the TV APK · 33.03](https://github.com/bahayang2/SmartTube/releases/download/v33.03-bilibili-qa.1/SmartTube-Bilibili-33.03-sidebar-QA.apk)** · [Release notes and SHA-256](https://github.com/bahayang2/SmartTube/releases/tag/v33.03-bilibili-qa.1)
 
+![SmartTube · Bilibili home screen on Max1-A showing the sidebar, recommendations and popular videos](images/bilibili-tv-home.png)
+
 ## Install on a TV
 
 1. Check that your device runs **Android 8.0 (API 26) or later**. The universal APK includes ARMv7, ARM64 and x86. Use a remote with a directional pad, OK and Back.

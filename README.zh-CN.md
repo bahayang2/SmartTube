@@ -6,6 +6,8 @@
 
 **[下载电视版 APK · 33.03 正式版](https://github.com/bahayang2/SmartTube/releases/download/v33.03-bilibili-qa.1/SmartTube-Bilibili-33.03-sidebar-QA.apk)** · [版本说明与 SHA-256 校验值](https://github.com/bahayang2/SmartTube/releases/tag/v33.03-bilibili-qa.1)
 
+![Max1-A 实机上的 SmartTube · Bilibili 首页，显示侧边栏、为你推荐和热门视频](images/bilibili-tv-home.png)
+
 ## 在电视上安装
 
 1. 确认设备运行 **Android 8.0（API 26）或更高版本**。通用 APK 支持 ARMv7、ARM64 和 x86。遥控器需要有方向键、确认键和返回键。
