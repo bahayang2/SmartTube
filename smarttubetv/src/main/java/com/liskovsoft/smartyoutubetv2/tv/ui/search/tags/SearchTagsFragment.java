@@ -298,10 +298,13 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         if (searchText != null && !searchText.trim().isEmpty()) {
             setSearchQuery(searchText, true);
         } else {
-            selectAllText();
-            loadSearchTags("");
-            // Show suggested videos on empty search
-            loadSearchResult("");
+            if (!enableRecognition && !TextUtils.isEmpty(getSearchBarText())) {
+                clearSearch();
+                setSearchQuery("", false); // onQueryTextChange reloads recent searches.
+            } else {
+                selectAllText();
+                loadSearchTags("");
+            }
 
             if (enableRecognition && isRecognitionAvailable()) {
                 startRecognition();
