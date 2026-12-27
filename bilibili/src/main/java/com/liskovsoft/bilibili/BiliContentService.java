@@ -154,7 +154,7 @@ public final class BiliContentService implements ContentService {
                     group = row.get();
                 } catch (IllegalStateException unavailable) {
                     failure = unavailable;
-                    android.util.Log.w("BiliSections", unavailable.getMessage());
+                    BiliPlatform.warn("BiliSections", unavailable.getMessage());
                     continue;
                 }
                 emitter.onNext(Collections.singletonList(group));

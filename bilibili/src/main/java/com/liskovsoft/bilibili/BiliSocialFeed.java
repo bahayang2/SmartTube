@@ -1,8 +1,5 @@
 package com.liskovsoft.bilibili;
 
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -138,27 +135,16 @@ public final class BiliSocialFeed {
     }
 
     /** No account cookies, disk cache, redirects or URL logging, including for chat attachments. */
-    public static Bitmap picture(String url) {
+    public static byte[] pictureBytes(String url) {
         Request request = new Request.Builder().url(image(url))
                 .header("Referer", "https://www.bilibili.com/").header("User-Agent", BiliHttp.USER_AGENT).build();
         try (Response response = IMAGES.newCall(request).execute()) {
             if (response.code() != 200 || response.body() == null || response.body().source().request(8388609)) {
                 throw new IOException();
             }
-            byte[] data = response.body().bytes();
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(data, 0, data.length, options);
-            options.inSampleSize = 1;
-            while (options.outWidth / options.inSampleSize > 1600 || options.outHeight / options.inSampleSize > 1200) {
-                options.inSampleSize *= 2;
-            }
-            options.inJustDecodeBounds = false;
-            Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length, options);
-            if (bitmap != null) return bitmap;
+            return response.body().bytes();
         } catch (IOException failure) {
             throw new IllegalStateException("無法載入圖片");
         }
-        throw new IllegalStateException("圖片格式無效");
     }
 }

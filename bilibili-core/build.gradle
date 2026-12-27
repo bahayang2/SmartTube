@@ -1,0 +1,33 @@
+plugins {
+    id 'java-library'
+}
+
+def interfaces = tasks.register('desktopInterfaces', Sync) {
+    from '../MediaServiceCore/mediaserviceinterfaces/src/main/java'
+    into layout.buildDirectory.dir('generated/interfaces')
+    exclude '**/ChannelGroupService.java', '**/ServiceManager.java'
+    filteringCharset = 'UTF-8'
+    filter { line -> line == 'import android.media.Rating;' ? null :
+            line.replace('{@link Rating#RATING_5_STARS}', 'RATING_5_STARS') }
+}
+
+def androidSources = file('../bilibili/src/main/java')
+sourceSets.main.java {
+    srcDir interfaces
+    srcDir androidSources
+    exclude { f -> f.file.toPath().startsWith(androidSources.toPath()) &&
+            f.name in ['BiliServiceManager.java', 'BiliAccountStore.java', 'BiliPlatform.java', 'BiliImages.java'] }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    api 'io.reactivex.rxjava2:rxjava:2.2.21'
+    api 'com.squareup.okhttp3:okhttp:4.12.0'
+    api 'com.vaadin.external.google:android-json:0.0.20131108.vaadin1'
+    compileOnly 'androidx.annotation:annotation-jvm:1.9.1'
+    implementation 'net.java.dev.jna:jna-platform:5.17.0'
+    testImplementation 'junit:junit:4.13.2'
+}

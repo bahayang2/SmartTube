@@ -1,0 +1,373 @@
+package com.liskovsoft.bilibili
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.awt.SwingPanel
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.*
+import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.delay
+import java.awt.Canvas
+import java.awt.Dimension
+import java.awt.GraphicsEnvironment
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
+import java.awt.event.MouseWheelEvent
+
+private enum class ViewMode { NORMAL, THEATER, FULLSCREEN, MINI }
+
+@Composable
+internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSession, icon: Painter) {
+    val request = session.request
+    val available = remember { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }
+    val state = rememberWindowState(width = minOf(1260, available.width - 20).dp,
+        height = minOf(796, available.height - 20).dp, position = WindowPosition(Alignment.Center))
+    var mode by remember { mutableStateOf(ViewMode.NORMAL) }
+    var savedPlacement by remember { mutableStateOf(WindowPlacement.Floating) }
+    var normalBounds by remember { mutableStateOf<java.awt.Rectangle?>(null) }
+    var frame by remember { mutableStateOf<java.awt.Window?>(null) }
+    val touched = remember { mutableLongStateOf(System.nanoTime()) }
+    var visible by remember { mutableStateOf(true) }
+    val minimal = mode == ViewMode.MINI
+    val picker = remember(session) { mutableStateOf<String?>(null) }
+    val dialogOpen = picker.value != null || app.overlay != null
+
+    fun interact() {
+        if (mode == ViewMode.FULLSCREEN || mode == ViewMode.MINI) touched.longValue = System.nanoTime()
+        visible = true
+    }
+    fun mode(target: ViewMode) {
+        val next = if (mode == target) ViewMode.NORMAL else target
+        if (mode == ViewMode.NORMAL || mode == ViewMode.THEATER) {
+            savedPlacement = state.placement
+            if (savedPlacement == WindowPlacement.Floating) normalBounds = frame?.bounds
+        }
+        mode = next
+        state.placement = when (next) {
+            ViewMode.FULLSCREEN -> WindowPlacement.Fullscreen
+            ViewMode.MINI -> WindowPlacement.Floating
+            else -> savedPlacement
+        }
+        interact()
+    }
+    fun close() {
+        app.playing = null
+    }
+    val activePlayer by rememberUpdatedState(session)
+    fun shortcut(event: KeyEvent): Boolean {
+        if (event.type != KeyEventType.KeyDown || app.overlay != null) return false
+        val player = activePlayer
+        interact()
+        when (event.key) {
+            Key.Spacebar, Key.K -> player.pause()
+            Key.DirectionLeft -> player.seek(player.position - if (event.isShiftPressed) 30 else 5)
+            Key.DirectionRight -> player.seek(player.position + if (event.isShiftPressed) 30 else 5)
+            Key.DirectionUp -> player.volume(app.settings.volume + 5)
+            Key.DirectionDown -> player.volume(app.settings.volume - 5)
+            Key.F, Key.F11 -> mode(ViewMode.FULLSCREEN)
+            Key.P -> mode(ViewMode.MINI)
+            Key.T -> mode(ViewMode.THEATER)
+            Key.M -> player.mute()
+            Key.D -> player.toggleDanmaku()
+            Key.N -> player.next()
+            Key.Escape -> if (mode == ViewMode.NORMAL) close() else mode(ViewMode.NORMAL)
+            else -> return false
+        }
+        return true
+    }
+
+    Window(onCloseRequest = ::close, state = state, icon = icon, title = session.title + " · SmartTube",
+        alwaysOnTop = minimal, onPreviewKeyEvent = ::shortcut) {
+        DisposableEffect(window) {
+            frame = window
+            onDispose { frame = null }
+        }
+        LaunchedEffect(mode, dialogOpen) {
+            if (mode == ViewMode.FULLSCREEN) {
+                state.placement = if (dialogOpen) WindowPlacement.Floating else WindowPlacement.Fullscreen
+                interact()
+            }
+        }
+        LaunchedEffect(mode) {
+            val target = mode
+            window.minimumSize = if (target == ViewMode.MINI) Dimension(340, 220) else Dimension(740, 470)
+            // Windows restores the pre-fullscreen window asynchronously, including a previous mini window.
+            if (target != ViewMode.FULLSCREEN) {
+                delay(180)
+                if (target == ViewMode.MINI) {
+                    state.size = DpSize(462.dp, 318.dp)
+                    state.position = WindowPosition(Alignment.BottomEnd)
+                } else if (savedPlacement == WindowPlacement.Floating) {
+                    normalBounds?.let { window.bounds = it }
+                    normalBounds = null
+                }
+            }
+            delay(160)
+            window.invalidate()
+            window.validate()
+            window.repaint()
+        }
+        DesktopTheme(themes[app.settings.theme]) {
+            val singleClick = remember(session) {
+                val interval = java.awt.Toolkit.getDefaultToolkit().getDesktopProperty("awt.multiClickInterval") as? Int ?: 350
+                javax.swing.Timer(interval) { session.pause() }.apply { isRepeats = false }
+            }
+            DisposableEffect(singleClick) { onDispose { singleClick.stop() } }
+            val canvas = remember(session) {
+                Canvas().also { surface ->
+                    surface.isFocusable = false
+                    surface.background = java.awt.Color.BLACK
+                    val mouse = object : MouseAdapter() {
+                        override fun mouseMoved(event: MouseEvent) = interact()
+                        override fun mouseWheelMoved(event: MouseWheelEvent) {
+                            interact()
+                            session.volume(app.settings.volume - 3 * event.wheelRotation)
+                        }
+                        override fun mouseClicked(event: MouseEvent) {
+                            interact()
+                            singleClick.stop()
+                            if (event.button == MouseEvent.BUTTON3) mode(ViewMode.THEATER)
+                            else if (event.button == MouseEvent.BUTTON1) {
+                                if (event.clickCount == 2) mode(ViewMode.FULLSCREEN)
+                                else if (event.clickCount == 1) singleClick.start()
+                            }
+                        }
+                    }
+                    surface.addMouseMotionListener(mouse)
+                    surface.addMouseListener(mouse)
+                    surface.addMouseWheelListener(mouse)
+                }
+            }
+            LaunchedEffect(session) {
+                while (!canvas.isDisplayable || canvas.width == 0) delay(25)
+                session.attached.complete(canvas)
+            }
+            LaunchedEffect(session, mode, session.paused, session.buffering) {
+                if ((mode == ViewMode.FULLSCREEN || mode == ViewMode.MINI) && !session.paused && !session.buffering) {
+                    visible = true
+                    touched.longValue = System.nanoTime()
+                    while (true) {
+                        val idle = (System.nanoTime() - touched.longValue) / 1_000_000
+                        visible = idle < 3000
+                        delay(if (visible) (3000 - idle).coerceAtLeast(1L) else 500L)
+                    }
+                } else visible = true
+            }
+            LaunchedEffect(session.message) {
+                if (session.message.isNotEmpty()) { delay(4300); session.message = "" }
+            }
+            val segment = (session.position * 1000).toLong() / DanmakuSegment.LENGTH_MS + 1
+            LaunchedEffect(session, segment, session.ready, session.danmaku) { session.loadDanmaku(segment) }
+            val chat = remember(session) { mutableStateListOf<Danmaku>() }
+            DisposableEffect(session, session.live && session.ready) {
+                val subscription = if (session.live && session.ready) {
+                    Danmaku.watchLive(session.id).observeOn(Schedulers.from(java.awt.EventQueue::invokeLater)).subscribe({ item ->
+                        if (chat.size >= 100) chat.removeRange(0, 20)
+                        chat.add(item)
+                        if (session.danmaku) session.offerDanmaku(item)
+                    }, { session.message = "直播留言連線中斷" })
+                } else null
+                onDispose { subscription?.dispose() }
+            }
+            Column(Modifier.fillMaxSize().background(palette.canvas)) {
+                if (session.error.isNotBlank()) {
+                    Status(session.error, "重新播放") {
+                        app.play(request.copy(resume = session.position, attempt = request.attempt + 1))
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth().weight(1f)) {
+                        key(canvas) {
+                            SwingPanel(background = Color.Black, factory = { canvas }, modifier = Modifier.weight(1f).fillMaxHeight())
+                        }
+                        if (mode == ViewMode.NORMAL && state.size.width >= 1000.dp) {
+                            PlaybackSidebar(session, chat)
+                        }
+                    }
+                    Controls(session, mode, visible, state.size.width < 900.dp, picker, ::mode)
+                }
+            }
+            app.overlay?.let { OverlayWindow(app, it) }
+        }
+    }
+}
+
+@Composable
+private fun PlaybackSidebar(session: PlaybackSession, chat: List<Danmaku>) {
+    var page by remember(session) { mutableIntStateOf(0) }
+    var comments by remember(session) { mutableStateOf<String?>(null) }
+    val scroll = rememberScrollState()
+    Column(Modifier.width(360.dp).fillMaxHeight().background(palette.panel).padding(13.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!session.live) {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Chip("簡介與選集", page == 0) { page = 0 }
+                if (comments != null) Chip("留言", page == 1) { page = 1 }
+                Chip("佇列", page == 2) { page = 2 }
+            }
+        }
+        if (session.live) {
+            val state = rememberLazyListState()
+            Text("直播聊天室", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            LaunchedEffect(chat.lastOrNull()) {
+                if (chat.isNotEmpty()) state.scrollToItem(chat.lastIndex)
+            }
+            LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(chat) { entry ->
+                    Text(entry.authorName + "　" + entry.message, color = palette.muted, fontSize = 14.sp)
+                }
+            }
+        } else if (page == 2) {
+            if (session.app.queue.isEmpty()) Text("播放佇列是空的", color = palette.muted)
+            LazyColumn {
+                items(session.app.queue) { entry ->
+                    Text(entry.title, Modifier.fillMaxWidth().actionSurface(entry.videoId == session.id) {
+                        session.app.open(entry)
+                    }.padding(10.dp))
+                }
+            }
+        } else if (session.plan != null) {
+            Box {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(end = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (page == 0) DetailPanel(session.app, session.id, session.title, false) {
+                        comments = it.commentsKey
+                        session.nextItem = it.nextVideo
+                    }
+                    else comments?.let { CommentPanel(session.app, it) }
+                }
+                VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            }
+        }
+    }
+}
+
+@Composable
+private fun Controls(session: PlaybackSession, mode: ViewMode, visible: Boolean, narrow: Boolean,
+                     picker: MutableState<String?>, choose: (ViewMode) -> Unit) {
+    val app = session.app
+    val settings = app.settings
+    val plan = session.plan
+    val mini = mode == ViewMode.MINI
+    var dragging by remember(session) { mutableStateOf<Float?>(null) }
+    var previewRequested by remember(session) { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    if ((mode == ViewMode.FULLSCREEN || mini) && !visible && !hovered && dragging == null &&
+        picker.value == null && !session.ended && session.message.isEmpty()) return
+    val status = when {
+        session.message.isNotBlank() -> session.message
+        app.notice.isNotBlank() -> app.notice
+        session.ended -> "播放完畢"
+        session.buffering -> "正在載入…"
+        session.live -> "直播中"
+        else -> session.decoder
+    }
+    Column(Modifier.fillMaxWidth().hoverable(interaction).padding(horizontal = 12.dp, vertical = if (mini) 0.dp else 6.dp)) {
+        if (previewRequested && !mini) key(session) { SeekPreview(session.id, dragging, session.length) }
+        if (!mini || session.buffering) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(session.title, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
+                if (session.buffering) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Text(status, Modifier.widthIn(max = 380.dp), color = palette.focus, fontSize = 13.sp, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (!mini && !session.live) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text(clockText((dragging?.toDouble() ?: session.position).toLong()), fontSize = 13.sp)
+                Slider(value = dragging ?: session.position.toFloat().coerceIn(0f, session.length.toFloat().coerceAtLeast(1f)),
+                    onValueChange = {
+                        dragging = it
+                        if (session.id.startsWith("BV")) previewRequested = true
+                    }, enabled = session.ready, modifier = Modifier.weight(1f).height(34.dp),
+                    onValueChangeFinished = { dragging?.let { session.seek(it.toDouble()) }; dragging = null },
+                    valueRange = 0f..session.length.toFloat().coerceAtLeast(1f))
+                Text(clockText(session.length.toLong()), fontSize = 13.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Tool(if (session.paused || session.ended) 0xE768 else 0xE769, "播放或暫停") { session.pause() }
+            if (!session.live) Tool(0xE893, "下一部") { session.next() }
+            Tool(if (session.muted || settings.volume == 0) 0xE74F else 0xE767, "靜音") { session.mute() }
+            if (!mini) {
+                if (!narrow || plan?.captions.isNullOrEmpty()) {
+                    Slider(value = settings.volume.toFloat(), onValueChange = { session.volume(it.toInt()) },
+                        modifier = Modifier.width(88.dp), valueRange = 0f..100f)
+                }
+                if (Danmaku.supports(session.id)) {
+                    Chip("彈幕", session.danmaku) { session.toggleDanmaku() }
+                    Tool(0xE724, "發送彈幕") { sendBullet(session) }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            if (!mini && plan != null && !session.live) {
+                PlayerChoice(picker, "播放速度", speeds.map { it.toString() + "×" }, speeds.indexOf(settings.speed).coerceAtLeast(0)) {
+                    session.speed(speeds[it])
+                }
+                PlayerChoice(picker, "畫質與編碼", plan.labels, session.quality) { session.changeQuality(it) }
+                if (plan.captions.isNotEmpty()) PlayerChoice(picker, "字幕", listOf("字幕關閉") + plan.captions.map { it.name },
+                    session.subtitle + 1, if (narrow) "字幕" else null) { session.captions(it - 1) }
+                Tool(0xE90A, "影片詳情") { app.overlay = Overlay.Detail(session.id, session.title) }
+            }
+            if (!mini) Tool(0xE7F4, "劇院模式", mode == ViewMode.THEATER) { choose(ViewMode.THEATER) }
+            Tool(0xEE49, "子母畫面", mini) { choose(ViewMode.MINI) }
+            Tool(0xE740, "全螢幕", mode == ViewMode.FULLSCREEN) { choose(ViewMode.FULLSCREEN) }
+        }
+    }
+}
+
+@Composable
+private fun PlayerChoice(picker: MutableState<String?>, title: String, choices: List<String>, selected: Int,
+                         label: String? = null, change: (Int) -> Unit) {
+    Box(Modifier.widthIn(max = 138.dp)) {
+        Chip(label ?: choices[selected], icon = 0xE70D) { picker.value = title }
+    }
+    if (picker.value == title) DialogWindow(onCloseRequest = { picker.value = null }, title = title,
+        state = rememberDialogState(width = 310.dp, height = minOf(600, 104 + 52 * choices.size).dp),
+        onPreviewKeyEvent = { event ->
+            if (event.key == Key.Escape) { picker.value = null; true } else false
+        }) {
+        Column(Modifier.fillMaxSize().background(palette.canvas).verticalScroll(rememberScrollState()).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            choices.forEachIndexed { index, label ->
+                Row(Modifier.fillMaxWidth().actionSurface(index == selected) {
+                    picker.value = null
+                    if (selected != index) change(index)
+                }.padding(12.dp)) {
+                    Text(label, Modifier.weight(1f))
+                    if (index == selected) Glyph(0xE73E, 16, palette.focus)
+                }
+            }
+        }
+    }
+}
+
+private fun sendBullet(player: PlaybackSession) {
+    val app = player.app
+    if (!signIn.isSigned) { app.login(); return }
+    try {
+        val send = DanmakuSend(player.id, (player.position * 1000).toLong())
+        app.overlay = Overlay.Prompt("發送公開彈幕", send.target(), "送出", "") { input ->
+            app.edit { send.sendConfirmed(input) }
+        }
+    } catch (error: Exception) {
+        player.message = error.displayMessage()
+    }
+}

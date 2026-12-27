@@ -1,8 +1,5 @@
 package com.liskovsoft.bilibili;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 
@@ -42,8 +39,8 @@ final class BiliChannels {
         if (!owner.equals(BiliSignInService.instance().mid())) throw new IllegalStateException("登入狀態已變更");
     }
 
-    private static SharedPreferences status(String owner) {
-        return BiliServiceManager.context().getSharedPreferences("bili_channels_" + owner, Context.MODE_PRIVATE);
+    private static BiliPlatform status(String owner) {
+        return new BiliPlatform("bili_channels_" + owner);
     }
 
     static List<MediaGroup> sorting(String mid) {
@@ -99,7 +96,7 @@ final class BiliChannels {
         List<MediaItem> videos = items(rows, row -> restricted(row) ? null : BiliItem.video(row));
         check(owner);
         if (type == TYPE_CHANNEL && page == 1 && query.isEmpty() && "pubdate".equals(order) && !videos.isEmpty() && numeric(owner))
-            status(owner).edit().putLong("view:" + mid, System.currentTimeMillis()).apply();
+            status(owner).putLongs(Collections.singletonMap("view:" + mid, System.currentTimeMillis()));
         String name = videos.isEmpty() ? "" : videos.get(0).getAuthor();
         String title = type == TYPE_MY_VIDEOS ? "我的投稿" : name.isEmpty() ? "投稿" : name + " 的投稿";
         BiliGroup group = new BiliGroup(type, query.isEmpty() ? title : "搜尋：" + query, videos).reload("channel:" + mid);
@@ -175,18 +172,18 @@ final class BiliChannels {
         return group;
     }
 
-    private static synchronized void recordUpdates(SharedPreferences prefs, Map<String, Long> latest) {
-        SharedPreferences.Editor edit = prefs.edit();
+    private static synchronized void recordUpdates(BiliPlatform prefs, Map<String, Long> latest) {
+        Map<String, Long> updates = new HashMap<>();
         for (Map.Entry<String, Long> pair : latest.entrySet()) {
             String key = "upload:" + pair.getKey();
-            if (pair.getValue() > prefs.getLong(key, 0)) edit.putLong(key, pair.getValue());
+            if (pair.getValue() > prefs.getLong(key, 0)) updates.put(key, pair.getValue());
         }
-        edit.apply();
+        if (!updates.isEmpty()) prefs.putLongs(updates);
     }
 
     static BiliGroup following(Order order) {
         String owner = account();
-        SharedPreferences prefs = status(owner);
+        BiliPlatform prefs = status(owner);
         // Refresh from video-only events, retaining earlier public evidence across pages.
         if (order == Order.UPDATED) feed(owner, "");
         Set<String> seen = new HashSet<>();

@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
@@ -19,16 +18,6 @@ final class BiliSubtitle implements MediaSubtitle {
     private static final String HEADER = "WEBVTT\n\n";
     private static final Pattern LINE_BREAKS = Pattern.compile("[\\r\\n]+");
     private final String language, name, id, url;
-
-    static List<MediaSubtitle> load(Map<String, String> part, BiliVideoDetails video) {
-        JSONObject player = null;
-        try {
-            player = BiliHttp.wbi(BiliVideoDetails.API + "player/wbi/v2", part).optJSONObject("data");
-        } catch (IllegalStateException unavailable) {
-            // Some guest responses only list captions in the archive metadata.
-        }
-        return convert(forPart(player, video), BiliHttp::text);
-    }
 
     static JSONArray forPart(JSONObject player, BiliVideoDetails video) {
         JSONArray tracks = rows(player);

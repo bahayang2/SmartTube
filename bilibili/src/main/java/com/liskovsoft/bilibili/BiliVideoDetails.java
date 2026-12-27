@@ -173,9 +173,14 @@ final class BiliVideoDetails {
         return "P" + (i + 1) + " " + pages.optJSONObject(i).optString("part");
     }
 
+    long lastPlayTime(JSONObject player) {
+        if (player == null || cid <= 0 || player.optLong("last_play_cid") != cid) return 0;
+        return player.optLong("last_play_time");
+    }
+
     int progress(JSONObject player) {
-        if (player == null || seconds <= 0 || player.optLong("last_play_cid") != cid) return 0;
-        long ms = player.optLong("last_play_time");
+        if (seconds <= 0) return 0;
+        long ms = lastPlayTime(player);
         if (ms == -1) return 100;
         return (int) Math.min(100, Math.max(0, ms) / (seconds * 10L));
     }

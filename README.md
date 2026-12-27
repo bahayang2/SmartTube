@@ -8,6 +8,10 @@ Watch Bilibili on an Android phone using touch or on Android TV and TV boxes usi
 
 ![SmartTube · Bilibili home screen on Max1-A showing the sidebar, recommendations and popular videos](images/bilibili-tv-home.png)
 
+## Windows desktop
+
+The [Windows x64 guide](windows/README.md) covers the per-user MSI, portable ZIP, keyboard and mouse controls, and building from source. The Windows player shares the Bilibili service code with Android and bundles its own Java runtime.
+
 ## Use on a phone
 
 Build the universal APK from the current source using the steps below and install it on a phone running Android 8.0 or later. The 33.03 download above is the earlier TV build. The new APK selects the phone or TV interface automatically.

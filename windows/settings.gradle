@@ -1,0 +1,16 @@
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+        google()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+        google()
+    }
+}
+rootProject.name = "SmartTube"
+include(":bilibili-core")
+project(":bilibili-core").projectDir = file("../bilibili-core")

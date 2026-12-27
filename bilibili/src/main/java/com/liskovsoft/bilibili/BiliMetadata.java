@@ -6,7 +6,6 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.mediaserviceinterfaces.data.NotificationState;
 import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
-import com.liskovsoft.sharedutils.mylogger.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -80,7 +79,7 @@ public final class BiliMetadata implements MediaItemMetadata {
         try {
             return request.get();
         } catch (IllegalStateException unavailable) {
-            Log.e("BiliMetadata", "無法取得附加資料：%s", unavailable.getClass().getSimpleName());
+            BiliPlatform.warn("BiliMetadata", "無法取得附加資料：" + unavailable.getClass().getSimpleName());
             return null;
         }
     }

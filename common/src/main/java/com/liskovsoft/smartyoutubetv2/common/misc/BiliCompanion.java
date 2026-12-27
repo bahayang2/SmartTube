@@ -8,7 +8,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 
 import com.liskovsoft.bilibili.BiliCatalog;
-import com.liskovsoft.bilibili.BiliSignInService;
+import com.liskovsoft.bilibili.BiliImages;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
@@ -81,7 +81,7 @@ public final class BiliCompanion {
         int size = Math.min(640, context.getResources().getDisplayMetrics().heightPixels / 2);
         Bitmap code;
         try {
-            code = BiliSignInService.qrBitmap(url);
+            code = BiliImages.qrBitmap(url);
         } catch (IllegalStateException invalid) {
             MessageHelpers.showMessage(context, "無法建立 QR Code");
             return;

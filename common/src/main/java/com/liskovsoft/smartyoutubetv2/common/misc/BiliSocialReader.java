@@ -13,7 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import com.liskovsoft.bilibili.BiliSocialFeed;
+import com.liskovsoft.bilibili.BiliImages;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -131,7 +131,7 @@ final class BiliSocialReader {
         void load() {
             if (request != null) return;
             status.setText("正在載入圖片…");
-            request = Single.fromCallable(() -> BiliSocialFeed.picture(url))
+            request = Single.fromCallable(() -> BiliImages.picture(url))
                     .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread()).subscribe(bitmap -> {
                         status.setText("");
                         image.setImageBitmap(bitmap);

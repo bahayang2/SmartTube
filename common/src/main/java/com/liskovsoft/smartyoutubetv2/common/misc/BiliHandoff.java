@@ -20,7 +20,7 @@ import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.Toast;
 
-import com.liskovsoft.bilibili.BiliSignInService;
+import com.liskovsoft.bilibili.BiliImages;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
@@ -129,7 +129,7 @@ public final class BiliHandoff implements Application.ActivityLifecycleCallbacks
     private void serve() {
         try (BiliHandoffServer opened = new BiliHandoffServer(protocol, main::post, new BiliHandoffTls())) {
             String offer = opened.bind((Inet4Address) link.getAddress());
-            Bitmap qr = BiliSignInService.qrBitmap(offer);
+            Bitmap qr = BiliImages.qrBitmap(offer);
             main.post(() -> ready(opened, qr));
             opened.listen(link.getPrefixLength());
         } catch (GeneralSecurityException | IOException | RuntimeException error) {

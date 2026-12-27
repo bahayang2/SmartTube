@@ -8,7 +8,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
-import com.liskovsoft.bilibili.BiliSignInService;
+import com.liskovsoft.bilibili.BiliImages;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -49,7 +49,7 @@ public final class PhoneSignInFragment extends Fragment implements SignInView {
         qr.setImageDrawable(null);
         if (url != null) {
             try {
-                qr.setImageBitmap(BiliSignInService.qrBitmap(url));
+                qr.setImageBitmap(BiliImages.qrBitmap(url));
                 description = getString(R.string.phone_qr_hint);
             } catch (IllegalStateException e) {
                 description = getString(R.string.phone_qr_failed);

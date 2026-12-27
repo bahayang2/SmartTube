@@ -1,8 +1,5 @@
 package com.liskovsoft.bilibili;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 
@@ -142,11 +139,11 @@ public final class BiliSearch {
         return new ArrayList<>(tags);
     }
 
-    private static SharedPreferences preferences(String owner) {
-        return BiliServiceManager.context().getSharedPreferences("bili_search_" + owner, Context.MODE_PRIVATE);
+    private static BiliPlatform preferences(String owner) {
+        return new BiliPlatform("bili_search_" + owner);
     }
 
-    private static List<String> history(SharedPreferences prefs) {
+    private static List<String> history(BiliPlatform prefs) {
         List<String> tags = new ArrayList<>();
         try {
             JSONArray values = new JSONArray(prefs.getString(HISTORY, "[]"));
@@ -155,7 +152,7 @@ public final class BiliSearch {
                 if (value instanceof String && !((String) value).trim().isEmpty()) tags.add((String) value);
             }
         } catch (JSONException | ClassCastException malformed) {
-            android.util.Log.w("BiliSearch", "無法讀取本機搜尋紀錄");
+            BiliPlatform.warn("BiliSearch", "無法讀取本機搜尋紀錄");
         }
         return tags;
     }
@@ -172,15 +169,15 @@ public final class BiliSearch {
     static synchronized void update(String owner, String tag, boolean add) {
         if (add && !historyEnabled) return;
         if (!add) historyRevision++;
-        SharedPreferences prefs = preferences(owner);
+        BiliPlatform prefs = preferences(owner);
         if (tag == null) {
-            prefs.edit().remove(HISTORY).apply();
+            prefs.putString(HISTORY, null);
             return;
         }
         List<String> history = history(prefs);
         history.remove(tag);
         if (add) history.add(0, tag);
         if (history.size() > 50) history.subList(50, history.size()).clear();
-        prefs.edit().putString(HISTORY, new JSONArray(history).toString()).apply();
+        prefs.putString(HISTORY, new JSONArray(history).toString());
     }
 }

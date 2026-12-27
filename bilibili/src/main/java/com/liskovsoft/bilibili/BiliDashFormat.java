@@ -19,6 +19,7 @@ final class BiliDashFormat implements MediaFormat {
     private final boolean video;
     private final int quality, width, height, bitrate, durationMs;
     private final String url, codec, init, index, fps;
+    final List<String> sources;
 
     static List<MediaFormat> tracks(JSONObject dash, int durationMs) {
         List<MediaFormat> tracks = new ArrayList<>();
@@ -72,13 +73,17 @@ final class BiliDashFormat implements MediaFormat {
         init = segment.optString("Initialization", segment.optString("initialization"));
         index = segment.optString("indexRange", segment.optString("index_range"));
         fps = frameRate(row.optString("frameRate", row.optString("frame_rate")));
+        List<String> urls = new ArrayList<>();
         String base = BiliPlayback.mediaUrl(row.optString("baseUrl", row.optString("base_url")));
+        if (base != null) urls.add(base);
         JSONArray backups = row.optJSONArray("backupUrl");
         if (backups == null) backups = row.optJSONArray("backup_url");
-        for (int i = 0; base == null && backups != null && i < backups.length(); i++) {
-            base = BiliPlayback.mediaUrl(backups.optString(i));
+        for (int i = 0; backups != null && i < backups.length() && urls.size() < 5; i++) {
+            String backup = BiliPlayback.mediaUrl(backups.optString(i));
+            if (backup != null && !urls.contains(backup)) urls.add(backup);
         }
-        url = base;
+        sources = Collections.unmodifiableList(urls);
+        url = urls.isEmpty() ? null : urls.get(0);
     }
 
     private static boolean validRange(String range) {

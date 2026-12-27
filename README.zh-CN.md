@@ -8,6 +8,10 @@
 
 ![Max1-A 实机上的 SmartTube · Bilibili 首页，显示侧边栏、为你推荐和热门视频](images/bilibili-tv-home.png)
 
+## 在 Windows 上使用
+
+Windows x64 桌面版与手机、电视共用哔哩哔哩服务代码，内含 Java 运行环境。请参阅 [Windows 安装与操作指南](windows/README.md)，选择 MSI 安装版或 ZIP 便携版。
+
 ## 在手机上使用
 
 请按照下方构建说明，将当前源码生成的通用 APK 安装到 Android 8.0 及以上的手机。上方的 33.03 下载链接是之前的电视版。新版同一个 APK 会自动选择手机或电视界面。

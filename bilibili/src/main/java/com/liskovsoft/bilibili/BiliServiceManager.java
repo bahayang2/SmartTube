@@ -23,7 +23,7 @@ public final class BiliServiceManager implements ServiceManager {
 
     public static void init(Context context) {
         app = context.getApplicationContext();
-        BiliSignInService.init(app);
+        BiliSignInService.init();
         BiliSignInService.instance().addOnAccountChange(account -> BiliHttp.clear());
     }
 

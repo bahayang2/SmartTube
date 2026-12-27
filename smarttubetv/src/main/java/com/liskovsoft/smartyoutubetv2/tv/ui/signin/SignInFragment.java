@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.leanback.app.GuidedStepSupportFragment;
 import androidx.leanback.widget.GuidanceStylist;
 import androidx.leanback.widget.GuidedAction;
-import com.liskovsoft.bilibili.BiliSignInService;
+import com.liskovsoft.bilibili.BiliImages;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
@@ -51,7 +51,7 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
                 int size = getResources().getDimensionPixelSize(R.dimen.tv_qr_size);
                 icon.getLayoutParams().width = size;
                 icon.getLayoutParams().height = size;
-                icon.setImageBitmap(BiliSignInService.qrBitmap(url));
+                icon.setImageBitmap(BiliImages.qrBitmap(url));
                 icon.setVisibility(View.VISIBLE);
             } catch (IllegalStateException failure) {
                 title = "無法顯示 QR Code";

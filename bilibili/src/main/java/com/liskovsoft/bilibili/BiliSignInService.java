@@ -1,15 +1,5 @@
 package com.liskovsoft.bilibili;
 
-import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.Color;
-import android.os.Handler;
-import android.os.Looper;
-
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.WriterException;
-import com.google.zxing.common.BitMatrix;
-import com.google.zxing.qrcode.QRCodeWriter;
 import com.liskovsoft.mediaserviceinterfaces.SignInService;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 
@@ -20,9 +10,9 @@ import java.security.GeneralSecurityException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 
 import io.reactivex.Observable;
-import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 
 public final class BiliSignInService implements SignInService {
@@ -52,16 +42,16 @@ public final class BiliSignInService implements SignInService {
         return INSTANCE;
     }
 
-    public static void init(Context context) {
-        INSTANCE.restore(context);
+    public static void init() {
+        INSTANCE.restore(BiliPlatform::accountStore);
     }
 
-    private synchronized void restore(Context context) {
+    synchronized void restore(Supplier<BiliAccountStore> factory) {
         if (store != null) {
             return;
         }
         try {
-            BiliAccountStore candidate = new BiliAccountStore(context);
+            BiliAccountStore candidate = factory.get();
             accounts = candidate.read();
             store = candidate;
         } catch (GeneralSecurityException | IOException | JSONException | RuntimeException unavailable) {
@@ -131,11 +121,7 @@ public final class BiliSignInService implements SignInService {
         }
         accounts = next;
         revision++;
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            notifyChange(next);
-        } else {
-            new Handler(Looper.getMainLooper()).post(() -> notifyChange(next));
-        }
+        BiliPlatform.dispatch(() -> notifyChange(next));
     }
 
     private void notifyChange(BiliAccounts snapshot) {
@@ -193,23 +179,7 @@ public final class BiliSignInService implements SignInService {
                     // Never pass the request URL, response, or exception chain to the UI or Rx logs.
                     emitter.tryOnError(new IOException(web == null ? "登入失敗，請重新取得 QR Code" : "無法確認網頁登入"));
                 }
-            }).subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+            }).subscribeOn(Schedulers.io()).observeOn(BiliPlatform.mainThread());
         });
-    }
-
-    public static Bitmap qrBitmap(String url) {
-        final int size = 512;
-        try {
-            BitMatrix matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, size, size);
-            int[] pixels = new int[size * size];
-            for (int y = 0; y < size; y++) {
-                for (int x = 0; x < size; x++) {
-                    pixels[y * size + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
-                }
-            }
-            return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.RGB_565);
-        } catch (WriterException | IllegalArgumentException invalid) {
-            throw new IllegalStateException("無法產生 QR Code");
-        }
     }
 }

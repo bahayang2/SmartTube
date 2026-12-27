@@ -1,0 +1,51 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm' version '2.2.10'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10'
+    id 'org.jetbrains.compose' version '1.9.1'
+}
+
+dependencies {
+    implementation project(':bilibili-core')
+    implementation compose.desktop.windows_x64
+    implementation compose.material3
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2'
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'net.java.dev.jna:jna-platform:5.17.0'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+def handoff = tasks.register('sharedHandoff', Sync) {
+    from '../common/src/main/java'
+    include '**/BiliHandoffProtocol.java', '**/BiliHandoffServer.java', '**/BiliHandoffTls.java'
+    into layout.buildDirectory.dir('generated/handoff')
+}
+sourceSets.main.java.srcDir handoff
+sourceSets.test.java.srcDir tasks.register('sharedHandoffTest', Sync) {
+    from '../common/src/test/java'
+    include '**/BiliHandoffTest.java'
+    into layout.buildDirectory.dir('generated/handoffTest')
+}
+
+processResources {
+    from '../common/src/main/res/values/desktop_themes.xml'
+    from '../common/src/main/res/values-zh-rTW/desktop_names.xml'
+    from '../smarttubetv/src/stfdroid/res/mipmap-nodpi/app_icon.png'
+}
+
+tasks.register('stage', Sync) {
+    dependsOn jar
+    from jar
+    from configurations.runtimeClasspath
+    from layout.buildDirectory.dir('native')
+    into layout.buildDirectory.dir('stage')
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+}
+
+tasks.withType(Test).configureEach {
+    systemProperty 'smarttube.data', layout.buildDirectory.dir('test-data').get().asFile.absolutePath
+    systemProperty 'smarttube.native', layout.buildDirectory.dir('native').get().asFile.absolutePath
+}

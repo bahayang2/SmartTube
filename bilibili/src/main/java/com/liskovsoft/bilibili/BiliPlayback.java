@@ -36,6 +36,7 @@ public final class BiliPlayback implements MediaItemFormatInfo {
     private final String hls;
     private final String title, author, channel, description, views;
     private final long startMs;
+    final long resumeMs;
 
     public static MediaItemFormatInfo resolve(String videoId) {
         if (videoId != null && videoId.matches("live:[1-9][0-9]*")) {
@@ -51,7 +52,7 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         if (video.episode != null) {
             part.put("ep_id", video.id.substring(3));
             JSONObject play = BiliSeries.play(video);
-            return new BiliPlayback(video, play, BiliSubtitle.load(part, video));
+            return onDemand(video, play, part);
         }
         Map<String, String> params = new HashMap<>(part);
         params.put("qn", "127");
@@ -62,10 +63,28 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         if (play == null || play.optJSONObject("dash") == null) {
             throw new IllegalStateException("此影片沒有可播放的 DASH 串流");
         }
-        return new BiliPlayback(video, play, BiliSubtitle.load(part, video));
+        return onDemand(video, play, part);
+    }
+
+    private static BiliPlayback onDemand(BiliVideoDetails video, JSONObject play, Map<String, String> part) {
+        JSONObject player = null;
+        try {
+            player = BiliHttp.wbi(BiliVideoDetails.API + "player/wbi/v2", part).optJSONObject("data");
+        } catch (IllegalStateException unavailable) {
+            // Some guest responses only list captions in the archive metadata.
+        }
+        return new BiliPlayback(video, play, player);
+    }
+
+    BiliPlayback(BiliVideoDetails video, JSONObject play, JSONObject player) {
+        this(video, play, BiliSubtitle.convert(BiliSubtitle.forPart(player, video), BiliHttp::text), video.lastPlayTime(player));
     }
 
     BiliPlayback(BiliVideoDetails video, JSONObject play, List<MediaSubtitle> subtitles) {
+        this(video, play, subtitles, 0);
+    }
+
+    private BiliPlayback(BiliVideoDetails video, JSONObject play, List<MediaSubtitle> subtitles, long progress) {
         id = video.id;
         JSONObject dash = play.optJSONObject("dash");
         if (dash == null) throw new IllegalStateException("缺少 DASH 資料");
@@ -76,6 +95,7 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         }
         if (length <= 0 || length > Integer.MAX_VALUE) throw new IllegalStateException("影片長度無效");
         durationMs = (int) length;
+        resumeMs = progress > 0 && progress < length ? progress : 0;
         formats = BiliDashFormat.tracks(dash, durationMs);
         this.subtitles = Collections.unmodifiableList(subtitles);
         mpd = BiliDashFormat.manifest(formats, subtitles, durationMs);
@@ -113,6 +133,7 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         title = room.optString("title", null);
         author = description = views = null;
         durationMs = -1;
+        resumeMs = 0;
         formats = Collections.emptyList();
         subtitles = Collections.emptyList();
         mpd = null;
