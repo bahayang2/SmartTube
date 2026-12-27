@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_themes">桌面主题</string>
+    <string name="desktop_default">默认</string>
+    <string name="desk_pop">经典粉蓝</string>
+    <string name="desk_cinema">极致纯黑</string>
+    <string name="desk_ocean">深海幽蓝</string>
+    <string name="desk_neon">赛博霓虹</string>
+    <string name="desk_sakura">樱花物语</string>
+    <string name="desk_grove">森林秘境</string>
+    <string name="desk_dusk">日落暖橙</string>
+    <string name="desk_orbit">星空银河</string>
+    <string name="desk_paper">极简纯白</string>
+    <string name="desk_arcade">复古像素</string>
+    <string name="desk_gilt">奢华黑金</string>
+    <string name="desk_frost">冰晶玻璃</string>
+</resources>

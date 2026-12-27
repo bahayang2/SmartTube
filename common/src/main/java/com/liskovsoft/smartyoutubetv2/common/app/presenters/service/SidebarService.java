@@ -35,7 +35,7 @@ public class SidebarService implements ProfileChangeListener {
         public final String query;
 
         private SearchSection(int id, String query) {
-            super(id, query, TYPE_GRID, R.drawable.settings_search);
+            super(id, query, TYPE_GRID, R.drawable.desk_icon_search);
             this.query = query;
         }
     }

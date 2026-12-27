@@ -196,7 +196,8 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
 
     public void setColorScheme(ColorScheme scheme) {
         mColorSchemeIndex = mColorSchemes.indexOf(scheme);
-        persistState();
+        onDataChange();
+        persistNow();
     }
 
     public int getChannelCategorySorting() {
@@ -353,54 +354,72 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     }
 
     private void initColorSchemes() {
+        // Profile data stores the list index. Append new themes without reordering existing entries.
         mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_teal,
+                R.string.color_scheme_teal, R.style.DeskTeal,
                 null,
                 null,
                 null,
                 mContext));
         mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_grey,
+                R.string.color_scheme_dark_grey, R.style.DeskGrey,
                 "App.Theme.DarkGrey.Player",
                 "App.Theme.DarkGrey.Browse",
                 "App.Theme.DarkGrey.Preferences",
                 mContext));
         mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_red,
+                R.string.color_scheme_red, R.style.DeskRed,
                 "App.Theme.Red.Player",
                 "App.Theme.Red.Browse",
                 "App.Theme.Red.Preferences",
                 mContext));
         mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_grey_oled,
+                R.string.color_scheme_dark_grey_oled, R.style.DeskGreyOled,
                 "App.Theme.DarkGrey.OLED.Player",
                 "App.Theme.DarkGrey.OLED.Browse",
                 "App.Theme.DarkGrey.Preferences",
                 mContext));
         mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_teal_oled,
+                R.string.color_scheme_teal_oled, R.style.DeskTealOled,
                 "App.Theme.Leanback.OLED.Player",
                 "App.Theme.Leanback.OLED.Browse",
                 null,
                 mContext));
         mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_grey_monochrome,
+                R.string.color_scheme_dark_grey_monochrome, R.style.DeskMono,
                 "App.Theme.DarkGrey2.OLED.Player",
                 "App.Theme.DarkGrey2.OLED.Browse",
                 "App.Theme.DarkGrey.Preferences",
                 mContext));
         mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_blue,
+                R.string.color_scheme_dark_blue, R.style.DeskBlue,
                 "App.Theme.Leanback.Blue.Player",
                 "App.Theme.Leanback.Blue.Browse",
                 "App.Theme.Leanback.Blue.Preferences",
                 mContext));
         mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_blue_oled,
+                R.string.color_scheme_dark_blue_oled, R.style.DeskBlueOled,
                 "App.Theme.Leanback.Blue.OLED.Player",
                 "App.Theme.Leanback.Blue.OLED.Browse",
                 "App.Theme.Leanback.Blue.Preferences",
                 mContext));
+        addDesktopTheme(R.string.desk_pop, R.style.DeskPop);
+        addDesktopTheme(R.string.desk_cinema, R.style.DeskCinema);
+        addDesktopTheme(R.string.desk_ocean, R.style.DeskOcean);
+        addDesktopTheme(R.string.desk_neon, R.style.DeskNeon);
+        addDesktopTheme(R.string.desk_sakura, R.style.DeskSakura);
+        addDesktopTheme(R.string.desk_grove, R.style.DeskGrove);
+        addDesktopTheme(R.string.desk_dusk, R.style.DeskDusk);
+        addDesktopTheme(R.string.desk_orbit, R.style.DeskOrbit);
+        addDesktopTheme(R.string.desk_paper, R.style.DeskPaper);
+        addDesktopTheme(R.string.desk_arcade, R.style.DeskArcade);
+        addDesktopTheme(R.string.desk_gilt, R.style.DeskGilt);
+        addDesktopTheme(R.string.desk_frost, R.style.DeskFrost);
+    }
+
+    private void addDesktopTheme(int name, int overlay) {
+        mColorSchemes.add(new ColorScheme(name, overlay, "App.Theme.DarkGrey.Player",
+                "App.Theme.DarkGrey.Browse", "App.Theme.DarkGrey.Preferences", mContext));
     }
 
     private void restoreState() {
@@ -452,8 +471,8 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
             }
         }
 
-        if (mColorSchemes.size() <= mColorSchemeIndex) {
-            mColorSchemeIndex = mColorSchemes.size() - 1;
+        if (mColorSchemeIndex < 0 || mColorSchemeIndex >= mColorSchemes.size()) {
+            mColorSchemeIndex = 1;
         }
         
         updateDefaultValues();
@@ -481,16 +500,18 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
 
     public static class ColorScheme {
         public final int nameResId;
+        public final int overlay;
         public final int playerThemeResId;
         public final int browseThemeResId;
         public final int settingsThemeResId;
 
-        public ColorScheme(int nameResId,
+        public ColorScheme(int nameResId, int overlay,
                            String playerTheme,
                            String browseTheme,
                            String settingsTheme,
                            Context context) {
             this.nameResId = nameResId;
+            this.overlay = overlay;
             this.playerThemeResId = Helpers.getResourceId(playerTheme, "style", context);
             this.browseThemeResId = Helpers.getResourceId(browseTheme, "style", context);
             this.settingsThemeResId = Helpers.getResourceId(settingsTheme, "style", context);

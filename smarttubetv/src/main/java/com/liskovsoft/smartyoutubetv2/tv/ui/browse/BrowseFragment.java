@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -33,6 +34,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.IconHeaderItemPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog.ErrorDialogFragment;
@@ -188,19 +190,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         setHeadersState(HEADERS_ENABLED);
         setHeadersTransitionOnBackEnabled(true);
 
-        int brandColorRes = Helpers.getThemeAttr(getContext(), R.attr.brandColor);
-        int brandAccentColorRes = Helpers.getThemeAttr(getContext(), R.attr.brandAccentColor);
-
         updateBadge();
-
-        // This title replaces badge in case one is null
-        //setTitle(getString(R.string.browse_title));
-
-        // Set fastLane (or headers) background color
-        setBrandColor(ContextCompat.getColor(getContext(), brandColorRes));
-
-        // Set search icon color.
-        setSearchAffordanceColor(ContextCompat.getColor(getContext(), brandAccentColorRes));
+        setBrandColor(DesktopThemes.color(getContext(), R.attr.deskPanel));
+        setSearchAffordanceColor(DesktopThemes.color(getContext(), R.attr.deskAction));
 
         setHeaderPresenterSelector(new PresenterSelector() {
             private final Map<Integer, Presenter> mPresenterMap = new HashMap<>();
@@ -528,6 +520,15 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             return;
         }
 
+        Drawable emblem = DesktopThemes.drawable(getContext(), R.attr.deskEmblem);
+        if (emblem != null) {
+            Drawable logo = ContextCompat.getDrawable(getContext(), R.drawable.desk_palette);
+            LayerDrawable badge = new LayerDrawable(new Drawable[]{emblem, logo});
+            int inset = emblem.getIntrinsicWidth() / 5;
+            badge.setLayerInset(1, inset, inset, inset, inset);
+            setBadgeDrawable(badge);
+            return;
+        }
         int appLogoRes = Helpers.getThemeAttr(getContext(), R.attr.appLogo);
 
         Drawable bridgeIcon = Utils.getDrawable(getContext(), splashPresenter.getBridgePackageName(), "app_icon");

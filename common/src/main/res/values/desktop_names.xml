@@ -1,0 +1,16 @@
+<resources>
+    <string name="desktop_themes">Desktop themes</string>
+    <string name="desktop_default">Default</string>
+    <string name="desk_pop">Candy pop</string>
+    <string name="desk_cinema">Cinema black</string>
+    <string name="desk_ocean">Deep ocean</string>
+    <string name="desk_neon">Cyber neon</string>
+    <string name="desk_sakura">Cherry bloom</string>
+    <string name="desk_grove">Woodland</string>
+    <string name="desk_dusk">Amber sunset</string>
+    <string name="desk_orbit">Star atlas</string>
+    <string name="desk_paper">Gallery white</string>
+    <string name="desk_arcade">Pixel arcade</string>
+    <string name="desk_gilt">Black and gold</string>
+    <string name="desk_frost">Frosted glass</string>
+</resources>

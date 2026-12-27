@@ -1,4 +1,15 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <stroke android:width="@dimen/tv_stroke" android:color="@color/tv_focus"/>
-    <corners android:radius="@dimen/tv_radius"/>
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Keep an opposing edge even when artwork matches the focus color. -->
+    <item>
+        <shape>
+            <stroke android:width="5dp" android:color="?attr/deskCanvas"/>
+            <corners android:radius="?attr/deskRadius"/>
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <stroke android:width="@dimen/tv_stroke" android:color="?attr/deskFocus"/>
+            <corners android:radius="?attr/deskRadius"/>
+        </shape>
+    </item>
+</layer-list>

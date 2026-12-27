@@ -10,6 +10,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.liskovsoft.sharedutils.helpers.KeyHelpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
+import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 
 public class SimpleEditDialog {
     public interface OnChange {
@@ -37,11 +38,17 @@ public class SimpleEditDialog {
     }
 
     private static void show(Context context, String dialogTitle, String dialogHint, String defaultValue, OnChange onChange, Runnable onDismiss, boolean isPassword) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.AppDialog);
+        boolean themed = DesktopThemes.color(context, R.attr.deskPanel) != 0;
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, themed ? R.style.DesktopSearchDialog : R.style.AppDialog);
         LayoutInflater inflater = LayoutInflater.from(context);
         View contentView = inflater.inflate(R.layout.simple_edit_dialog, null);
 
         EditText editField = contentView.findViewById(R.id.simple_edit_value);
+        if (themed) {
+            editField.setTextColor(DesktopThemes.color(context, R.attr.deskInk));
+            editField.setHintTextColor(DesktopThemes.color(context, R.attr.deskMuted));
+            editField.setBackgroundTintList(android.content.res.ColorStateList.valueOf(DesktopThemes.color(context, R.attr.deskFocus)));
+        }
         if (isPassword) {
             editField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         }

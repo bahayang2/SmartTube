@@ -19,7 +19,7 @@
     <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.MarqueeTextViewCompat
         android:id="@+id/settings_title"
         android:textSize="@dimen/tv_body"
-        android:textColor="@color/tv_text"
+        android:textColor="?attr/deskInk"
         android:fontFamily="sans-serif-medium"
         android:singleLine="true"
         android:ellipsize="end"

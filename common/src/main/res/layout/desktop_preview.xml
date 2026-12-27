@@ -1,0 +1,17 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="68dp"
+    android:gravity="center_vertical" android:paddingHorizontal="16dp">
+    <FrameLayout android:id="@android:id/icon" android:layout_width="84dp" android:layout_height="48dp">
+        <View android:id="@+id/desk_panel" android:layout_width="20dp" android:layout_height="match_parent"/>
+        <View android:id="@+id/desk_line" android:layout_width="12dp" android:layout_height="3dp"
+            android:layout_marginStart="4dp" android:layout_marginTop="10dp"/>
+        <ImageView android:id="@+id/desk_symbol" android:layout_width="36dp" android:layout_height="36dp"
+            android:layout_gravity="center" android:layout_marginStart="10dp" android:padding="7dp"
+            android:src="@drawable/desk_palette" android:importantForAccessibility="no"/>
+    </FrameLayout>
+    <TextView android:id="@android:id/text1" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="wrap_content" android:paddingStart="16dp" android:paddingEnd="6dp"
+        android:textSize="16sp" android:textColor="#F5F7FF"/>
+    <TextView android:id="@android:id/text2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="✓" android:textSize="22sp" android:textColor="#FF91B8"/>
+</LinearLayout>

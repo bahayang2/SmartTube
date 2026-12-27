@@ -36,7 +36,7 @@ public final class SearchShortcutManager {
         items.add(new SettingsItem(context.getString(R.string.shortcut_add), () -> edit(-1), R.drawable.icon_add_search));
         for (int i = 0; i < shortcuts.queries().size(); i++) {
             int index = i;
-            items.add(new SettingsItem(shortcuts.queries().get(i), () -> actions(index), R.drawable.settings_search));
+            items.add(new SettingsItem(shortcuts.queries().get(i), () -> actions(index), R.drawable.desk_icon_search));
         }
         return items;
     }
@@ -55,6 +55,12 @@ public final class SearchShortcutManager {
                 });
     }
 
+    private AlertDialog.Builder dialogBuilder() {
+        int theme = DesktopThemes.color(context, R.attr.deskPanel) == 0 ?
+                R.style.SearchShortcutDialog : R.style.DesktopSearchDialog;
+        return new AlertDialog.Builder(context, theme);
+    }
+
     private void actions(int index) {
         String query = shortcuts.queries().get(index);
         List<Integer> actions = new ArrayList<>();
@@ -63,13 +69,13 @@ public final class SearchShortcutManager {
         actions.add(R.string.shortcut_delete);
         String[] labels = new String[actions.size()];
         for (int i = 0; i < labels.length; i++) labels[i] = context.getString(actions.get(i));
-        new AlertDialog.Builder(context, R.style.SearchShortcutDialog).setTitle(query)
+        dialogBuilder().setTitle(query)
                 .setItems(labels, (dialog, which) -> {
                     int action = actions.get(which);
                     if (action == R.string.shortcut_edit) {
                         edit(index);
                     } else if (action == R.string.shortcut_delete) {
-                        new AlertDialog.Builder(context, R.style.SearchShortcutDialog)
+                        dialogBuilder()
                                 .setMessage(context.getString(R.string.shortcut_confirm, query))
                                 .setNegativeButton(android.R.string.cancel, null)
                                 .setPositiveButton(R.string.shortcut_delete, (d, w) -> {
@@ -83,7 +89,7 @@ public final class SearchShortcutManager {
     }
 
     private void reorder(int index) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.SearchShortcutDialog);
+        AlertDialog.Builder builder = dialogBuilder();
         ArrayAdapter<String> rows = new ArrayAdapter<>(builder.getContext(),
                 android.R.layout.simple_list_item_single_choice, shortcuts.queries());
         AlertDialog dialog = builder.setTitle(R.string.shortcut_moving).setSingleChoiceItems(rows, index, null).show();

@@ -4,4 +4,17 @@
         <item name="colorAccent">#FF88B0</item>
         <item name="colorControlHighlight">#344364</item>
     </style>
+    <style name="DesktopSearchDialog" parent="SearchShortcutDialog">
+        <item name="android:colorBackground">?attr/deskPanel</item>
+        <item name="android:textColorPrimary">?attr/deskInk</item>
+        <item name="android:textColorSecondary">?attr/deskMuted</item>
+        <item name="textColorAlertDialogListItem">?attr/deskInk</item>
+        <item name="android:textColorHint">?attr/deskMuted</item>
+        <item name="android:colorControlNormal">?attr/deskInk</item>
+        <item name="android:colorControlActivated">?attr/deskFocus</item>
+        <item name="android:colorAccent">?attr/deskFocus</item>
+        <item name="colorAccent">?attr/deskFocus</item>
+        <item name="colorControlHighlight">?attr/deskHighlight</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/tv_option</item>
+    </style>
 </resources>

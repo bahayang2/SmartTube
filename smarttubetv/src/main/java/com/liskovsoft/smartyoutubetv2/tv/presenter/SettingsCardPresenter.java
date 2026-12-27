@@ -9,9 +9,9 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.Presenter;
-import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
+import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
@@ -22,15 +22,16 @@ public class SettingsCardPresenter extends Presenter {
 
         @SuppressLint("InflateParams")
         View container = LayoutInflater.from(context).inflate(R.layout.settings_card, null);
-        int surface = Helpers.getThemeAttr(context, R.attr.cardDefaultBackground);
-        container.setBackgroundResource(surface);
+        int surface = DesktopThemes.color(context, R.attr.deskSurface);
+        int highlight = DesktopThemes.color(context, R.attr.deskHighlight);
+        container.setBackgroundColor(surface);
 
         TextView textView = container.findViewById(R.id.settings_title);
 
         ViewUtil.setTextScrollSpeed(textView, getCardTextScrollSpeed(context));
 
         container.setOnFocusChangeListener((v, hasFocus) -> {
-            v.setBackgroundResource(hasFocus ? R.color.tv_highlight : surface);
+            v.setBackgroundColor(hasFocus ? highlight : surface);
 
             if (hasFocus) {
                 ViewUtil.enableMarquee(textView);
@@ -54,6 +55,7 @@ public class SettingsCardPresenter extends Presenter {
             Context context = viewHolder.view.getContext();
             ImageView imageView = viewHolder.view.findViewById(R.id.settings_image);
             imageView.setImageDrawable(ContextCompat.getDrawable(context, settingsItem.imageResId));
+            DesktopThemes.decorate(imageView);
             imageView.setVisibility(View.VISIBLE);
         }
     }

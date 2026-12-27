@@ -1,4 +1,4 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/tv_panel"/>
-    <corners android:radius="@dimen/tv_radius"/>
+    <solid android:color="?attr/deskPanel"/>
+    <corners android:radius="?attr/deskRadius"/>
 </shape>

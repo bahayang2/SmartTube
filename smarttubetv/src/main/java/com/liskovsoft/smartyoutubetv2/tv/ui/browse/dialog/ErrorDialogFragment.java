@@ -13,6 +13,7 @@ import androidx.leanback.app.BrowseSupportFragment.MainFragmentAdapter;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.SignInError;
+import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.fragments.ErrorSupportFragment;
 
@@ -80,7 +81,7 @@ public class ErrorDialogFragment extends ErrorSupportFragment implements BrowseS
             button.setBackgroundResource(R.drawable.tv_option);
             button.setActivated(true);
             button.setAllCaps(false);
-            button.setTextColor(ContextCompat.getColor(getActivity(), R.color.tv_text));
+            button.setTextColor(DesktopThemes.color(getActivity(), R.attr.deskInk));
             button.setMinWidth(getResources().getDimensionPixelSize(R.dimen.settings_card_width));
             setButtonText(mDialogData.getActionText());
             setButtonClickListener(v -> mDialogData.onAction());

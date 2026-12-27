@@ -15,7 +15,7 @@
     <dimen name="tv_caption">13sp</dimen>
     <dimen name="tv_body">16sp</dimen>
     <dimen name="tv_heading">21sp</dimen>
-    <item name="lb_browse_header_unselect_alpha" type="fraction">80%</item>
+    <item name="lb_browse_header_unselect_alpha" type="fraction">100%</item>
     <color name="lb_search_bar_hint">@color/tv_secondary</color>
     <color name="lb_search_bar_hint_speech_mode">@color/tv_text</color>
     <color name="lb_search_bar_text">@color/tv_text</color>
@@ -41,10 +41,10 @@
     <dimen name="tv_qr_size">180dp</dimen>
     <style name="TvServiceDialog" parent="@android:style/Theme.Material.Dialog.Alert">
         <item name="android:windowBackground">@drawable/tv_dialog_panel</item>
-        <item name="android:colorAccent">@color/tv_focus</item>
-        <item name="android:colorControlHighlight">@color/tv_highlight</item>
-        <item name="android:textColorPrimary">@color/tv_text</item>
-        <item name="android:textColorSecondary">@color/tv_secondary</item>
+        <item name="android:colorAccent">?attr/deskFocus</item>
+        <item name="android:colorControlHighlight">?attr/deskHighlight</item>
+        <item name="android:textColorPrimary">?attr/deskInk</item>
+        <item name="android:textColorSecondary">?attr/deskMuted</item>
         <item name="android:listChoiceBackgroundIndicator">@drawable/tv_option</item>
     </style>
 </resources>

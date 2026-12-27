@@ -37,6 +37,11 @@ public class AppDialogActivity extends MotherActivity {
     }
 
     @Override
+    protected int desktopOverlay() {
+        return MainUIData.instance(this).getColorScheme().overlay;
+    }
+
+    @Override
     protected void initTheme() {
         int settingsThemeResId = MainUIData.instance(this).getColorScheme().settingsThemeResId;
         if (settingsThemeResId > 0) {

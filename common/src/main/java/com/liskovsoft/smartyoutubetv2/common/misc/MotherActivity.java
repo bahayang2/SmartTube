@@ -77,6 +77,7 @@ public class MotherActivity extends FragmentActivity {
 
         initDpi();
         initTheme();
+        getTheme().applyStyle(desktopOverlay(), true);
 
         // Search Fullscreen routine inside onPause() method
         if (!mIsFullscreenModeEnabled) {
@@ -247,6 +248,11 @@ public class MotherActivity extends FragmentActivity {
 
     public ScreensaverManager getScreensaverManager() {
         return mScreensaverManager;
+    }
+
+    // Non-desktop screens (especially playback) retain a dark control surface.
+    protected int desktopOverlay() {
+        return R.style.DeskGrey;
     }
 
     protected void initTheme() {

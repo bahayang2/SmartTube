@@ -13,7 +13,7 @@
         android:paddingEnd="10dp"
         android:paddingTop="@dimen/tv_gap"
         android:paddingBottom="4dp"
-        android:textColor="@color/tv_focus"
+        android:textColor="?attr/deskFocus"
         android:textSize="@dimen/tv_caption"
         android:fontFamily="sans-serif-medium"/>
 
@@ -30,8 +30,8 @@
 
     <ImageView
         android:id="@+id/header_icon"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
         android:importantForAccessibility="no" />
 
     <TextView
@@ -39,10 +39,10 @@
         android:layout_width="0dp"
         android:layout_weight="1"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="6dp"
         android:textSize="@dimen/tv_body"
         android:fontFamily="sans-serif-medium"
-        android:textColor="@color/tv_text"
+        android:textColor="?attr/deskInk"
         android:maxLines="2"
         android:ellipsize="end"/>
     </LinearLayout>

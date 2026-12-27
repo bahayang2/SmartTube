@@ -8,6 +8,10 @@
     <attr name="cardProgressStyle" format="reference"/>
     <attr name="appLogo" format="reference"/>
 
+    <style name="DesktopHeader" parent="Widget.Leanback.Row.Header">
+        <item name="android:textColor">?attr/deskInk</item>
+    </style>
+
     <!-- Increase spacing between items in GridView -->
     <style name="GridViewStyle" parent="Widget.Leanback.GridItems.VerticalGridView">
         <item name="android:horizontalSpacing">@dimen/grid_item_horizontal_spacing</item>
@@ -58,6 +62,7 @@
         <item name="android:colorAccent" tools:targetApi="21">@color/fastlane_background</item>
         <item name="itemsVerticalGridStyle">@style/GridViewStyle</item>
         <item name="rowHorizontalGridStyle">@style/RowViewStyle</item>
+        <item name="rowHeaderStyle">@style/DesktopHeader</item>
         <item name="headersVerticalGridStyle">@style/BrowseHeaderStyle</item>
         <!-- Disable activity transition animations -->
         <item name="android:windowAnimationStyle">@null</item>

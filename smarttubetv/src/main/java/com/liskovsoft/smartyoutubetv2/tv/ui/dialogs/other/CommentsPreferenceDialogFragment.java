@@ -19,6 +19,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.CommentsRece
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.CommentsReceiver.Backup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.CommentsReceiver.Callback;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
+import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.preference.LeanbackPreferenceDialogFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.chat.ChatItemMessage;
@@ -92,7 +93,7 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
             Button compose = new Button(view.getContext());
             compose.setBackgroundResource(R.drawable.tv_option);
             compose.setActivated(true);
-            compose.setTextColor(view.getContext().getColor(R.color.tv_text));
+            compose.setTextColor(DesktopThemes.color(view.getContext(), R.attr.deskInk));
             compose.setText("發表留言");
             compose.setOnClickListener(button -> ((CommentsController.VideoComments) mCommentsReceiver).compose());
             ((LinearLayout) view).addView(compose, 1,
