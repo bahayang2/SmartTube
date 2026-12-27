@@ -7,7 +7,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.Presenter;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
@@ -54,8 +53,7 @@ public class SettingsCardPresenter extends Presenter {
         if (settingsItem.imageResId > 0) {
             Context context = viewHolder.view.getContext();
             ImageView imageView = viewHolder.view.findViewById(R.id.settings_image);
-            imageView.setImageDrawable(ContextCompat.getDrawable(context, settingsItem.imageResId));
-            DesktopThemes.decorate(imageView);
+            imageView.setImageResource(DesktopThemes.icon(context, settingsItem.imageResId));
             imageView.setVisibility(View.VISIBLE);
         }
     }

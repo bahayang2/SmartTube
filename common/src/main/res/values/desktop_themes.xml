@@ -8,11 +8,10 @@
     <attr name="deskFocus" format="color"/>
     <attr name="deskAction" format="color"/>
     <attr name="deskWallpaper" format="reference|color"/>
-    <attr name="deskEmblem" format="reference"/>
     <attr name="deskRadius" format="dimension"/>
 
     <!-- UI UX Pro Max palette 16, adjusted for TV focus and secondary text. -->
-    <style name="DeskTeal">
+    <style name="DeskTeal" parent="KitClassic">
         <item name="deskCanvas">#131313</item>
         <item name="deskPanel">#003D43</item>
         <item name="deskSurface">#00444B</item>
@@ -23,11 +22,10 @@
         <item name="deskAction">#006770</item>
         <item name="deskRadius">12dp</item>
         <item name="deskWallpaper">?attr/deskCanvas</item>
-        <item name="deskEmblem">@null</item>
     </style>
 
     <!-- UI UX Pro Max palette 127, adjusted for TV focus and secondary text. -->
-    <style name="DeskGrey">
+    <style name="DeskGrey" parent="KitClassic">
         <item name="deskCanvas">#0B1020</item>
         <item name="deskPanel">#121B30</item>
         <item name="deskSurface">#1C2840</item>
@@ -38,11 +36,10 @@
         <item name="deskAction">#B62160</item>
         <item name="deskRadius">12dp</item>
         <item name="deskWallpaper">?attr/deskCanvas</item>
-        <item name="deskEmblem">@null</item>
     </style>
 
     <!-- UI UX Pro Max palette 46, adjusted for TV focus and secondary text. -->
-    <style name="DeskRed">
+    <style name="DeskRed" parent="KitClassic">
         <item name="deskCanvas">#131313</item>
         <item name="deskPanel">#501529</item>
         <item name="deskSurface">#32212A</item>
@@ -53,11 +50,10 @@
         <item name="deskAction">#B61940</item>
         <item name="deskRadius">8dp</item>
         <item name="deskWallpaper">?attr/deskCanvas</item>
-        <item name="deskEmblem">@null</item>
     </style>
 
     <!-- UI UX Pro Max palette 53, adjusted for TV focus and secondary text. -->
-    <style name="DeskGreyOled">
+    <style name="DeskGreyOled" parent="KitClassic">
         <item name="deskCanvas">#000000</item>
         <item name="deskPanel">#101010</item>
         <item name="deskSurface">#171717</item>
@@ -68,11 +64,10 @@
         <item name="deskAction">#A61C50</item>
         <item name="deskRadius">8dp</item>
         <item name="deskWallpaper">?attr/deskCanvas</item>
-        <item name="deskEmblem">@null</item>
     </style>
 
     <!-- UI UX Pro Max palette 16, adjusted for TV focus and secondary text. -->
-    <style name="DeskTealOled">
+    <style name="DeskTealOled" parent="KitClassic">
         <item name="deskCanvas">#000000</item>
         <item name="deskPanel">#002322</item>
         <item name="deskSurface">#032E2C</item>
@@ -83,11 +78,10 @@
         <item name="deskAction">#00685F</item>
         <item name="deskRadius">12dp</item>
         <item name="deskWallpaper">?attr/deskCanvas</item>
-        <item name="deskEmblem">@null</item>
     </style>
 
     <!-- UI UX Pro Max palette 76, adjusted for TV focus and secondary text. -->
-    <style name="DeskMono">
+    <style name="DeskMono" parent="KitClassic">
         <item name="deskCanvas">#0C0C0C</item>
         <item name="deskPanel">#1C1C1C</item>
         <item name="deskSurface">#292929</item>
@@ -98,11 +92,10 @@
         <item name="deskAction">#4B4B4B</item>
         <item name="deskRadius">4dp</item>
         <item name="deskWallpaper">?attr/deskCanvas</item>
-        <item name="deskEmblem">@null</item>
     </style>
 
     <!-- UI UX Pro Max palette 49, adjusted for TV focus and secondary text. -->
-    <style name="DeskBlue">
+    <style name="DeskBlue" parent="KitClassic">
         <item name="deskCanvas">#0B1020</item>
         <item name="deskPanel">#112343</item>
         <item name="deskSurface">#142C51</item>
@@ -113,11 +106,10 @@
         <item name="deskAction">#1755A8</item>
         <item name="deskRadius">10dp</item>
         <item name="deskWallpaper">?attr/deskCanvas</item>
-        <item name="deskEmblem">@null</item>
     </style>
 
     <!-- UI UX Pro Max palette 49, adjusted for TV focus and secondary text. -->
-    <style name="DeskBlueOled">
+    <style name="DeskBlueOled" parent="KitClassic">
         <item name="deskCanvas">#000000</item>
         <item name="deskPanel">#081831</item>
         <item name="deskSurface">#0C2141</item>
@@ -128,11 +120,10 @@
         <item name="deskAction">#164E9B</item>
         <item name="deskRadius">6dp</item>
         <item name="deskWallpaper">?attr/deskCanvas</item>
-        <item name="deskEmblem">@null</item>
     </style>
 
     <!-- UI UX Pro Max palette 127, adjusted for TV focus and secondary text. -->
-    <style name="DeskPop">
+    <style name="DeskPop" parent="KitPop">
         <item name="deskCanvas">#0F172A</item>
         <item name="deskPanel">#1E1840</item>
         <item name="deskSurface">#192134</item>
@@ -143,11 +134,10 @@
         <item name="deskAction">#B41A66</item>
         <item name="deskRadius">16dp</item>
         <item name="deskWallpaper">@drawable/desk_pop</item>
-        <item name="deskEmblem">@drawable/mark_pop</item>
     </style>
 
     <!-- UI UX Pro Max palette 46, adjusted for TV focus and secondary text. -->
-    <style name="DeskCinema">
+    <style name="DeskCinema" parent="KitCinema">
         <item name="deskCanvas">#000000</item>
         <item name="deskPanel">#090909</item>
         <item name="deskSurface">#0C0C0D</item>
@@ -158,11 +148,10 @@
         <item name="deskAction">#B9133E</item>
         <item name="deskRadius">2dp</item>
         <item name="deskWallpaper">@drawable/desk_cinema</item>
-        <item name="deskEmblem">@drawable/mark_cinema</item>
     </style>
 
     <!-- UI UX Pro Max palette 82, adjusted for TV focus and secondary text. -->
-    <style name="DeskOcean">
+    <style name="DeskOcean" parent="KitOcean">
         <item name="deskCanvas">#041A30</item>
         <item name="deskPanel">#062742</item>
         <item name="deskSurface">#0A304E</item>
@@ -173,11 +162,10 @@
         <item name="deskAction">#006583</item>
         <item name="deskRadius">18dp</item>
         <item name="deskWallpaper">@drawable/desk_ocean</item>
-        <item name="deskEmblem">@drawable/mark_ocean</item>
     </style>
 
     <!-- UI UX Pro Max palette 85, adjusted for TV focus and secondary text. -->
-    <style name="DeskNeon">
+    <style name="DeskNeon" parent="KitNeon">
         <item name="deskCanvas">#050510</item>
         <item name="deskPanel">#171036</item>
         <item name="deskSurface">#10102A</item>
@@ -188,11 +176,10 @@
         <item name="deskAction">#6417AE</item>
         <item name="deskRadius">3dp</item>
         <item name="deskWallpaper">@drawable/desk_neon</item>
-        <item name="deskEmblem">@drawable/mark_neon</item>
     </style>
 
     <!-- UI UX Pro Max palette 32, adjusted for TV focus and secondary text. -->
-    <style name="DeskSakura">
+    <style name="DeskSakura" parent="KitSakura">
         <item name="deskCanvas">#FDF2F8</item>
         <item name="deskPanel">#FFE4EF</item>
         <item name="deskSurface">#FFFFFF</item>
@@ -203,11 +190,10 @@
         <item name="deskAction">#A11255</item>
         <item name="deskRadius">22dp</item>
         <item name="deskWallpaper">@drawable/desk_sakura</item>
-        <item name="deskEmblem">@drawable/mark_sakura</item>
     </style>
 
     <!-- UI UX Pro Max palette 62, adjusted for TV focus and secondary text. -->
-    <style name="DeskGrove">
+    <style name="DeskGrove" parent="KitGrove">
         <item name="deskCanvas">#F0FDF4</item>
         <item name="deskPanel">#D6F4DF</item>
         <item name="deskSurface">#FFFFFF</item>
@@ -218,11 +204,10 @@
         <item name="deskAction">#136835</item>
         <item name="deskRadius">15dp</item>
         <item name="deskWallpaper">@drawable/desk_grove</item>
-        <item name="deskEmblem">@drawable/mark_grove</item>
     </style>
 
     <!-- UI UX Pro Max palette 35, adjusted for TV focus and secondary text. -->
-    <style name="DeskDusk">
+    <style name="DeskDusk" parent="KitDusk">
         <item name="deskCanvas">#29151D</item>
         <item name="deskPanel">#401E25</item>
         <item name="deskSurface">#492325</item>
@@ -233,11 +218,10 @@
         <item name="deskAction">#9B3413</item>
         <item name="deskRadius">14dp</item>
         <item name="deskWallpaper">@drawable/desk_dusk</item>
-        <item name="deskEmblem">@drawable/mark_dusk</item>
     </style>
 
     <!-- UI UX Pro Max palette 12, adjusted for TV focus and secondary text. -->
-    <style name="DeskOrbit">
+    <style name="DeskOrbit" parent="KitOrbit">
         <item name="deskCanvas">#0F0F23</item>
         <item name="deskPanel">#211741</item>
         <item name="deskSurface">#1E1C35</item>
@@ -248,11 +232,10 @@
         <item name="deskAction">#6423BA</item>
         <item name="deskRadius">24dp</item>
         <item name="deskWallpaper">@drawable/desk_orbit</item>
-        <item name="deskEmblem">@drawable/mark_orbit</item>
     </style>
 
     <!-- UI UX Pro Max palette 76, adjusted for TV focus and secondary text. -->
-    <style name="DeskPaper">
+    <style name="DeskPaper" parent="KitPaper">
         <item name="deskCanvas">#FAFAFA</item>
         <item name="deskPanel">#EDEDEF</item>
         <item name="deskSurface">#FFFFFF</item>
@@ -263,11 +246,10 @@
         <item name="deskAction">#18181B</item>
         <item name="deskRadius">3dp</item>
         <item name="deskWallpaper">@drawable/desk_paper</item>
-        <item name="deskEmblem">@drawable/mark_paper</item>
     </style>
 
     <!-- UI UX Pro Max palette 80, adjusted for TV focus and secondary text. -->
-    <style name="DeskArcade">
+    <style name="DeskArcade" parent="KitArcade">
         <item name="deskCanvas">#000000</item>
         <item name="deskPanel">#092016</item>
         <item name="deskSurface">#0C130E</item>
@@ -278,11 +260,10 @@
         <item name="deskAction">#006133</item>
         <item name="deskRadius">0dp</item>
         <item name="deskWallpaper">@drawable/desk_arcade</item>
-        <item name="deskEmblem">@drawable/mark_arcade</item>
     </style>
 
     <!-- UI UX Pro Max palette 33, adjusted for TV focus and secondary text. -->
-    <style name="DeskGilt">
+    <style name="DeskGilt" parent="KitGilt">
         <item name="deskCanvas">#100E0C</item>
         <item name="deskPanel">#211B14</item>
         <item name="deskSurface">#282117</item>
@@ -293,11 +274,10 @@
         <item name="deskAction">#805009</item>
         <item name="deskRadius">6dp</item>
         <item name="deskWallpaper">@drawable/desk_gilt</item>
-        <item name="deskEmblem">@drawable/mark_gilt</item>
     </style>
 
     <!-- UI UX Pro Max palette 25, adjusted for TV focus and secondary text. -->
-    <style name="DeskFrost">
+    <style name="DeskFrost" parent="KitFrost">
         <item name="deskCanvas">#ECFEFF</item>
         <item name="deskPanel">#CFECFA</item>
         <item name="deskSurface">#FFFFFF</item>
@@ -308,6 +288,5 @@
         <item name="deskAction">#075288</item>
         <item name="deskRadius">18dp</item>
         <item name="deskWallpaper">@drawable/desk_frost</item>
-        <item name="deskEmblem">@drawable/mark_frost</item>
     </style>
 </resources>

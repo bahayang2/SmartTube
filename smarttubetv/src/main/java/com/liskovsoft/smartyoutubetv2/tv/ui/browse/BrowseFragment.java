@@ -1,7 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -520,14 +519,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             return;
         }
 
-        Drawable emblem = DesktopThemes.drawable(getContext(), R.attr.deskEmblem);
-        if (emblem != null) {
-            Drawable logo = ContextCompat.getDrawable(getContext(), R.drawable.desk_palette);
-            logo.mutate().setColorFilter(DesktopThemes.iconFilter(getContext()));
-            LayerDrawable badge = new LayerDrawable(new Drawable[]{emblem, logo});
-            int inset = emblem.getIntrinsicWidth() / 5;
-            badge.setLayerInset(1, inset, inset, inset, inset);
-            setBadgeDrawable(badge);
+        int palette = DesktopThemes.icon(getContext(), R.drawable.desk_palette);
+        if (palette != R.drawable.desk_palette) {
+            setBadgeDrawable(ContextCompat.getDrawable(getContext(), palette));
             return;
         }
         int appLogoRes = Helpers.getThemeAttr(getContext(), R.attr.appLogo);

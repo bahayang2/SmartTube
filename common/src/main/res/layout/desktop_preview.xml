@@ -6,7 +6,7 @@
         <View android:id="@+id/desk_line" android:layout_width="12dp" android:layout_height="3dp"
             android:layout_marginStart="4dp" android:layout_marginTop="10dp"/>
         <ImageView android:id="@+id/desk_symbol" android:layout_width="36dp" android:layout_height="36dp"
-            android:layout_gravity="center" android:layout_marginStart="10dp" android:padding="7dp"
+            android:layout_gravity="center" android:layout_marginStart="10dp" android:padding="2dp"
             android:src="@drawable/desk_palette" android:importantForAccessibility="no"/>
     </FrameLayout>
     <TextView android:id="@android:id/text1" android:layout_width="0dp" android:layout_weight="1"

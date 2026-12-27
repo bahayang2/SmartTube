@@ -1,0 +1,643 @@
+<resources>
+    <attr name="kitHome" format="reference"/>
+    <attr name="kitTrending" format="reference"/>
+    <attr name="kitRegions" format="reference"/>
+    <attr name="kitRankings" format="reference"/>
+    <attr name="kitSeries" format="reference"/>
+    <attr name="kitShorts" format="reference"/>
+    <attr name="kitServices" format="reference"/>
+    <attr name="kitSports" format="reference"/>
+    <attr name="kitLive" format="reference"/>
+    <attr name="kitMyVideos" format="reference"/>
+    <attr name="kitGaming" format="reference"/>
+    <attr name="kitNews" format="reference"/>
+    <attr name="kitMusic" format="reference"/>
+    <attr name="kitChannels" format="reference"/>
+    <attr name="kitSubscriptions" format="reference"/>
+    <attr name="kitHistory" format="reference"/>
+    <attr name="kitBlockedChannels" format="reference"/>
+    <attr name="kitPlaylist" format="reference"/>
+    <attr name="kitQueue" format="reference"/>
+    <attr name="kitSettings" format="reference"/>
+    <attr name="kitLock" format="reference"/>
+    <attr name="kitPin" format="reference"/>
+    <attr name="kitAddSearch" format="reference"/>
+    <attr name="kitManageSearch" format="reference"/>
+    <attr name="kitAccount" format="reference"/>
+    <attr name="kitLanguage" format="reference"/>
+    <attr name="kitApp" format="reference"/>
+    <attr name="kitMainUi" format="reference"/>
+    <attr name="kitPlayer" format="reference"/>
+    <attr name="kitAfr" format="reference"/>
+    <attr name="kitSubtitles" format="reference"/>
+    <attr name="kitSearch" format="reference"/>
+    <attr name="kitBackup" format="reference"/>
+    <attr name="kitAbout" format="reference"/>
+    <attr name="kitMessages" format="reference"/>
+    <attr name="kitGroups" format="reference"/>
+    <attr name="kitCast" format="reference"/>
+    <attr name="kitComics" format="reference"/>
+    <attr name="kitCourses" format="reference"/>
+    <attr name="kitTickets" format="reference"/>
+    <attr name="kitUpload" format="reference"/>
+    <attr name="kitEdit" format="reference"/>
+    <attr name="kitPalette" format="reference"/>
+
+    <style name="KitClassic">
+        <item name="kitHome">@drawable/icon_home</item>
+        <item name="kitTrending">@drawable/icon_trending</item>
+        <item name="kitRegions">@drawable/icon_regions</item>
+        <item name="kitRankings">@drawable/icon_rankings</item>
+        <item name="kitSeries">@drawable/icon_series</item>
+        <item name="kitShorts">@drawable/icon_shorts</item>
+        <item name="kitServices">@drawable/icon_services</item>
+        <item name="kitSports">@drawable/icon_sports</item>
+        <item name="kitLive">@drawable/icon_live</item>
+        <item name="kitMyVideos">@drawable/icon_my_videos</item>
+        <item name="kitGaming">@drawable/icon_gaming</item>
+        <item name="kitNews">@drawable/icon_news</item>
+        <item name="kitMusic">@drawable/icon_music</item>
+        <item name="kitChannels">@drawable/icon_channels</item>
+        <item name="kitSubscriptions">@drawable/icon_subscriptions</item>
+        <item name="kitHistory">@drawable/icon_history</item>
+        <item name="kitBlockedChannels">@drawable/icon_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/icon_playlist</item>
+        <item name="kitQueue">@drawable/icon_queue</item>
+        <item name="kitSettings">@drawable/icon_settings</item>
+        <item name="kitLock">@drawable/icon_lock</item>
+        <item name="kitPin">@drawable/icon_pin</item>
+        <item name="kitAddSearch">@drawable/icon_add_search</item>
+        <item name="kitManageSearch">@drawable/icon_manage_search</item>
+        <item name="kitAccount">@drawable/settings_account</item>
+        <item name="kitLanguage">@drawable/settings_language</item>
+        <item name="kitApp">@drawable/settings_app</item>
+        <item name="kitMainUi">@drawable/settings_main_ui</item>
+        <item name="kitPlayer">@drawable/settings_player</item>
+        <item name="kitAfr">@drawable/settings_afr</item>
+        <item name="kitSubtitles">@drawable/settings_subtitles</item>
+        <item name="kitSearch">@drawable/settings_search</item>
+        <item name="kitBackup">@drawable/settings_backup</item>
+        <item name="kitAbout">@drawable/settings_about</item>
+        <item name="kitMessages">@drawable/settings_messages</item>
+        <item name="kitGroups">@drawable/settings_groups</item>
+        <item name="kitCast">@drawable/settings_cast</item>
+        <item name="kitComics">@drawable/settings_comics</item>
+        <item name="kitCourses">@drawable/settings_courses</item>
+        <item name="kitTickets">@drawable/settings_tickets</item>
+        <item name="kitUpload">@drawable/settings_upload</item>
+        <item name="kitEdit">@drawable/settings_edit</item>
+        <item name="kitPalette">@drawable/desk_palette</item>
+    </style>
+
+    <style name="KitPop">
+        <item name="kitHome">@drawable/kit_pop_home</item>
+        <item name="kitTrending">@drawable/kit_pop_trending</item>
+        <item name="kitRegions">@drawable/kit_pop_regions</item>
+        <item name="kitRankings">@drawable/kit_pop_rankings</item>
+        <item name="kitSeries">@drawable/kit_pop_series</item>
+        <item name="kitShorts">@drawable/kit_pop_shorts</item>
+        <item name="kitServices">@drawable/kit_pop_services</item>
+        <item name="kitSports">@drawable/kit_pop_sports</item>
+        <item name="kitLive">@drawable/kit_pop_live</item>
+        <item name="kitMyVideos">@drawable/kit_pop_my_videos</item>
+        <item name="kitGaming">@drawable/kit_pop_gaming</item>
+        <item name="kitNews">@drawable/kit_pop_news</item>
+        <item name="kitMusic">@drawable/kit_pop_music</item>
+        <item name="kitChannels">@drawable/kit_pop_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_pop_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_pop_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_pop_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_pop_playlist</item>
+        <item name="kitQueue">@drawable/kit_pop_queue</item>
+        <item name="kitSettings">@drawable/kit_pop_settings</item>
+        <item name="kitLock">@drawable/kit_pop_lock</item>
+        <item name="kitPin">@drawable/kit_pop_pin</item>
+        <item name="kitAddSearch">@drawable/kit_pop_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_pop_manage_search</item>
+        <item name="kitAccount">@drawable/kit_pop_account</item>
+        <item name="kitLanguage">@drawable/kit_pop_language</item>
+        <item name="kitApp">@drawable/kit_pop_app</item>
+        <item name="kitMainUi">@drawable/kit_pop_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_pop_player</item>
+        <item name="kitAfr">@drawable/kit_pop_afr</item>
+        <item name="kitSubtitles">@drawable/kit_pop_subtitles</item>
+        <item name="kitSearch">@drawable/kit_pop_search</item>
+        <item name="kitBackup">@drawable/kit_pop_backup</item>
+        <item name="kitAbout">@drawable/kit_pop_about</item>
+        <item name="kitMessages">@drawable/kit_pop_messages</item>
+        <item name="kitGroups">@drawable/kit_pop_groups</item>
+        <item name="kitCast">@drawable/kit_pop_cast</item>
+        <item name="kitComics">@drawable/kit_pop_comics</item>
+        <item name="kitCourses">@drawable/kit_pop_courses</item>
+        <item name="kitTickets">@drawable/kit_pop_tickets</item>
+        <item name="kitUpload">@drawable/kit_pop_upload</item>
+        <item name="kitEdit">@drawable/kit_pop_edit</item>
+        <item name="kitPalette">@drawable/kit_pop_palette</item>
+    </style>
+
+    <style name="KitCinema">
+        <item name="kitHome">@drawable/kit_cinema_home</item>
+        <item name="kitTrending">@drawable/kit_cinema_trending</item>
+        <item name="kitRegions">@drawable/kit_cinema_regions</item>
+        <item name="kitRankings">@drawable/kit_cinema_rankings</item>
+        <item name="kitSeries">@drawable/kit_cinema_series</item>
+        <item name="kitShorts">@drawable/kit_cinema_shorts</item>
+        <item name="kitServices">@drawable/kit_cinema_services</item>
+        <item name="kitSports">@drawable/kit_cinema_sports</item>
+        <item name="kitLive">@drawable/kit_cinema_live</item>
+        <item name="kitMyVideos">@drawable/kit_cinema_my_videos</item>
+        <item name="kitGaming">@drawable/kit_cinema_gaming</item>
+        <item name="kitNews">@drawable/kit_cinema_news</item>
+        <item name="kitMusic">@drawable/kit_cinema_music</item>
+        <item name="kitChannels">@drawable/kit_cinema_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_cinema_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_cinema_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_cinema_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_cinema_playlist</item>
+        <item name="kitQueue">@drawable/kit_cinema_queue</item>
+        <item name="kitSettings">@drawable/kit_cinema_settings</item>
+        <item name="kitLock">@drawable/kit_cinema_lock</item>
+        <item name="kitPin">@drawable/kit_cinema_pin</item>
+        <item name="kitAddSearch">@drawable/kit_cinema_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_cinema_manage_search</item>
+        <item name="kitAccount">@drawable/kit_cinema_account</item>
+        <item name="kitLanguage">@drawable/kit_cinema_language</item>
+        <item name="kitApp">@drawable/kit_cinema_app</item>
+        <item name="kitMainUi">@drawable/kit_cinema_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_cinema_player</item>
+        <item name="kitAfr">@drawable/kit_cinema_afr</item>
+        <item name="kitSubtitles">@drawable/kit_cinema_subtitles</item>
+        <item name="kitSearch">@drawable/kit_cinema_search</item>
+        <item name="kitBackup">@drawable/kit_cinema_backup</item>
+        <item name="kitAbout">@drawable/kit_cinema_about</item>
+        <item name="kitMessages">@drawable/kit_cinema_messages</item>
+        <item name="kitGroups">@drawable/kit_cinema_groups</item>
+        <item name="kitCast">@drawable/kit_cinema_cast</item>
+        <item name="kitComics">@drawable/kit_cinema_comics</item>
+        <item name="kitCourses">@drawable/kit_cinema_courses</item>
+        <item name="kitTickets">@drawable/kit_cinema_tickets</item>
+        <item name="kitUpload">@drawable/kit_cinema_upload</item>
+        <item name="kitEdit">@drawable/kit_cinema_edit</item>
+        <item name="kitPalette">@drawable/kit_cinema_palette</item>
+    </style>
+
+    <style name="KitOcean">
+        <item name="kitHome">@drawable/kit_ocean_home</item>
+        <item name="kitTrending">@drawable/kit_ocean_trending</item>
+        <item name="kitRegions">@drawable/kit_ocean_regions</item>
+        <item name="kitRankings">@drawable/kit_ocean_rankings</item>
+        <item name="kitSeries">@drawable/kit_ocean_series</item>
+        <item name="kitShorts">@drawable/kit_ocean_shorts</item>
+        <item name="kitServices">@drawable/kit_ocean_services</item>
+        <item name="kitSports">@drawable/kit_ocean_sports</item>
+        <item name="kitLive">@drawable/kit_ocean_live</item>
+        <item name="kitMyVideos">@drawable/kit_ocean_my_videos</item>
+        <item name="kitGaming">@drawable/kit_ocean_gaming</item>
+        <item name="kitNews">@drawable/kit_ocean_news</item>
+        <item name="kitMusic">@drawable/kit_ocean_music</item>
+        <item name="kitChannels">@drawable/kit_ocean_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_ocean_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_ocean_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_ocean_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_ocean_playlist</item>
+        <item name="kitQueue">@drawable/kit_ocean_queue</item>
+        <item name="kitSettings">@drawable/kit_ocean_settings</item>
+        <item name="kitLock">@drawable/kit_ocean_lock</item>
+        <item name="kitPin">@drawable/kit_ocean_pin</item>
+        <item name="kitAddSearch">@drawable/kit_ocean_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_ocean_manage_search</item>
+        <item name="kitAccount">@drawable/kit_ocean_account</item>
+        <item name="kitLanguage">@drawable/kit_ocean_language</item>
+        <item name="kitApp">@drawable/kit_ocean_app</item>
+        <item name="kitMainUi">@drawable/kit_ocean_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_ocean_player</item>
+        <item name="kitAfr">@drawable/kit_ocean_afr</item>
+        <item name="kitSubtitles">@drawable/kit_ocean_subtitles</item>
+        <item name="kitSearch">@drawable/kit_ocean_search</item>
+        <item name="kitBackup">@drawable/kit_ocean_backup</item>
+        <item name="kitAbout">@drawable/kit_ocean_about</item>
+        <item name="kitMessages">@drawable/kit_ocean_messages</item>
+        <item name="kitGroups">@drawable/kit_ocean_groups</item>
+        <item name="kitCast">@drawable/kit_ocean_cast</item>
+        <item name="kitComics">@drawable/kit_ocean_comics</item>
+        <item name="kitCourses">@drawable/kit_ocean_courses</item>
+        <item name="kitTickets">@drawable/kit_ocean_tickets</item>
+        <item name="kitUpload">@drawable/kit_ocean_upload</item>
+        <item name="kitEdit">@drawable/kit_ocean_edit</item>
+        <item name="kitPalette">@drawable/kit_ocean_palette</item>
+    </style>
+
+    <style name="KitNeon">
+        <item name="kitHome">@drawable/kit_neon_home</item>
+        <item name="kitTrending">@drawable/kit_neon_trending</item>
+        <item name="kitRegions">@drawable/kit_neon_regions</item>
+        <item name="kitRankings">@drawable/kit_neon_rankings</item>
+        <item name="kitSeries">@drawable/kit_neon_series</item>
+        <item name="kitShorts">@drawable/kit_neon_shorts</item>
+        <item name="kitServices">@drawable/kit_neon_services</item>
+        <item name="kitSports">@drawable/kit_neon_sports</item>
+        <item name="kitLive">@drawable/kit_neon_live</item>
+        <item name="kitMyVideos">@drawable/kit_neon_my_videos</item>
+        <item name="kitGaming">@drawable/kit_neon_gaming</item>
+        <item name="kitNews">@drawable/kit_neon_news</item>
+        <item name="kitMusic">@drawable/kit_neon_music</item>
+        <item name="kitChannels">@drawable/kit_neon_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_neon_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_neon_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_neon_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_neon_playlist</item>
+        <item name="kitQueue">@drawable/kit_neon_queue</item>
+        <item name="kitSettings">@drawable/kit_neon_settings</item>
+        <item name="kitLock">@drawable/kit_neon_lock</item>
+        <item name="kitPin">@drawable/kit_neon_pin</item>
+        <item name="kitAddSearch">@drawable/kit_neon_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_neon_manage_search</item>
+        <item name="kitAccount">@drawable/kit_neon_account</item>
+        <item name="kitLanguage">@drawable/kit_neon_language</item>
+        <item name="kitApp">@drawable/kit_neon_app</item>
+        <item name="kitMainUi">@drawable/kit_neon_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_neon_player</item>
+        <item name="kitAfr">@drawable/kit_neon_afr</item>
+        <item name="kitSubtitles">@drawable/kit_neon_subtitles</item>
+        <item name="kitSearch">@drawable/kit_neon_search</item>
+        <item name="kitBackup">@drawable/kit_neon_backup</item>
+        <item name="kitAbout">@drawable/kit_neon_about</item>
+        <item name="kitMessages">@drawable/kit_neon_messages</item>
+        <item name="kitGroups">@drawable/kit_neon_groups</item>
+        <item name="kitCast">@drawable/kit_neon_cast</item>
+        <item name="kitComics">@drawable/kit_neon_comics</item>
+        <item name="kitCourses">@drawable/kit_neon_courses</item>
+        <item name="kitTickets">@drawable/kit_neon_tickets</item>
+        <item name="kitUpload">@drawable/kit_neon_upload</item>
+        <item name="kitEdit">@drawable/kit_neon_edit</item>
+        <item name="kitPalette">@drawable/kit_neon_palette</item>
+    </style>
+
+    <style name="KitSakura">
+        <item name="kitHome">@drawable/kit_sakura_home</item>
+        <item name="kitTrending">@drawable/kit_sakura_trending</item>
+        <item name="kitRegions">@drawable/kit_sakura_regions</item>
+        <item name="kitRankings">@drawable/kit_sakura_rankings</item>
+        <item name="kitSeries">@drawable/kit_sakura_series</item>
+        <item name="kitShorts">@drawable/kit_sakura_shorts</item>
+        <item name="kitServices">@drawable/kit_sakura_services</item>
+        <item name="kitSports">@drawable/kit_sakura_sports</item>
+        <item name="kitLive">@drawable/kit_sakura_live</item>
+        <item name="kitMyVideos">@drawable/kit_sakura_my_videos</item>
+        <item name="kitGaming">@drawable/kit_sakura_gaming</item>
+        <item name="kitNews">@drawable/kit_sakura_news</item>
+        <item name="kitMusic">@drawable/kit_sakura_music</item>
+        <item name="kitChannels">@drawable/kit_sakura_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_sakura_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_sakura_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_sakura_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_sakura_playlist</item>
+        <item name="kitQueue">@drawable/kit_sakura_queue</item>
+        <item name="kitSettings">@drawable/kit_sakura_settings</item>
+        <item name="kitLock">@drawable/kit_sakura_lock</item>
+        <item name="kitPin">@drawable/kit_sakura_pin</item>
+        <item name="kitAddSearch">@drawable/kit_sakura_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_sakura_manage_search</item>
+        <item name="kitAccount">@drawable/kit_sakura_account</item>
+        <item name="kitLanguage">@drawable/kit_sakura_language</item>
+        <item name="kitApp">@drawable/kit_sakura_app</item>
+        <item name="kitMainUi">@drawable/kit_sakura_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_sakura_player</item>
+        <item name="kitAfr">@drawable/kit_sakura_afr</item>
+        <item name="kitSubtitles">@drawable/kit_sakura_subtitles</item>
+        <item name="kitSearch">@drawable/kit_sakura_search</item>
+        <item name="kitBackup">@drawable/kit_sakura_backup</item>
+        <item name="kitAbout">@drawable/kit_sakura_about</item>
+        <item name="kitMessages">@drawable/kit_sakura_messages</item>
+        <item name="kitGroups">@drawable/kit_sakura_groups</item>
+        <item name="kitCast">@drawable/kit_sakura_cast</item>
+        <item name="kitComics">@drawable/kit_sakura_comics</item>
+        <item name="kitCourses">@drawable/kit_sakura_courses</item>
+        <item name="kitTickets">@drawable/kit_sakura_tickets</item>
+        <item name="kitUpload">@drawable/kit_sakura_upload</item>
+        <item name="kitEdit">@drawable/kit_sakura_edit</item>
+        <item name="kitPalette">@drawable/kit_sakura_palette</item>
+    </style>
+
+    <style name="KitGrove">
+        <item name="kitHome">@drawable/kit_grove_home</item>
+        <item name="kitTrending">@drawable/kit_grove_trending</item>
+        <item name="kitRegions">@drawable/kit_grove_regions</item>
+        <item name="kitRankings">@drawable/kit_grove_rankings</item>
+        <item name="kitSeries">@drawable/kit_grove_series</item>
+        <item name="kitShorts">@drawable/kit_grove_shorts</item>
+        <item name="kitServices">@drawable/kit_grove_services</item>
+        <item name="kitSports">@drawable/kit_grove_sports</item>
+        <item name="kitLive">@drawable/kit_grove_live</item>
+        <item name="kitMyVideos">@drawable/kit_grove_my_videos</item>
+        <item name="kitGaming">@drawable/kit_grove_gaming</item>
+        <item name="kitNews">@drawable/kit_grove_news</item>
+        <item name="kitMusic">@drawable/kit_grove_music</item>
+        <item name="kitChannels">@drawable/kit_grove_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_grove_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_grove_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_grove_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_grove_playlist</item>
+        <item name="kitQueue">@drawable/kit_grove_queue</item>
+        <item name="kitSettings">@drawable/kit_grove_settings</item>
+        <item name="kitLock">@drawable/kit_grove_lock</item>
+        <item name="kitPin">@drawable/kit_grove_pin</item>
+        <item name="kitAddSearch">@drawable/kit_grove_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_grove_manage_search</item>
+        <item name="kitAccount">@drawable/kit_grove_account</item>
+        <item name="kitLanguage">@drawable/kit_grove_language</item>
+        <item name="kitApp">@drawable/kit_grove_app</item>
+        <item name="kitMainUi">@drawable/kit_grove_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_grove_player</item>
+        <item name="kitAfr">@drawable/kit_grove_afr</item>
+        <item name="kitSubtitles">@drawable/kit_grove_subtitles</item>
+        <item name="kitSearch">@drawable/kit_grove_search</item>
+        <item name="kitBackup">@drawable/kit_grove_backup</item>
+        <item name="kitAbout">@drawable/kit_grove_about</item>
+        <item name="kitMessages">@drawable/kit_grove_messages</item>
+        <item name="kitGroups">@drawable/kit_grove_groups</item>
+        <item name="kitCast">@drawable/kit_grove_cast</item>
+        <item name="kitComics">@drawable/kit_grove_comics</item>
+        <item name="kitCourses">@drawable/kit_grove_courses</item>
+        <item name="kitTickets">@drawable/kit_grove_tickets</item>
+        <item name="kitUpload">@drawable/kit_grove_upload</item>
+        <item name="kitEdit">@drawable/kit_grove_edit</item>
+        <item name="kitPalette">@drawable/kit_grove_palette</item>
+    </style>
+
+    <style name="KitDusk">
+        <item name="kitHome">@drawable/kit_dusk_home</item>
+        <item name="kitTrending">@drawable/kit_dusk_trending</item>
+        <item name="kitRegions">@drawable/kit_dusk_regions</item>
+        <item name="kitRankings">@drawable/kit_dusk_rankings</item>
+        <item name="kitSeries">@drawable/kit_dusk_series</item>
+        <item name="kitShorts">@drawable/kit_dusk_shorts</item>
+        <item name="kitServices">@drawable/kit_dusk_services</item>
+        <item name="kitSports">@drawable/kit_dusk_sports</item>
+        <item name="kitLive">@drawable/kit_dusk_live</item>
+        <item name="kitMyVideos">@drawable/kit_dusk_my_videos</item>
+        <item name="kitGaming">@drawable/kit_dusk_gaming</item>
+        <item name="kitNews">@drawable/kit_dusk_news</item>
+        <item name="kitMusic">@drawable/kit_dusk_music</item>
+        <item name="kitChannels">@drawable/kit_dusk_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_dusk_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_dusk_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_dusk_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_dusk_playlist</item>
+        <item name="kitQueue">@drawable/kit_dusk_queue</item>
+        <item name="kitSettings">@drawable/kit_dusk_settings</item>
+        <item name="kitLock">@drawable/kit_dusk_lock</item>
+        <item name="kitPin">@drawable/kit_dusk_pin</item>
+        <item name="kitAddSearch">@drawable/kit_dusk_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_dusk_manage_search</item>
+        <item name="kitAccount">@drawable/kit_dusk_account</item>
+        <item name="kitLanguage">@drawable/kit_dusk_language</item>
+        <item name="kitApp">@drawable/kit_dusk_app</item>
+        <item name="kitMainUi">@drawable/kit_dusk_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_dusk_player</item>
+        <item name="kitAfr">@drawable/kit_dusk_afr</item>
+        <item name="kitSubtitles">@drawable/kit_dusk_subtitles</item>
+        <item name="kitSearch">@drawable/kit_dusk_search</item>
+        <item name="kitBackup">@drawable/kit_dusk_backup</item>
+        <item name="kitAbout">@drawable/kit_dusk_about</item>
+        <item name="kitMessages">@drawable/kit_dusk_messages</item>
+        <item name="kitGroups">@drawable/kit_dusk_groups</item>
+        <item name="kitCast">@drawable/kit_dusk_cast</item>
+        <item name="kitComics">@drawable/kit_dusk_comics</item>
+        <item name="kitCourses">@drawable/kit_dusk_courses</item>
+        <item name="kitTickets">@drawable/kit_dusk_tickets</item>
+        <item name="kitUpload">@drawable/kit_dusk_upload</item>
+        <item name="kitEdit">@drawable/kit_dusk_edit</item>
+        <item name="kitPalette">@drawable/kit_dusk_palette</item>
+    </style>
+
+    <style name="KitOrbit">
+        <item name="kitHome">@drawable/kit_orbit_home</item>
+        <item name="kitTrending">@drawable/kit_orbit_trending</item>
+        <item name="kitRegions">@drawable/kit_orbit_regions</item>
+        <item name="kitRankings">@drawable/kit_orbit_rankings</item>
+        <item name="kitSeries">@drawable/kit_orbit_series</item>
+        <item name="kitShorts">@drawable/kit_orbit_shorts</item>
+        <item name="kitServices">@drawable/kit_orbit_services</item>
+        <item name="kitSports">@drawable/kit_orbit_sports</item>
+        <item name="kitLive">@drawable/kit_orbit_live</item>
+        <item name="kitMyVideos">@drawable/kit_orbit_my_videos</item>
+        <item name="kitGaming">@drawable/kit_orbit_gaming</item>
+        <item name="kitNews">@drawable/kit_orbit_news</item>
+        <item name="kitMusic">@drawable/kit_orbit_music</item>
+        <item name="kitChannels">@drawable/kit_orbit_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_orbit_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_orbit_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_orbit_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_orbit_playlist</item>
+        <item name="kitQueue">@drawable/kit_orbit_queue</item>
+        <item name="kitSettings">@drawable/kit_orbit_settings</item>
+        <item name="kitLock">@drawable/kit_orbit_lock</item>
+        <item name="kitPin">@drawable/kit_orbit_pin</item>
+        <item name="kitAddSearch">@drawable/kit_orbit_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_orbit_manage_search</item>
+        <item name="kitAccount">@drawable/kit_orbit_account</item>
+        <item name="kitLanguage">@drawable/kit_orbit_language</item>
+        <item name="kitApp">@drawable/kit_orbit_app</item>
+        <item name="kitMainUi">@drawable/kit_orbit_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_orbit_player</item>
+        <item name="kitAfr">@drawable/kit_orbit_afr</item>
+        <item name="kitSubtitles">@drawable/kit_orbit_subtitles</item>
+        <item name="kitSearch">@drawable/kit_orbit_search</item>
+        <item name="kitBackup">@drawable/kit_orbit_backup</item>
+        <item name="kitAbout">@drawable/kit_orbit_about</item>
+        <item name="kitMessages">@drawable/kit_orbit_messages</item>
+        <item name="kitGroups">@drawable/kit_orbit_groups</item>
+        <item name="kitCast">@drawable/kit_orbit_cast</item>
+        <item name="kitComics">@drawable/kit_orbit_comics</item>
+        <item name="kitCourses">@drawable/kit_orbit_courses</item>
+        <item name="kitTickets">@drawable/kit_orbit_tickets</item>
+        <item name="kitUpload">@drawable/kit_orbit_upload</item>
+        <item name="kitEdit">@drawable/kit_orbit_edit</item>
+        <item name="kitPalette">@drawable/kit_orbit_palette</item>
+    </style>
+
+    <style name="KitPaper">
+        <item name="kitHome">@drawable/kit_paper_home</item>
+        <item name="kitTrending">@drawable/kit_paper_trending</item>
+        <item name="kitRegions">@drawable/kit_paper_regions</item>
+        <item name="kitRankings">@drawable/kit_paper_rankings</item>
+        <item name="kitSeries">@drawable/kit_paper_series</item>
+        <item name="kitShorts">@drawable/kit_paper_shorts</item>
+        <item name="kitServices">@drawable/kit_paper_services</item>
+        <item name="kitSports">@drawable/kit_paper_sports</item>
+        <item name="kitLive">@drawable/kit_paper_live</item>
+        <item name="kitMyVideos">@drawable/kit_paper_my_videos</item>
+        <item name="kitGaming">@drawable/kit_paper_gaming</item>
+        <item name="kitNews">@drawable/kit_paper_news</item>
+        <item name="kitMusic">@drawable/kit_paper_music</item>
+        <item name="kitChannels">@drawable/kit_paper_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_paper_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_paper_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_paper_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_paper_playlist</item>
+        <item name="kitQueue">@drawable/kit_paper_queue</item>
+        <item name="kitSettings">@drawable/kit_paper_settings</item>
+        <item name="kitLock">@drawable/kit_paper_lock</item>
+        <item name="kitPin">@drawable/kit_paper_pin</item>
+        <item name="kitAddSearch">@drawable/kit_paper_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_paper_manage_search</item>
+        <item name="kitAccount">@drawable/kit_paper_account</item>
+        <item name="kitLanguage">@drawable/kit_paper_language</item>
+        <item name="kitApp">@drawable/kit_paper_app</item>
+        <item name="kitMainUi">@drawable/kit_paper_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_paper_player</item>
+        <item name="kitAfr">@drawable/kit_paper_afr</item>
+        <item name="kitSubtitles">@drawable/kit_paper_subtitles</item>
+        <item name="kitSearch">@drawable/kit_paper_search</item>
+        <item name="kitBackup">@drawable/kit_paper_backup</item>
+        <item name="kitAbout">@drawable/kit_paper_about</item>
+        <item name="kitMessages">@drawable/kit_paper_messages</item>
+        <item name="kitGroups">@drawable/kit_paper_groups</item>
+        <item name="kitCast">@drawable/kit_paper_cast</item>
+        <item name="kitComics">@drawable/kit_paper_comics</item>
+        <item name="kitCourses">@drawable/kit_paper_courses</item>
+        <item name="kitTickets">@drawable/kit_paper_tickets</item>
+        <item name="kitUpload">@drawable/kit_paper_upload</item>
+        <item name="kitEdit">@drawable/kit_paper_edit</item>
+        <item name="kitPalette">@drawable/kit_paper_palette</item>
+    </style>
+
+    <style name="KitArcade">
+        <item name="kitHome">@drawable/kit_arcade_home</item>
+        <item name="kitTrending">@drawable/kit_arcade_trending</item>
+        <item name="kitRegions">@drawable/kit_arcade_regions</item>
+        <item name="kitRankings">@drawable/kit_arcade_rankings</item>
+        <item name="kitSeries">@drawable/kit_arcade_series</item>
+        <item name="kitShorts">@drawable/kit_arcade_shorts</item>
+        <item name="kitServices">@drawable/kit_arcade_services</item>
+        <item name="kitSports">@drawable/kit_arcade_sports</item>
+        <item name="kitLive">@drawable/kit_arcade_live</item>
+        <item name="kitMyVideos">@drawable/kit_arcade_my_videos</item>
+        <item name="kitGaming">@drawable/kit_arcade_gaming</item>
+        <item name="kitNews">@drawable/kit_arcade_news</item>
+        <item name="kitMusic">@drawable/kit_arcade_music</item>
+        <item name="kitChannels">@drawable/kit_arcade_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_arcade_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_arcade_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_arcade_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_arcade_playlist</item>
+        <item name="kitQueue">@drawable/kit_arcade_queue</item>
+        <item name="kitSettings">@drawable/kit_arcade_settings</item>
+        <item name="kitLock">@drawable/kit_arcade_lock</item>
+        <item name="kitPin">@drawable/kit_arcade_pin</item>
+        <item name="kitAddSearch">@drawable/kit_arcade_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_arcade_manage_search</item>
+        <item name="kitAccount">@drawable/kit_arcade_account</item>
+        <item name="kitLanguage">@drawable/kit_arcade_language</item>
+        <item name="kitApp">@drawable/kit_arcade_app</item>
+        <item name="kitMainUi">@drawable/kit_arcade_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_arcade_player</item>
+        <item name="kitAfr">@drawable/kit_arcade_afr</item>
+        <item name="kitSubtitles">@drawable/kit_arcade_subtitles</item>
+        <item name="kitSearch">@drawable/kit_arcade_search</item>
+        <item name="kitBackup">@drawable/kit_arcade_backup</item>
+        <item name="kitAbout">@drawable/kit_arcade_about</item>
+        <item name="kitMessages">@drawable/kit_arcade_messages</item>
+        <item name="kitGroups">@drawable/kit_arcade_groups</item>
+        <item name="kitCast">@drawable/kit_arcade_cast</item>
+        <item name="kitComics">@drawable/kit_arcade_comics</item>
+        <item name="kitCourses">@drawable/kit_arcade_courses</item>
+        <item name="kitTickets">@drawable/kit_arcade_tickets</item>
+        <item name="kitUpload">@drawable/kit_arcade_upload</item>
+        <item name="kitEdit">@drawable/kit_arcade_edit</item>
+        <item name="kitPalette">@drawable/kit_arcade_palette</item>
+    </style>
+
+    <style name="KitGilt">
+        <item name="kitHome">@drawable/kit_gilt_home</item>
+        <item name="kitTrending">@drawable/kit_gilt_trending</item>
+        <item name="kitRegions">@drawable/kit_gilt_regions</item>
+        <item name="kitRankings">@drawable/kit_gilt_rankings</item>
+        <item name="kitSeries">@drawable/kit_gilt_series</item>
+        <item name="kitShorts">@drawable/kit_gilt_shorts</item>
+        <item name="kitServices">@drawable/kit_gilt_services</item>
+        <item name="kitSports">@drawable/kit_gilt_sports</item>
+        <item name="kitLive">@drawable/kit_gilt_live</item>
+        <item name="kitMyVideos">@drawable/kit_gilt_my_videos</item>
+        <item name="kitGaming">@drawable/kit_gilt_gaming</item>
+        <item name="kitNews">@drawable/kit_gilt_news</item>
+        <item name="kitMusic">@drawable/kit_gilt_music</item>
+        <item name="kitChannels">@drawable/kit_gilt_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_gilt_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_gilt_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_gilt_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_gilt_playlist</item>
+        <item name="kitQueue">@drawable/kit_gilt_queue</item>
+        <item name="kitSettings">@drawable/kit_gilt_settings</item>
+        <item name="kitLock">@drawable/kit_gilt_lock</item>
+        <item name="kitPin">@drawable/kit_gilt_pin</item>
+        <item name="kitAddSearch">@drawable/kit_gilt_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_gilt_manage_search</item>
+        <item name="kitAccount">@drawable/kit_gilt_account</item>
+        <item name="kitLanguage">@drawable/kit_gilt_language</item>
+        <item name="kitApp">@drawable/kit_gilt_app</item>
+        <item name="kitMainUi">@drawable/kit_gilt_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_gilt_player</item>
+        <item name="kitAfr">@drawable/kit_gilt_afr</item>
+        <item name="kitSubtitles">@drawable/kit_gilt_subtitles</item>
+        <item name="kitSearch">@drawable/kit_gilt_search</item>
+        <item name="kitBackup">@drawable/kit_gilt_backup</item>
+        <item name="kitAbout">@drawable/kit_gilt_about</item>
+        <item name="kitMessages">@drawable/kit_gilt_messages</item>
+        <item name="kitGroups">@drawable/kit_gilt_groups</item>
+        <item name="kitCast">@drawable/kit_gilt_cast</item>
+        <item name="kitComics">@drawable/kit_gilt_comics</item>
+        <item name="kitCourses">@drawable/kit_gilt_courses</item>
+        <item name="kitTickets">@drawable/kit_gilt_tickets</item>
+        <item name="kitUpload">@drawable/kit_gilt_upload</item>
+        <item name="kitEdit">@drawable/kit_gilt_edit</item>
+        <item name="kitPalette">@drawable/kit_gilt_palette</item>
+    </style>
+
+    <style name="KitFrost">
+        <item name="kitHome">@drawable/kit_frost_home</item>
+        <item name="kitTrending">@drawable/kit_frost_trending</item>
+        <item name="kitRegions">@drawable/kit_frost_regions</item>
+        <item name="kitRankings">@drawable/kit_frost_rankings</item>
+        <item name="kitSeries">@drawable/kit_frost_series</item>
+        <item name="kitShorts">@drawable/kit_frost_shorts</item>
+        <item name="kitServices">@drawable/kit_frost_services</item>
+        <item name="kitSports">@drawable/kit_frost_sports</item>
+        <item name="kitLive">@drawable/kit_frost_live</item>
+        <item name="kitMyVideos">@drawable/kit_frost_my_videos</item>
+        <item name="kitGaming">@drawable/kit_frost_gaming</item>
+        <item name="kitNews">@drawable/kit_frost_news</item>
+        <item name="kitMusic">@drawable/kit_frost_music</item>
+        <item name="kitChannels">@drawable/kit_frost_channels</item>
+        <item name="kitSubscriptions">@drawable/kit_frost_subscriptions</item>
+        <item name="kitHistory">@drawable/kit_frost_history</item>
+        <item name="kitBlockedChannels">@drawable/kit_frost_blocked_channels</item>
+        <item name="kitPlaylist">@drawable/kit_frost_playlist</item>
+        <item name="kitQueue">@drawable/kit_frost_queue</item>
+        <item name="kitSettings">@drawable/kit_frost_settings</item>
+        <item name="kitLock">@drawable/kit_frost_lock</item>
+        <item name="kitPin">@drawable/kit_frost_pin</item>
+        <item name="kitAddSearch">@drawable/kit_frost_add_search</item>
+        <item name="kitManageSearch">@drawable/kit_frost_manage_search</item>
+        <item name="kitAccount">@drawable/kit_frost_account</item>
+        <item name="kitLanguage">@drawable/kit_frost_language</item>
+        <item name="kitApp">@drawable/kit_frost_app</item>
+        <item name="kitMainUi">@drawable/kit_frost_main_ui</item>
+        <item name="kitPlayer">@drawable/kit_frost_player</item>
+        <item name="kitAfr">@drawable/kit_frost_afr</item>
+        <item name="kitSubtitles">@drawable/kit_frost_subtitles</item>
+        <item name="kitSearch">@drawable/kit_frost_search</item>
+        <item name="kitBackup">@drawable/kit_frost_backup</item>
+        <item name="kitAbout">@drawable/kit_frost_about</item>
+        <item name="kitMessages">@drawable/kit_frost_messages</item>
+        <item name="kitGroups">@drawable/kit_frost_groups</item>
+        <item name="kitCast">@drawable/kit_frost_cast</item>
+        <item name="kitComics">@drawable/kit_frost_comics</item>
+        <item name="kitCourses">@drawable/kit_frost_courses</item>
+        <item name="kitTickets">@drawable/kit_frost_tickets</item>
+        <item name="kitUpload">@drawable/kit_frost_upload</item>
+        <item name="kitEdit">@drawable/kit_frost_edit</item>
+        <item name="kitPalette">@drawable/kit_frost_palette</item>
+    </style>
+</resources>

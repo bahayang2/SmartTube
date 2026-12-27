@@ -92,9 +92,8 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
 
                 //ViewUtil.makeMonochrome(iconView);
             } else {
-                Drawable icon = mResId > 0 ? ContextCompat.getDrawable(rootView.getContext(), mResId) : mDefaultIcon;
+                Drawable icon = mResId > 0 ? ContextCompat.getDrawable(rootView.getContext(), DesktopThemes.icon(rootView.getContext(), mResId)) : mDefaultIcon;
                 iconView.setImageDrawable(icon);
-                DesktopThemes.decorate(iconView);
             }
         }
 

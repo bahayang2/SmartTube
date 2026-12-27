@@ -3,10 +3,7 @@ package com.liskovsoft.smartyoutubetv2.common.misc;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.TypedArray;
-import android.graphics.Color;
-import android.graphics.ColorMatrixColorFilter;
-import android.opengl.Matrix;
-import android.util.SparseArray;
+import android.util.SparseIntArray;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
@@ -38,63 +35,59 @@ public final class DesktopThemes {
         return drawable;
     }
 
-    // Original artwork uses pearl, pink, sky and navy. Map those four inks together
-    // so antialiased edges interpolate without losing the transparent pixels.
-    private static final SparseArray<ColorMatrixColorFilter> ICON_FILTERS = new SparseArray<>();
+    private static final SparseIntArray ICON_ATTRIBUTES = new SparseIntArray(43);
     static {
-        float[] inverse = new float[16];
-        Matrix.invertM(inverse, 0, inks(0xF5F7FF, 0xFF88B0, 0x78DAFF, 0x121B30), 0);
-        palette(inverse, R.drawable.mark_pop,    0xFFFAFF, 0xFF9BC7, 0x72E3FF, 0x241643);
-        palette(inverse, R.drawable.mark_cinema, 0xFFF5DE, 0xFF8A79, 0xFFD367, 0x24131B);
-        palette(inverse, R.drawable.mark_ocean,  0xEAFFFF, 0xFFAC83, 0x53F3DC, 0x03223B);
-        palette(inverse, R.drawable.mark_neon,   0xF5EFFF, 0xFF79DF, 0x32FFF5, 0x180933);
-        palette(inverse, R.drawable.mark_sakura, 0xFFF7EB, 0xFFA4C3, 0xA2EBD2, 0x490E33);
-        palette(inverse, R.drawable.mark_grove,  0xFCFFE6, 0xFFCE62, 0x86F2AE, 0x0C3027);
-        palette(inverse, R.drawable.mark_dusk,   0xFFF7DC, 0xFF9979, 0xFFDC77, 0x391525);
-        palette(inverse, R.drawable.mark_orbit,  0xFAF5FF, 0xD7AAFF, 0x84DCFF, 0x180D40);
-        palette(inverse, R.drawable.mark_paper,  0xFFFFFF, 0xFF8565, 0x6AC9FF, 0x111724);
-        palette(inverse, R.drawable.mark_arcade, 0xF3FFE1, 0xFFF04A, 0x48FF93, 0x071E23);
-        palette(inverse, R.drawable.mark_gilt,   0xFFF5D7, 0xFFC354, 0x8BDFCB, 0x271808);
-        palette(inverse, R.drawable.mark_frost,  0xF5FFFF, 0xC9B5FF, 0x7AEEFF, 0x112D50);
+        ICON_ATTRIBUTES.put(R.drawable.icon_home, R.attr.kitHome);
+        ICON_ATTRIBUTES.put(R.drawable.icon_trending, R.attr.kitTrending);
+        ICON_ATTRIBUTES.put(R.drawable.icon_regions, R.attr.kitRegions);
+        ICON_ATTRIBUTES.put(R.drawable.icon_rankings, R.attr.kitRankings);
+        ICON_ATTRIBUTES.put(R.drawable.icon_series, R.attr.kitSeries);
+        ICON_ATTRIBUTES.put(R.drawable.icon_shorts, R.attr.kitShorts);
+        ICON_ATTRIBUTES.put(R.drawable.icon_services, R.attr.kitServices);
+        ICON_ATTRIBUTES.put(R.drawable.icon_sports, R.attr.kitSports);
+        ICON_ATTRIBUTES.put(R.drawable.icon_live, R.attr.kitLive);
+        ICON_ATTRIBUTES.put(R.drawable.icon_my_videos, R.attr.kitMyVideos);
+        ICON_ATTRIBUTES.put(R.drawable.icon_gaming, R.attr.kitGaming);
+        ICON_ATTRIBUTES.put(R.drawable.icon_news, R.attr.kitNews);
+        ICON_ATTRIBUTES.put(R.drawable.icon_music, R.attr.kitMusic);
+        ICON_ATTRIBUTES.put(R.drawable.icon_channels, R.attr.kitChannels);
+        ICON_ATTRIBUTES.put(R.drawable.icon_subscriptions, R.attr.kitSubscriptions);
+        ICON_ATTRIBUTES.put(R.drawable.icon_history, R.attr.kitHistory);
+        ICON_ATTRIBUTES.put(R.drawable.icon_blocked_channels, R.attr.kitBlockedChannels);
+        ICON_ATTRIBUTES.put(R.drawable.icon_playlist, R.attr.kitPlaylist);
+        ICON_ATTRIBUTES.put(R.drawable.icon_queue, R.attr.kitQueue);
+        ICON_ATTRIBUTES.put(R.drawable.icon_settings, R.attr.kitSettings);
+        ICON_ATTRIBUTES.put(R.drawable.icon_lock, R.attr.kitLock);
+        ICON_ATTRIBUTES.put(R.drawable.icon_pin, R.attr.kitPin);
+        ICON_ATTRIBUTES.put(R.drawable.icon_add_search, R.attr.kitAddSearch);
+        ICON_ATTRIBUTES.put(R.drawable.icon_manage_search, R.attr.kitManageSearch);
+        ICON_ATTRIBUTES.put(R.drawable.settings_account, R.attr.kitAccount);
+        ICON_ATTRIBUTES.put(R.drawable.settings_language, R.attr.kitLanguage);
+        ICON_ATTRIBUTES.put(R.drawable.settings_app, R.attr.kitApp);
+        ICON_ATTRIBUTES.put(R.drawable.settings_main_ui, R.attr.kitMainUi);
+        ICON_ATTRIBUTES.put(R.drawable.settings_player, R.attr.kitPlayer);
+        ICON_ATTRIBUTES.put(R.drawable.settings_afr, R.attr.kitAfr);
+        ICON_ATTRIBUTES.put(R.drawable.settings_subtitles, R.attr.kitSubtitles);
+        ICON_ATTRIBUTES.put(R.drawable.settings_search, R.attr.kitSearch);
+        ICON_ATTRIBUTES.put(R.drawable.settings_backup, R.attr.kitBackup);
+        ICON_ATTRIBUTES.put(R.drawable.settings_about, R.attr.kitAbout);
+        ICON_ATTRIBUTES.put(R.drawable.settings_messages, R.attr.kitMessages);
+        ICON_ATTRIBUTES.put(R.drawable.settings_groups, R.attr.kitGroups);
+        ICON_ATTRIBUTES.put(R.drawable.settings_cast, R.attr.kitCast);
+        ICON_ATTRIBUTES.put(R.drawable.settings_comics, R.attr.kitComics);
+        ICON_ATTRIBUTES.put(R.drawable.settings_courses, R.attr.kitCourses);
+        ICON_ATTRIBUTES.put(R.drawable.settings_tickets, R.attr.kitTickets);
+        ICON_ATTRIBUTES.put(R.drawable.settings_upload, R.attr.kitUpload);
+        ICON_ATTRIBUTES.put(R.drawable.settings_edit, R.attr.kitEdit);
+        ICON_ATTRIBUTES.put(R.drawable.desk_palette, R.attr.kitPalette);
     }
 
-    private static float[] inks(int... colors) {
-        float[] columns = new float[16];
-        int i = 0;
-        for (int color : colors) {
-            columns[i++] = Color.red(color);
-            columns[i++] = Color.green(color);
-            columns[i++] = Color.blue(color);
-            columns[i++] = 1;
-        }
-        return columns;
-    }
-
-    private static void palette(float[] inverse, int emblem, int... colors) {
-        float[] m = new float[16];
-        Matrix.multiplyMM(m, 0, inks(colors), 0, inverse, 0);
-        // OpenGL stores columns; Android's color filter takes RGB rows plus unchanged alpha.
-        ICON_FILTERS.put(emblem, new ColorMatrixColorFilter(new float[]{
-                m[0], m[4], m[8], 0, m[12],
-                m[1], m[5], m[9], 0, m[13],
-                m[2], m[6], m[10], 0, m[14],
-                0, 0, 0, 1, 0
-        }));
-    }
-
-    public static ColorMatrixColorFilter iconFilter(Context context) {
+    public static int icon(Context context, int original) {
+        int attribute = ICON_ATTRIBUTES.get(original);
+        if (attribute == 0) return original;
         TypedValue value = new TypedValue();
-        context.getTheme().resolveAttribute(R.attr.deskEmblem, value, true);
-        return ICON_FILTERS.get(value.resourceId);
-    }
-
-    public static void decorate(ImageView icon) {
-        Context context = icon.getContext();
-        Drawable frame = drawable(context, R.attr.deskEmblem);
-        icon.setBackground(frame);
-        int padding = frame == null ? 0 : icon.getLayoutParams().width / 5;
-        icon.setPadding(padding, padding, padding, padding);
-        icon.setColorFilter(iconFilter(context));
+        return context.getTheme().resolveAttribute(attribute, value, true) && value.resourceId != 0
+                ? value.resourceId : original;
     }
 
     public static void show(Context context) {
@@ -117,8 +110,7 @@ public final class DesktopThemes {
                 row.findViewById(R.id.desk_panel).setBackgroundColor(color(sample, R.attr.deskPanel));
                 row.findViewById(R.id.desk_line).setBackgroundColor(color(sample, R.attr.deskFocus));
                 ImageView icon = row.findViewById(R.id.desk_symbol);
-                icon.setBackground(drawable(sample, R.attr.deskEmblem));
-                icon.setColorFilter(iconFilter(sample));
+                icon.setImageResource(DesktopThemes.icon(sample, R.drawable.desk_palette));
                 row.findViewById(android.R.id.text2).setVisibility(active == scheme ? View.VISIBLE : View.INVISIBLE);
                 return row;
             }

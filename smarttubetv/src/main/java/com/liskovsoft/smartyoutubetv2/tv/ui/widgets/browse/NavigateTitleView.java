@@ -201,8 +201,8 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         ImageView image = orb.findViewById(androidx.leanback.R.id.icon);
         int size = getResources().getDimensionPixelSize(R.dimen.lb_search_orb_size) * 3 / 5;
         image.getLayoutParams().width = image.getLayoutParams().height = size;
-        orb.setOrbIcon(ContextCompat.getDrawable(getContext(), resource));
-        image.setColorFilter(DesktopThemes.iconFilter(getContext()));
+        orb.setOrbIcon(ContextCompat.getDrawable(getContext(), DesktopThemes.icon(getContext(), resource)));
+        image.clearColorFilter();
     }
 
     private void setupButtons() {
