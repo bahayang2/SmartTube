@@ -1,0 +1,15 @@
+<resources>
+    <string name="bili_add_account">新增 Bilibili 帳號（網頁或掃碼）</string>
+    <string name="bili_web_login">網頁登入（密碼或簡訊）</string>
+    <string name="bili_web_hint">請在官方頁面登入。完成後若未自動返回，請選「我已登入」。</string>
+    <string name="bili_web_hint_tv">方向鍵移動游標，確定鍵點選。往上移到頂端可回到工具列。登入後若未返回，請選「我已登入」。</string>
+    <string name="bili_web_reload">重新載入</string>
+    <string name="bili_web_verify">我已登入</string>
+    <string name="bili_web_loading">正在開啟 Bilibili 官方登入頁…</string>
+    <string name="bili_web_checking">正在向 Bilibili 確認帳號…</string>
+    <string name="bili_web_incomplete">尚未確認登入。請在官方頁面完成驗證，再選「我已登入」。</string>
+    <string name="bili_web_network">無法連線到 Bilibili。請檢查網路後再試。</string>
+    <string name="bili_web_storage">無法安全儲存帳號。請檢查裝置儲存空間後再試。</string>
+    <string name="bili_web_unavailable">此裝置無法開啟獨立登入頁。請更新 Android System WebView，或返回使用掃碼登入。</string>
+    <string name="bili_web_blocked">此處僅允許開啟 Bilibili 官方登入相關頁面。</string>
+</resources>

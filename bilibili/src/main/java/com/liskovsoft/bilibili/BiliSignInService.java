@@ -26,6 +26,8 @@ import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 
 public final class BiliSignInService implements SignInService {
+    public static final String WEB_SESSION_URL = BiliPassport.NAV;
+
     public static final class StorageException extends IllegalStateException {
         private StorageException() {
             super("無法安全儲存帳號");
@@ -149,6 +151,19 @@ public final class BiliSignInService implements SignInService {
     /** One local-only QR URL, then an empty string when scanned. Completion means verified and saved. */
     @Override
     public Observable<String> signInObserve() {
+        return signIn(null);
+    }
+
+    /** Accept only the isolated login WebView's cookies for WEB_SESSION_URL. */
+    public Observable<String> signInFromWeb(List<String> cookies) {
+        try {
+            return signIn(BiliSession.Credentials.fromWeb(cookies));
+        } catch (IOException | IllegalArgumentException invalid) {
+            return Observable.error(new IOException("網頁登入尚未完成"));
+        }
+    }
+
+    private Observable<String> signIn(BiliSession.Credentials web) {
         return Observable.defer(() -> {
             final long attempt;
             synchronized (this) {
@@ -157,7 +172,7 @@ public final class BiliSignInService implements SignInService {
             return Observable.<String>create(emitter -> {
                 try {
                     if (store == null) throw new StorageException();
-                    BiliSession session = BiliPassport.login(emitter);
+                    BiliSession session = web == null ? BiliPassport.login(emitter) : BiliPassport.verify(web, emitter);
                     synchronized (this) {
                         if (emitter.isDisposed()) {
                             return;
@@ -176,7 +191,7 @@ public final class BiliSignInService implements SignInService {
                     emitter.tryOnError(new TimeoutException("QR Code 已過期"));
                 } catch (InterruptedException | IOException | JSONException | RuntimeException failure) {
                     // Never pass the request URL, response, or exception chain to the UI or Rx logs.
-                    emitter.tryOnError(new IOException("登入失敗，請重新取得 QR Code"));
+                    emitter.tryOnError(new IOException(web == null ? "登入失敗，請重新取得 QR Code" : "無法確認網頁登入"));
                 }
             }).subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
         });

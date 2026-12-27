@@ -12,13 +12,17 @@ Watch Bilibili on an Android phone using touch or on Android TV and TV boxes usi
 
 Build the universal APK from the current source using the steps below and install it on a phone running Android 8.0 or later. The 33.03 download above is the earlier TV build. The new APK selects the phone or TV interface automatically.
 
-Use the bottom navigation in portrait or the top navigation on wide landscape screens. Swipe across the categories, tap a video to play it or long-press for more options. Tap the video to show the controls. Double-tap the left or right half to go back or forward 10 seconds. To sign in, scan the QR code using the Bilibili app on another device.
+Use the bottom navigation in portrait or the top navigation on wide landscape screens. Swipe across the categories, tap a video to play it or long-press for more options. Tap the video to show the controls. Double-tap the left or right half to go back or forward 10 seconds.
 
 ## Install on a TV
 
 1. Check that your device runs **Android 8.0 (API 26) or later**. The universal APK includes ARMv7, ARM64 and x86. Use a remote with a directional pad, OK and Back.
 2. Copy the APK to the TV, for example on a USB drive. Open it with a file manager and follow the Android installation prompts. Choose **SmartTube · Bilibili** in the launcher.
-3. Browse public videos as a guest. For your following feed, favorites, Watch Later and history, open **Settings → Accounts** and scan the TV's QR code with the Bilibili app. Confirm sign-in on your phone.
+3. Browse public videos as a guest. To sign in on either device, open **Settings → Accounts → Add a Bilibili account**.
+   - **Sign in on the web** on the same device. Use an SMS code or select “账号密码登录” for password sign-in on Bilibili’s official page. If the page stays open after verification, select **Done**. On TV, move the cursor with the arrow keys and press OK to select. Move up to the top to reach the toolbar.
+   - **Scan the QR code** with the Bilibili app on another device and confirm sign-in there.
+
+Web sign-in requires Android System WebView with isolated profile support. Update WebView if your device reports that this feature is unavailable. Bilibili controls the available sign-in methods and any additional verification.
 
 > **Updates:** This release is signed with an Android debug key. Its package is `app.smarttube.bilibili`. An in-place update requires a matching signature. If signatures differ, back up your settings before uninstalling; uninstalling clears local app data.
 

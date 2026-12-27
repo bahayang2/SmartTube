@@ -5,6 +5,7 @@ import android.content.Context;
 
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
+import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
@@ -100,7 +101,7 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
 
     private void appendSignInButton(AppDialogPresenter settingsPresenter) {
         settingsPresenter.appendSingleButton(UiOptionItem.from(
-                "掃碼新增 Bilibili 帳號", option -> {
+                getContext().getString(R.string.bili_add_account), option -> {
                     settingsPresenter.closeDialog();
                     SignInPresenter.instance(getContext()).start();
                 }));

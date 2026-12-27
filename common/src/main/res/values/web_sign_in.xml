@@ -1,0 +1,15 @@
+<resources>
+    <string name="bili_add_account">Add a Bilibili account · Web or QR code</string>
+    <string name="bili_web_login">Sign in on the web · Password or SMS</string>
+    <string name="bili_web_hint">Sign in on the official page. If it stays open, select Done.</string>
+    <string name="bili_web_hint_tv">Use the arrows to move the cursor and OK to select. Move it to the top for the toolbar. Select Done after signing in.</string>
+    <string name="bili_web_reload">Reload</string>
+    <string name="bili_web_verify">Done</string>
+    <string name="bili_web_loading">Opening Bilibili sign-in…</string>
+    <string name="bili_web_checking">Verifying your Bilibili account…</string>
+    <string name="bili_web_incomplete">Sign-in not confirmed. Finish signing in on the official page and try again.</string>
+    <string name="bili_web_network">Could not connect to Bilibili. Check your connection and try again.</string>
+    <string name="bili_web_storage">Could not save your account securely. Check device storage and try again.</string>
+    <string name="bili_web_unavailable">This device needs an updated Android System WebView for isolated sign-in. Update it or go back to use a QR code.</string>
+    <string name="bili_web_blocked">Only official Bilibili sign-in pages can be opened here.</string>
+</resources>

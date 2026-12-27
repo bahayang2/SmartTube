@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
 import java.util.List;
 
 public class SignInFragment extends GuidedStepSupportFragment implements SignInView {
+    private static final int WEB = 1;
     private static final int REFRESH = 2;
     private static final int CANCEL = 3;
     private SignInPresenter mSignInPresenter;
@@ -81,13 +82,16 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
 
     @Override
     public void onCreateActions(@NonNull List<GuidedAction> actions, Bundle savedInstanceState) {
+        actions.add(new GuidedAction.Builder().id(WEB).title(getString(R.string.bili_web_login)).build());
         actions.add(new GuidedAction.Builder().id(REFRESH).title("重新取得 QR Code").build());
         actions.add(new GuidedAction.Builder().id(CANCEL).title("取消登入").build());
     }
 
     @Override
     public void onGuidedActionClicked(GuidedAction action) {
-        if (action.getId() == REFRESH) {
+        if (action.getId() == WEB) {
+            ((SignInActivity) requireActivity()).openWebSignIn();
+        } else if (action.getId() == REFRESH) {
             mSignInPresenter.refreshCode();
         } else if (action.getId() == CANCEL) {
             mSignInPresenter.onActionClicked();

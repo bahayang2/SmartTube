@@ -113,11 +113,16 @@ final class BiliPassport {
                         throw new IOException();
                 }
             }
-            try (Response response = execute(request(NAV).header("Cookie", credentials.header()), emitter)) {
-                return new BiliSession(credentials, data(response));
-            }
+            return verify(credentials, emitter);
         }
         throw new InterruptedException();
+    }
+
+    static BiliSession verify(BiliSession.Credentials credentials, ObservableEmitter<String> emitter)
+            throws IOException, JSONException {
+        try (Response response = execute(request(NAV).header("Cookie", credentials.header()), emitter)) {
+            return new BiliSession(credentials, data(response));
+        }
     }
 
     static void logout(BiliSession session) {

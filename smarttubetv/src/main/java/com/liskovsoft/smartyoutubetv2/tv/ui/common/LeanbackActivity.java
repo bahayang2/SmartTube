@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.WindowManager;
 import androidx.fragment.app.Fragment;
 
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -60,7 +61,10 @@ public abstract class LeanbackActivity extends MotherActivity {
     @SuppressLint("RestrictedApi")
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (isTouchUi()) return super.dispatchKeyEvent(event);
+        // Sign-in must not log keys or translate typed characters such as @ into shortcuts.
+        if (isTouchUi() || (getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0) {
+            return super.dispatchKeyEvent(event);
+        }
         Log.d(TAG, event);
 
         KeyEvent newEvent = mGlobalKeyTranslator.translate(event);

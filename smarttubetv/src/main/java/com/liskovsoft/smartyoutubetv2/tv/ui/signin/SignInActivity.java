@@ -19,6 +19,14 @@ public class SignInActivity extends LeanbackActivity {
         }
     }
 
+    public void openWebSignIn() {
+        if (getSupportFragmentManager().isStateSaved()) return;
+        getSupportFragmentManager().beginTransaction()
+                .replace(android.R.id.content, new WebSignInFragment())
+                .addToBackStack(null)
+                .commit();
+    }
+
     @Override
     public void finish() {
         super.finish();

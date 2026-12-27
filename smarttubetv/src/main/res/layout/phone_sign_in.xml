@@ -2,7 +2,11 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:fillViewport="true">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:gravity="center" android:padding="24dp">
+        android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp">
+        <Button android:id="@+id/phone_web_login" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="52dp" android:layout_marginBottom="24dp" android:paddingHorizontal="16dp"
+            android:text="@string/bili_web_login" android:background="@drawable/phone_surface"
+            android:textColor="?attr/deskFocus" android:textStyle="bold" android:textAllCaps="false" />
         <TextView android:id="@+id/phone_title" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textSize="24sp" android:textStyle="bold"
             android:textColor="?attr/deskInk" android:gravity="center" android:accessibilityLiveRegion="polite" />

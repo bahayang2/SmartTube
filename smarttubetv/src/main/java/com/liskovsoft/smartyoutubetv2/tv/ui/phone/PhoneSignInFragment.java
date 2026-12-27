@@ -12,6 +12,7 @@ import com.liskovsoft.bilibili.BiliSignInService;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.signin.SignInActivity;
 
 public final class PhoneSignInFragment extends Fragment implements SignInView {
     private SignInPresenter presenter;
@@ -20,6 +21,8 @@ public final class PhoneSignInFragment extends Fragment implements SignInView {
     @Override public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup parent, Bundle state) {
         View view = inflater.inflate(R.layout.phone_sign_in, parent, false);
         qr = view.findViewById(R.id.phone_qr);
+        view.findViewById(R.id.phone_web_login).setOnClickListener(v ->
+                ((SignInActivity) requireActivity()).openWebSignIn());
         view.findViewById(R.id.phone_retry).setOnClickListener(v -> presenter.refreshCode());
         view.findViewById(R.id.phone_back).setOnClickListener(v -> presenter.onActionClicked());
         return view;

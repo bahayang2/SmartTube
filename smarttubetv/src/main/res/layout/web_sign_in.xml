@@ -1,0 +1,34 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:fitsSystemWindows="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:padding="6dp">
+            <Button android:id="@+id/login_back" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minWidth="56dp" android:minHeight="48dp" android:text="@string/phone_back"
+                android:background="@drawable/web_login_action" android:textColor="@android:color/white"
+                android:paddingHorizontal="8dp" android:textSize="14sp" android:textAllCaps="false" />
+            <Button android:id="@+id/login_reload" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minWidth="64dp" android:minHeight="48dp" android:text="@string/bili_web_reload"
+                android:background="@drawable/web_login_action" android:textColor="@android:color/white"
+                android:paddingHorizontal="8dp" android:layout_marginStart="6dp" android:textSize="14sp" android:textAllCaps="false" />
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <Button android:id="@+id/login_verify" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minWidth="72dp" android:minHeight="48dp" android:text="@string/bili_web_verify"
+                android:background="@drawable/web_login_action" android:textColor="@android:color/white"
+                android:paddingHorizontal="12dp" android:layout_marginStart="6dp" android:textSize="14sp"
+                android:textAllCaps="false" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:id="@+id/login_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingHorizontal="14dp" android:paddingBottom="8dp" android:textColor="#E6EEFC"
+            android:accessibilityLiveRegion="polite" android:textSize="14sp" android:gravity="center"
+            android:text="@string/bili_web_loading" />
+    </LinearLayout>
+    <FrameLayout android:id="@+id/login_container" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1">
+        <View android:id="@+id/login_cursor" android:layout_width="18dp" android:layout_height="18dp"
+            android:background="@drawable/web_login_cursor" android:importantForAccessibility="no"
+            android:visibility="invisible" />
+    </FrameLayout>
+</LinearLayout>

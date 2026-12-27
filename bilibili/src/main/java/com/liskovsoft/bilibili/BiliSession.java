@@ -5,6 +5,7 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import okhttp3.Cookie;
@@ -23,6 +24,16 @@ final class BiliSession {
     static final class Credentials {
         private final Map<String, String> fields = new HashMap<>();
         private long expiresAt = Long.MAX_VALUE;
+
+        static Credentials fromWeb(List<String> cookies) throws IOException {
+            Headers.Builder headers = new Headers.Builder();
+            for (String value : cookies) {
+                if (value.startsWith("SESSDATA=") || value.startsWith("DedeUserID=") || value.startsWith("bili_jct=")) {
+                    headers.add("Set-Cookie", value);
+                }
+            }
+            return new Credentials(headers.build());
+        }
 
         Credentials(Headers headers) throws IOException {
             HttpUrl poll = HttpUrl.get(BiliPassport.POLL);
