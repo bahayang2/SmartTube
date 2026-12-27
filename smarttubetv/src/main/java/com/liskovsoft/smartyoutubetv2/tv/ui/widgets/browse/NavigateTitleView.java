@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.widget.ImageView;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.TextView;
@@ -190,13 +191,29 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mInitDone = true;
     }
 
+    @Override
+    public void setSearchAffordanceColors(Colors colors) {
+        super.setSearchAffordanceColors(colors);
+        setLocalIcon((SearchOrbView) getSearchAffordanceView(), R.drawable.settings_search);
+    }
+
+    private void setLocalIcon(SearchOrbView orb, int resource) {
+        ImageView image = orb.findViewById(androidx.leanback.R.id.icon);
+        int size = getResources().getDimensionPixelSize(R.dimen.lb_search_orb_size) * 3 / 5;
+        image.getLayoutParams().width = image.getLayoutParams().height = size;
+        orb.setOrbIcon(ContextCompat.getDrawable(getContext(), resource));
+        image.setColorFilter(DesktopThemes.iconFilter(getContext()));
+    }
+
     private void setupButtons() {
         MainUIData mainUIData = MainUIData.instance(getContext());
 
         mSearchOrbView = findViewById(R.id.title_orb);
+        setLocalIcon(mSearchOrbView, R.drawable.settings_search);
 
         mAccountView = findViewById(R.id.account_orb);
         mAccountView.setOrbColor(DesktopThemes.color(getContext(), R.attr.deskAction));
+        setLocalIcon(mAccountView, R.drawable.settings_account);
         mAccountView.setOnOrbClickedListener(v -> AccountSelectionPresenter.instance(getContext()).nextAccountOrDialog());
         mAccountView.setOnOrbLongClickedListener(v -> {
             AccountSettingsPresenter.instance(getContext()).show();
@@ -293,9 +310,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             //TooltipCompatHandler.setTooltipText(mAccountView, Utils.updateTooltip(getContext(), accountName));
             TooltipCompatHandler.setTooltipText(mAccountView, accountName);
         } else {
-            Colors orbColors = mAccountView.getOrbColors();
-            mAccountView.setOrbColors(new Colors(orbColors.color, orbColors.brightColor, ContextCompat.getColor(getContext(), R.color.orb_icon_color)));
-            mAccountView.setOrbIcon(ContextCompat.getDrawable(getContext(), R.drawable.browse_title_account));
+            setLocalIcon(mAccountView, R.drawable.settings_account);
             TooltipCompatHandler.setTooltipText(mAccountView, getContext().getString(R.string.dialog_account_none));
         }
     }
@@ -355,6 +370,8 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
                     public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
                         Colors orbColors = view.getOrbColors();
                         view.setOrbColors(new Colors(orbColors.color, orbColors.brightColor, Color.TRANSPARENT));
+                        ImageView image = view.findViewById(androidx.leanback.R.id.icon);
+                        image.getLayoutParams().width = image.getLayoutParams().height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
                         view.setOrbIcon(resource);
                     }
                 });

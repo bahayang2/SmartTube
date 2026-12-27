@@ -523,6 +523,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         Drawable emblem = DesktopThemes.drawable(getContext(), R.attr.deskEmblem);
         if (emblem != null) {
             Drawable logo = ContextCompat.getDrawable(getContext(), R.drawable.desk_palette);
+            logo.mutate().setColorFilter(DesktopThemes.iconFilter(getContext()));
             LayerDrawable badge = new LayerDrawable(new Drawable[]{emblem, logo});
             int inset = emblem.getIntrinsicWidth() / 5;
             badge.setLayerInset(1, inset, inset, inset, inset);

@@ -36,7 +36,7 @@ public final class SearchShortcutManager {
         items.add(new SettingsItem(context.getString(R.string.shortcut_add), () -> edit(-1), R.drawable.icon_add_search));
         for (int i = 0; i < shortcuts.queries().size(); i++) {
             int index = i;
-            items.add(new SettingsItem(shortcuts.queries().get(i), () -> actions(index), R.drawable.desk_icon_search));
+            items.add(new SettingsItem(shortcuts.queries().get(i), () -> actions(index), R.drawable.settings_search));
         }
         return items;
     }
