@@ -1,0 +1,61 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/phone_player" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <FrameLayout android:id="@+id/phone_stage" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="@android:color/black">
+        <fragment android:id="@+id/playback_controls_fragment" android:tag="@string/playback_tag"
+            android:name="com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackFragment"
+            android:layout_width="match_parent" android:layout_height="match_parent" />
+
+        <com.liskovsoft.smartyoutubetv2.tv.ui.playback.PhonePlayerTouchView
+            android:id="@+id/phone_touch" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:contentDescription="@string/phone_controls" android:focusable="true" />
+        <LinearLayout android:id="@+id/phone_controls" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:orientation="vertical"
+            android:background="@drawable/phone_shade" android:visibility="gone">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+                android:gravity="center_vertical" android:paddingHorizontal="4dp">
+                <ImageButton android:id="@+id/phone_back" style="@style/PhoneIcon"
+                    android:src="@drawable/phone_back" android:contentDescription="@string/phone_back" />
+                <TextView android:id="@+id/phone_playing" style="@style/PhoneTitle" android:textSize="16sp" />
+                <ImageButton android:id="@+id/phone_more" style="@style/PhoneIcon"
+                    android:src="@drawable/phone_more" android:contentDescription="@string/phone_more" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+                android:layout_weight="1" android:gravity="center">
+                <ImageButton android:id="@+id/phone_prev" style="@style/PhoneIcon"
+                    android:src="@drawable/lb_ic_skip_previous" android:contentDescription="@string/action_previous" />
+                <Button android:id="@+id/phone_rewind" style="@style/PhoneSkip"
+                    android:text="@string/phone_minus_ten" android:contentDescription="@string/phone_rewind" />
+                <ImageButton android:id="@+id/phone_play" style="@style/PhoneIcon"
+                    android:layout_width="58dp" android:layout_height="58dp" android:layout_marginHorizontal="8dp"
+                    android:src="@drawable/lb_ic_play" android:background="@drawable/phone_bubble"
+                    android:contentDescription="@string/action_play_pause" />
+                <Button android:id="@+id/phone_forward" style="@style/PhoneSkip"
+                    android:text="@string/phone_plus_ten" android:contentDescription="@string/phone_forward" />
+                <ImageButton android:id="@+id/phone_next" style="@style/PhoneIcon"
+                    android:src="@drawable/lb_ic_skip_next" android:contentDescription="@string/action_next" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+                android:paddingStart="12dp" android:paddingEnd="4dp" android:gravity="center_vertical"
+                android:layoutDirection="ltr">
+                <TextView android:id="@+id/phone_position" style="@style/PhoneTime" />
+                <SeekBar android:id="@+id/phone_seek" android:layout_width="0dp" android:layout_height="48dp"
+                    android:layout_weight="1" android:max="10000" android:progressTint="?attr/deskFocus"
+                    android:thumbTint="?attr/deskFocus" android:contentDescription="@string/phone_seek" />
+                <TextView android:id="@+id/phone_duration" style="@style/PhoneTime" />
+                <ImageButton android:id="@+id/phone_full" style="@style/PhoneIcon"
+                    android:src="@drawable/phone_expand" android:contentDescription="@string/phone_fullscreen" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/phone_suggestions"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:paddingHorizontal="8dp" android:clipToPadding="false" android:paddingBottom="12dp"
+        android:background="?attr/deskCanvas" android:scrollbars="vertical" />
+</LinearLayout>

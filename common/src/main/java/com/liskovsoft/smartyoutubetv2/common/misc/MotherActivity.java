@@ -50,6 +50,7 @@ public class MotherActivity extends FragmentActivity {
     private boolean mEnableThrottleKeyDown;
     private boolean mIsOculusQuestFixEnabled;
     private boolean mIsFullscreenModeEnabled;
+    private boolean mTouchUi;
     private boolean mIsBackPressed;
 
     public interface OnPermissions {
@@ -72,15 +73,18 @@ public class MotherActivity extends FragmentActivity {
 
         Log.d(TAG, "Starting %s...", this.getClass().getSimpleName());
 
-        mIsOculusQuestFixEnabled = PlayerTweaksData.instance(this).isOculusQuestFixEnabled();
-        mIsFullscreenModeEnabled = GeneralData.instance(this).isFullscreenModeEnabled();
+        mTouchUi = useTouchUi(this);
+        mIsOculusQuestFixEnabled = !mTouchUi && PlayerTweaksData.instance(this).isOculusQuestFixEnabled();
+        mIsFullscreenModeEnabled = !mTouchUi && GeneralData.instance(this).isFullscreenModeEnabled();
 
         initDpi();
         initTheme();
         getTheme().applyStyle(desktopOverlay(), true);
 
         // Search Fullscreen routine inside onPause() method
-        if (!mIsFullscreenModeEnabled) {
+        if (mTouchUi) {
+            getTheme().applyStyle(R.style.PhoneWindow, true);
+        } else if (!mIsFullscreenModeEnabled) {
             // There's no way to do this programmatically!
             setTheme(R.style.FitSystemWindows);
 
@@ -99,7 +103,18 @@ public class MotherActivity extends FragmentActivity {
 
         //Helpers.addFullscreenListener(this);
 
-        initEdgeSlide();
+        if (!mTouchUi) initEdgeSlide();
+    }
+
+    public static boolean useTouchUi(Context context) {
+        // Some TVs also advertise a touchscreen. Give the TV launcher priority.
+        int type = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK;
+        return type != Configuration.UI_MODE_TYPE_TELEVISION && type != Configuration.UI_MODE_TYPE_VR_HEADSET
+                && !Helpers.isAndroidTV(context) && Helpers.isTouchSupported(context);
+    }
+
+    public final boolean isTouchUi() {
+        return mTouchUi;
     }
 
     @Override
@@ -263,7 +278,7 @@ public class MotherActivity extends FragmentActivity {
     }
 
     private void initDpi() {
-        getResources().getDisplayMetrics().setTo(getDisplayMetrics(this));
+        if (!mTouchUi) getResources().getDisplayMetrics().setTo(getDisplayMetrics(this));
     }
 
     private DisplayMetrics getDisplayMetrics(Context context) {

@@ -10,7 +10,7 @@ import android.graphics.drawable.GradientDrawable;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 
 /** A 200 × 110 TV card, drawn directly into the image bounds. */
-final class DiscoveryCover extends GradientDrawable {
+public final class DiscoveryCover extends GradientDrawable {
     private static final int[] OCEAN = {0xff102747, 0xff007f99};
     private static final int[] BERRY = {0xff401937, 0xffc13665};
     private static final int[] IRIS = {0xff211c50, 0xff6354c4};
@@ -29,7 +29,7 @@ final class DiscoveryCover extends GradientDrawable {
     private final boolean ranking;
     private final int angle;
 
-    static DiscoveryCover forFolder(Video video) {
+    public static DiscoveryCover forFolder(Video video) {
         String id = video.playlistId;
         if (video.videoId != null || id == null || video.getTitle() == null) return null;
         boolean ranking = id.startsWith("discovery:rank:");

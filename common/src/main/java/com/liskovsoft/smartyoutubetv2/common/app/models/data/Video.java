@@ -782,11 +782,11 @@ public final class Video {
         //isLive = metadata.isLive();
         //isUpcoming = metadata.isUpcoming();
 
-        // No checks. This data wasn't existed before sync.
         if (metadata.getDescription() != null) {
             description = metadata.getDescription();
         }
-        channelId = metadata.getChannelId();
+        if (!TextUtils.isEmpty(metadata.getChannelId())) channelId = metadata.getChannelId();
+        if (!TextUtils.isEmpty(metadata.getAuthor())) author = metadata.getAuthor();
         nextMediaItem = findNextVideo(metadata);
         shuffleMediaItem = metadata.getShuffleVideo();
         playlistInfo = metadata.getPlaylistInfo();
@@ -795,7 +795,6 @@ public final class Video {
         dislikeCount = metadata.getDislikeCount();
         subscriberCount = metadata.getSubscriberCount();
         notificationStates = metadata.getNotificationStates();
-        author = metadata.getAuthor();
         durationMs = metadata.getDurationMs();
         mediaItem = toMediaItem(); // Fix subscribe during playback (see PlayerUIController.callMediaItemObservable)
         isSynced = true;

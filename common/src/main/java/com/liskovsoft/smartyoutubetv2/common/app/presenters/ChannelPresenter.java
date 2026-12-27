@@ -206,7 +206,8 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                         this::updateRows,
                         error -> {
                             Log.e(TAG, "updateRows error: %s", error.getMessage());
-                            getView().showProgressBar(false);
+                            if (getView() == null) return;
+                            getView().showLoadError();
                             MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
                         }
                  );
@@ -305,9 +306,13 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                 getServiceManager().loadMetadata(item, metadata -> {
                     LoadingManager.showLoading(getContext(), false);
                     item.channelId = metadata.getChannelId();
-                    callback.onChannelId(item.channelId);
+                    if (item.channelId != null) callback.onChannelId(item.channelId);
+                    else MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
                 },
-                e -> LoadingManager.showLoading(getContext(), false),
+                e -> {
+                    LoadingManager.showLoading(getContext(), false);
+                    MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
+                },
                 () -> LoadingManager.showLoading(getContext(), false));
             } else if (item.belongsToChannelUploads()) {
                 LoadingManager.showLoading(getContext(), true);
@@ -402,7 +407,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                 error -> {
                     Log.e(TAG, "replaceUploads error: %s", error.getMessage());
                     if (getView() != null) {
-                        getView().showProgressBar(false);
+                        getView().showLoadError();
                         MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
                     }
                 }

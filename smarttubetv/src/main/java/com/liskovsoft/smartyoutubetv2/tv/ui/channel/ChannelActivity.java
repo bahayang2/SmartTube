@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.channel;
 import android.os.Bundle;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity;
+import com.liskovsoft.smartyoutubetv2.tv.ui.phone.PhoneChannelFragment;
 
 public class ChannelActivity extends LeanbackActivity {
     private static final String TAG = ChannelActivity.class.getSimpleName();
@@ -11,6 +12,10 @@ public class ChannelActivity extends LeanbackActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isTouchUi()) {
+            showPhoneFragment(new PhoneChannelFragment());
+            return;
+        }
         setContentView(R.layout.fragment_channel);
         mFragment = (ChannelFragment) getSupportFragmentManager().findFragmentById(R.id.channel_fragment);
     }
@@ -19,6 +24,6 @@ public class ChannelActivity extends LeanbackActivity {
     public void finishReally() {
         super.finishReally();
 
-        mFragment.onFinish();
+        if (mFragment != null) mFragment.onFinish();
     }
 }

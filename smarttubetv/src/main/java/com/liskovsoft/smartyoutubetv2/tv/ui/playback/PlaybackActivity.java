@@ -39,12 +39,18 @@ public class PlaybackActivity extends LeanbackActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.fragment_playback);
+        setContentView(isTouchUi() ? R.layout.phone_playback : R.layout.fragment_playback);
         Fragment fragment =
                 getSupportFragmentManager().findFragmentByTag(getString(R.string.playback_tag));
         if (fragment instanceof PlaybackFragment) {
             mPlaybackFragment = (PlaybackFragment) fragment;
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (mPlaybackFragment != null && mPlaybackFragment.leavePhoneFullscreen()) return;
+        super.onBackPressed();
     }
 
     @Override

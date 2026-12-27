@@ -1,0 +1,13 @@
+<resources>
+    <style name="PhoneWindow">
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:windowTranslucentNavigation">false</item>
+        <item name="android:windowOverscan">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">#090E1A</item>
+        <item name="android:navigationBarColor">#090E1A</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+        <item name="android:colorAccent">?attr/deskFocus</item>
+    </style>
+</resources>

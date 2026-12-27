@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.os.LocaleList;
 import android.text.TextUtils;
 import android.util.Pair;
 
@@ -73,6 +74,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final List<Disposable> mActions;
     private final Runnable mRefreshSection = this::refresh;
     private BrowseSection mCurrentSection;
+    private LocaleList mSectionLocales;
     private Video mCurrentVideo;
     private long mLastUpdateTimeMs = -1;
     private int mBootSectionIndex;
@@ -119,6 +121,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        if (!getContext().getResources().getConfiguration().getLocales().equals(mSectionLocales)) {
+            initSectionMapping();
+            updatePlaylistsStyle();
+        }
         updateSections();
 
         // Move default focus
@@ -182,6 +188,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void initSectionMapping() {
+        mSectionLocales = getContext().getResources().getConfiguration().getLocales();
         int uploadsType = getMainUIData().isUploadsOldLookEnabled() ? BrowseSection.TYPE_GRID : BrowseSection.TYPE_MULTI_GRID;
 
         mSectionsMapping.clear();

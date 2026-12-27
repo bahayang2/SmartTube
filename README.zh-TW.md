@@ -2,11 +2,17 @@
 
 [English](README.md) · **繁體中文** · [简体中文](README.zh-CN.md)
 
-在 Android TV 或電視盒上，用遙控器看嗶哩嗶哩。這個非官方版本以 [SmartTube](https://github.com/yuliskov/SmartTube) 為基礎，保留電視介面與播放器，改用嗶哩嗶哩的內容、播放服務和帳號登入。專案獨立維護，不代表嗶哩嗶哩或 SmartTube 原團隊。
+用 Android 手機觸控操作，或用遙控器在 Android TV 和電視盒上看嗶哩嗶哩。這個非官方版本以 [SmartTube](https://github.com/yuliskov/SmartTube) 為基礎，使用嗶哩嗶哩的內容、播放服務和帳號登入。專案獨立維護，不代表嗶哩嗶哩或 SmartTube 原團隊。
 
 **[下載電視版 APK · 33.03 正式版](https://github.com/bahayang2/SmartTube/releases/download/v33.03-bilibili-qa.1/SmartTube-Bilibili-33.03-sidebar-QA.apk)** · [版本說明與 SHA-256 校驗碼](https://github.com/bahayang2/SmartTube/releases/tag/v33.03-bilibili-qa.1)
 
 ![Max1-A 實機上的 SmartTube · Bilibili 首頁，顯示側邊欄、為你推薦與熱門影片](images/bilibili-tv-home.png)
+
+## 在手機上使用
+
+請依照下方建置說明，將目前原始碼產生的通用 APK 安裝到 Android 8.0 以上的手機。上方的 33.03 下載連結是先前的電視版。新版同一個 APK 會自動選擇手機或電視介面。
+
+手機直向時從底部切換頁面，橫向寬螢幕時導覽移到上方。左右滑動分類列、點選影片播放，長按可開啟選單。輕點播放畫面顯示控制列，雙點左半部或右半部可倒退或快轉 10 秒。掃碼登入時，請用另一台裝置上的嗶哩嗶哩 App 掃描。
 
 ## 在電視上安裝
 
@@ -29,7 +35,7 @@
 
 ## 從原始碼建置
 
-準備 JDK 11 和 Android SDK（Platform 34、Build Tools 30.0.3），將 `JAVA_HOME` 和 `ANDROID_HOME` 設為對應的安裝路徑。以下指令會一併下載 `SharedModules` 與 `MediaServiceCore` 子模組。
+準備 Android SDK（Platform 34、Build Tools 30.0.3），將 `ANDROID_HOME` 設為安裝路徑。建置 Debug 和執行 Robolectric 單元測試時，將 `JAVA_HOME` 指向 JDK 11。建置 Release 和執行 Lint 時改用 JDK 17，以載入 WorkManager 的檢查器。以下指令會一併下載 `SharedModules` 與 `MediaServiceCore` 子模組。
 
 ```sh
 git clone --branch main --recurse-submodules https://github.com/bahayang2/SmartTube.git
@@ -39,7 +45,7 @@ cd SmartTube
 
 Windows 請將 `./gradlew` 換成 `gradlew.bat`。通用版 `SmartTube_fdroid_33.03_universal.apk` 位於 `smarttubetv/build/outputs/apk/stfdroid/debug/`。若要建置 Release 版，請將任務換成 `:smarttubetv:assembleStfdroidRelease`。未設定 `keystore.properties` 時，須自行簽署 Release APK 才能安裝。
 
-[嗶哩嗶哩服務模組](bilibili/src/main/java/com/liskovsoft/bilibili/) 負責串接平台，[common](common/) 包含共用邏輯，[smarttubetv](smarttubetv/) 則包含電視介面和[建置設定](smarttubetv/build.gradle)。
+[嗶哩嗶哩服務模組](bilibili/src/main/java/com/liskovsoft/bilibili/) 負責串接平台，[common](common/) 包含共用邏輯，[smarttubetv](smarttubetv/) 則包含手機與電視介面和[建置設定](smarttubetv/build.gradle)。
 
 ## 致謝與授權
 

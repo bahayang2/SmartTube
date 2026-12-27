@@ -107,6 +107,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private static final int UPDATE_DELAY_MS = 100;
     private static final int SUGGESTIONS_START_INDEX = 1;
     private VideoPlayerGlue mPlayerGlue;
+    private PhonePlaybackControls mPhoneControls;
     private DanmakuOverlay mDanmaku;
     private String mStoryboardId;
     private SimpleExoPlayer mPlayer;
@@ -163,6 +164,9 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     public void onActivityCreated(@Nullable Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
 
+        if (getLeanbackActivity().isTouchUi()) {
+            mPhoneControls = new PhonePlaybackControls(this, mPlaybackPresenter);
+        }
         mPlaybackPresenter.onViewInitialized();
 
         if (mSelectedVideoId != null) {
@@ -264,6 +268,10 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     public void onDispatchTouchEvent(MotionEvent event) {
+        if (mPhoneControls != null) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) mPlaybackPresenter.onKeyDown(-1);
+            return;
+        }
         if (mDoubleTapPlayerAdapter != null && !isOverlayShown()) {
             boolean handled = mDoubleTapPlayerAdapter.onTouchEvent(event);
 
@@ -298,7 +306,12 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         mPlaybackPresenter.onFinish();
     }
 
+    boolean leavePhoneFullscreen() {
+        return mPhoneControls != null && mPhoneControls.leaveFullscreen();
+    }
+
     public void onPIPChanged(boolean isInPIP) {
+        if (mPhoneControls != null) mPhoneControls.resize();
         if (!isInPIP) {
             // Fix partially disappeared buttons after exit from PIP???
             notifyPlaybackRowChanged();
@@ -404,6 +417,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private void destroyPlayerObjects() {
+        if (mPhoneControls != null) mPhoneControls.bind(null);
         if (mDanmaku != null) {
             mDanmaku.release();
             mDanmaku = null;
@@ -485,7 +499,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         initializePixelRatio();
 
-        initializeDoubleTapHandler();
+        if (mPhoneControls != null) mPhoneControls.bind(mPlayerGlue);
+        else initializeDoubleTapHandler();
     }
 
     private void createPlayer() {
@@ -505,6 +520,12 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         OnActionClickedListener playerActionListener = new PlayerActionListener();
         mPlayerGlue = new VideoPlayerGlue(getContext(), playerAdapter, playerActionListener) {
             private Action danmaku;
+
+            @Override
+            protected void onUpdateProgress() {
+                super.onUpdateProgress();
+                if (mPhoneControls != null) mPhoneControls.updateProgress();
+            }
 
             @Override
             protected void onCreateSecondaryActions(ArrayObjectAdapter adapter) {
@@ -536,6 +557,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             @Override
             public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
                 onMediaReady();
+                if (mPhoneControls != null) mPhoneControls.updateProgress();
             }
 
             @Override
@@ -896,6 +918,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mDanmaku.bind(null);
         }
         mExoPlayerController.setVideo(video);
+        if (mPhoneControls != null) mPhoneControls.setVideo(video);
 
         // Bilibili's title can arrive after ExoPlayer has already published the timeline.
         if (mMediaSessionConnector != null) {
@@ -962,6 +985,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public void setTitle(String title) {
         mPlayerGlue.setTitle(title);
+        if (mPhoneControls != null) mPhoneControls.setTitle(title);
     }
 
     @Override
@@ -1268,17 +1292,18 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public boolean isSuggestionsShown() {
-        return isControlsOverlayVisible() && getPlayerRowIndex() != 0;
+        return mPhoneControls == null && isControlsOverlayVisible() && getPlayerRowIndex() != 0;
     }
 
     @Override
     public boolean isControlsShown() {
-        return isControlsOverlayVisible() && getPlayerRowIndex() == 0;
+        return isControlsOverlayVisible() && (mPhoneControls != null || getPlayerRowIndex() == 0);
     }
 
     @Override
     public void showControlsOverlay(boolean runAnimation) {
         super.showControlsOverlay(mIsUIAnimationsEnabled);
+        if (mPhoneControls != null) mPhoneControls.show(true);
 
         // Do throttle. Called so many times. Rely on boxing because initial state is unknown.
         if (mIsControlsShownPreviously != null && mIsControlsShownPreviously) {
@@ -1300,7 +1325,9 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void hideControlsOverlay(boolean runAnimation) {
+        if (mPhoneControls != null && mPhoneControls.isSeeking()) return;
         super.hideControlsOverlay(mIsUIAnimationsEnabled);
+        if (mPhoneControls != null) mPhoneControls.show(false);
 
         // Do throttle. Called so many times. Rely on boxing because initial state is unknown.
         if (mIsControlsShownPreviously != null && !mIsControlsShownPreviously) {
@@ -1342,7 +1369,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         showOverlay(show);
 
-        if (show && !isSuggestionsShown() && !isSuggestionsEmpty()) {
+        if (mPhoneControls == null && show && !isSuggestionsShown() && !isSuggestionsEmpty()) {
             setPlayerRowIndex(1);
         }
     }
@@ -1358,7 +1385,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         showOverlay(show);
 
-        setPlayerRowIndex(0);
+        if (mPhoneControls == null) setPlayerRowIndex(0);
     }
 
     @Override
@@ -1374,6 +1401,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     public void setButtonState(int buttonId, int buttonState) {
         if (mPlayerGlue != null) {
             mPlayerGlue.setButtonState(buttonId, buttonState);
+            if (mPhoneControls != null) mPhoneControls.requestActionsUpdate();
         }
     }
 
@@ -1433,6 +1461,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             return;
         }
 
+        if (mPhoneControls != null) mPhoneControls.suggestions.update(group);
         if (group.getAction() == VideoGroup.ACTION_SYNC) {
             VideoGroupObjectAdapter adapter = mVideoGroupAdapters.get(group.getId());
             if (adapter != null) {
@@ -1487,6 +1516,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         if (adapter != null) {
             adapter.remove(group);
+            if (mPhoneControls != null) mPhoneControls.suggestions.rebuild();
 
             if (adapter.isEmpty()) {
                 int position = getSuggestionsIndex(group);
@@ -1609,6 +1639,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void clearSuggestions() {
+        if (mPhoneControls != null) mPhoneControls.suggestions.clear();
         if (mRowsAdapter != null && mRowsAdapter.size() > 1) {
             mRowsAdapter.removeItems(SUGGESTIONS_START_INDEX, mRowsAdapter.size() - 1);
         }
@@ -1679,7 +1710,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             View overlay = root.findViewById(R.id.player_overlay_wrapper);
 
             if (overlay != null) {
-                overlay.setVisibility(show ? View.VISIBLE : View.GONE);
+                overlay.setVisibility(show && mPhoneControls == null ? View.VISIBLE : View.GONE);
             }
 
             View liveChat = root.findViewById(R.id.live_chat_wrapper);

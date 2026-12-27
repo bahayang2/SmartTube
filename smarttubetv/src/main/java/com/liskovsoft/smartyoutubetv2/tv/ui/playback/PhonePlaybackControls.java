@@ -1,0 +1,289 @@
+package com.liskovsoft.smartyoutubetv2.tv.ui.playback;
+
+import android.app.AlertDialog;
+import android.content.pm.ActivityInfo;
+import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.leanback.widget.Action;
+import androidx.leanback.widget.ObjectAdapter;
+import androidx.leanback.widget.PlaybackControlsRow;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.liskovsoft.bilibili.ServiceHelper;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.phone.PhoneFeedAdapter;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.VideoPlayerGlue;
+
+import java.util.ArrayList;
+import java.util.List;
+
+final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
+    final PhoneFeedAdapter suggestions;
+    private final PlaybackActivity activity;
+    private final PlaybackFragment player;
+    private final PlaybackPresenter presenter;
+    private final LinearLayout root;
+    private final View stage, controls;
+    private final PhonePlayerTouchView touch;
+    private final RecyclerView details;
+    private final LinearLayout actions;
+    private final ImageButton play, full;
+    private final SeekBar seek;
+    private final TextView title, author, current, duration, playing;
+    private final WindowInsetsControllerCompat bars;
+    private VideoPlayerGlue glue;
+    private boolean seeking, fullscreen, sidePanel;
+    private AlertDialog menu;
+    private final Runnable refreshActions = this::updateActions;
+
+    PhonePlaybackControls(PlaybackFragment player, PlaybackPresenter presenter) {
+        this.player = player;
+        this.presenter = presenter;
+        activity = (PlaybackActivity) player.requireActivity();
+        root = activity.findViewById(R.id.phone_player);
+        stage = root.findViewById(R.id.phone_stage);
+        controls = root.findViewById(R.id.phone_controls);
+        details = root.findViewById(R.id.phone_suggestions);
+        suggestions = new PhoneFeedAdapter(details,
+                presenter::onSuggestionItemClicked, presenter::onSuggestionItemLongClicked, presenter::onScrollEnd);
+        View header = suggestions.inflateHeader(details, R.layout.phone_video_details);
+        touch = root.findViewById(R.id.phone_touch);
+        actions = header.findViewById(R.id.phone_actions);
+        play = root.findViewById(R.id.phone_play);
+        full = root.findViewById(R.id.phone_full);
+        title = header.findViewById(R.id.phone_title);
+        author = header.findViewById(R.id.phone_author);
+        playing = controls.findViewById(R.id.phone_playing);
+        seek = controls.findViewById(R.id.phone_seek);
+        current = controls.findViewById(R.id.phone_position);
+        duration = controls.findViewById(R.id.phone_duration);
+        bars = WindowCompat.getInsetsController(activity.getWindow(), root);
+        bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        root.findViewById(R.id.playback_controls_dock).setVisibility(View.GONE);
+        root.findViewById(R.id.playback_fragment_background).setVisibility(View.GONE);
+        controls.findViewById(R.id.phone_back).setOnClickListener(v -> activity.onBackPressed());
+        controls.findViewById(R.id.phone_more).setOnClickListener(v -> showMenu());
+        controls.findViewById(R.id.phone_prev).setOnClickListener(v -> player.skipToPrevious());
+        controls.findViewById(R.id.phone_next).setOnClickListener(v -> player.skipToNext());
+        controls.findViewById(R.id.phone_rewind).setOnClickListener(v -> skip(false));
+        controls.findViewById(R.id.phone_forward).setOnClickListener(v -> skip(true));
+        play.setOnClickListener(v -> {
+            if (glue == null) return;
+            if (player.getPlayWhenReady()) glue.pause();
+            else glue.play();
+            updateProgress();
+        });
+        full.setOnClickListener(v -> {
+            if (leaveFullscreen()) return;
+            if (sidePanel) {
+                sidePanel = false;
+                resize();
+            } else {
+                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            }
+        });
+        seek.setOnSeekBarChangeListener(this);
+        touch.setOnClickListener(v -> player.showOverlay(!player.isOverlayShown()));
+        touch.onSkip = this::skip;
+        root.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> resize());
+    }
+
+    void bind(VideoPlayerGlue glue) {
+        this.glue = glue;
+        root.removeCallbacks(refreshActions);
+        if (glue == null) {
+            if (menu != null) menu.dismiss();
+            actions.removeAllViews();
+            suggestions.clear();
+            return;
+        }
+        updateActions();
+        updateProgress();
+    }
+
+    void resize() {
+        if (root.getWidth() == 0 || root.getHeight() == 0) return;
+        boolean pip = activity.isInPipMode();
+        boolean landscape = root.getWidth() > root.getHeight();
+        if (!landscape && !pip) sidePanel = false;
+        boolean beside = sidePanel && !pip;
+        fullscreen = landscape && !beside;
+        int match = ViewGroup.LayoutParams.MATCH_PARENT;
+        int width = beside ? root.getWidth() * 3 / 5 : match;
+        int height = landscape || pip ? match : root.getWidth() * 9 / 16;
+        if (stage.getLayoutParams().width != width || stage.getLayoutParams().height != height) {
+            root.setOrientation(beside ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+            stage.setLayoutParams(new LinearLayout.LayoutParams(width, height));
+            details.setLayoutParams(new LinearLayout.LayoutParams(beside ? 0 : match, beside ? match : 0, 1));
+        }
+        details.setVisibility(fullscreen || pip ? View.GONE : View.VISIBLE);
+        touch.setVisibility(pip ? View.GONE : View.VISIBLE);
+        playing.setVisibility(fullscreen ? View.VISIBLE : View.INVISIBLE);
+        full.setImageResource(fullscreen ? R.drawable.phone_collapse : R.drawable.phone_expand);
+        full.setContentDescription(activity.getString(fullscreen ? R.string.phone_exit_fullscreen : R.string.phone_fullscreen));
+        if (pip) player.showOverlay(false);
+        else if (fullscreen) bars.hide(WindowInsetsCompat.Type.systemBars());
+        else bars.show(WindowInsetsCompat.Type.systemBars());
+    }
+
+    boolean leaveFullscreen() {
+        if (!fullscreen || activity.isInPipMode()) return false;
+        sidePanel = true;
+        if (activity.getRequestedOrientation() == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
+            activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+        resize();
+        return true;
+    }
+
+    void setTitle(CharSequence text) {
+        title.setText(text);
+        playing.setText(text);
+    }
+
+    void setVideo(Video video) {
+        setTitle(video != null ? video.getTitleFull() : null);
+        author.setText(video != null ? video.getSecondTitleFull() : null);
+        author.setVisibility(TextUtils.isEmpty(author.getText()) ? View.GONE : View.VISIBLE);
+    }
+
+    void show(boolean visible) {
+        controls.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (visible) updateProgress();
+    }
+
+    private void skip(boolean forward) {
+        if (glue == null || glue.isSeekBlocked()) return;
+        if (forward) player.fastForward();
+        else player.rewind();
+        presenter.onSeekPositionChanged(player.getPositionMs());
+        player.showOverlay(true);
+        updateProgress();
+    }
+
+    void updateProgress() {
+        if (glue == null || seeking || controls.getVisibility() != View.VISIBLE) return;
+        long total = player.getDurationMs();
+        long position = Math.max(0, player.getPositionMs());
+        boolean seekable = total > 0 && !glue.isSeekBlocked();
+        seek.setEnabled(seekable);
+        controls.findViewById(R.id.phone_rewind).setEnabled(seekable);
+        controls.findViewById(R.id.phone_forward).setEnabled(seekable);
+        current.setText(ServiceHelper.millisToTimeText(position));
+        duration.setText(glue.isSeekBlocked() ? activity.getString(R.string.badge_live) : ServiceHelper.millisToTimeText(total));
+        seek.setProgress(seekable ? (int) (position * seek.getMax() / total) : 0);
+        seek.setSecondaryProgress(seekable ? (int) (player.getBufferedPositionMs() * seek.getMax() / total) : 0);
+        boolean running = player.getPlayWhenReady();
+        play.setImageResource(running ? R.drawable.lb_ic_pause : R.drawable.lb_ic_play);
+        play.setContentDescription(activity.getString(running ? R.string.phone_pause : R.string.play_video));
+    }
+
+    @Override public void onStartTrackingTouch(SeekBar bar) { seeking = true; }
+
+    @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+        if (!fromUser) return;
+        long target = player.getDurationMs() * progress / bar.getMax();
+        current.setText(ServiceHelper.millisToTimeText(target));
+        if (!seeking) seekTo(target);
+    }
+
+    @Override public void onStopTrackingTouch(SeekBar bar) {
+        seeking = false;
+        seekTo(player.getDurationMs() * bar.getProgress() / bar.getMax());
+    }
+
+    private void seekTo(long target) {
+        if (glue == null || glue.isSeekBlocked() || target < 0) return;
+        player.setPositionMs(target);
+        presenter.onSeekPositionChanged(target);
+        presenter.onSeekEnd();
+        presenter.onControlsShown(true);
+        updateProgress();
+    }
+
+    boolean isSeeking() { return seeking; }
+
+    private List<Action> availableActions() {
+        List<Action> result = new ArrayList<>();
+        PlaybackControlsRow row = glue.getControlsRow();
+        for (ObjectAdapter adapter : new ObjectAdapter[]{row.getSecondaryActionsAdapter(), row.getPrimaryActionsAdapter()}) {
+            for (int i = 0; i < adapter.size(); i++) {
+                Action item = (Action) adapter.get(i);
+                if (item instanceof PlaybackControlsRow.PlayPauseAction || item instanceof PlaybackControlsRow.SkipPreviousAction
+                        || item instanceof PlaybackControlsRow.SkipNextAction || TextUtils.isEmpty(item.getLabel1())) continue;
+                result.add(item);
+            }
+        }
+        result.sort((a, b) -> priority(a) - priority(b));
+        return result;
+    }
+
+    private static int priority(Action item) {
+        if (item.getId() == R.id.lb_control_high_quality) return 0;
+        if (item.getId() == R.id.action_video_speed) return 1;
+        if (item.getId() == R.id.action_chat) return 2;
+        return 3;
+    }
+
+    private CharSequence actionTitle(Action item) {
+        if (item.getId() == R.id.action_subscribe) {
+            return activity.getString(glue.getButtonState(R.id.action_subscribe) == PlayerUI.BUTTON_ON
+                    ? R.string.unsubscribe_from_channel : R.string.action_subscribe);
+        }
+        return item.getLabel1();
+    }
+
+    void requestActionsUpdate() {
+        root.removeCallbacks(refreshActions);
+        root.post(refreshActions);
+    }
+
+    private void updateActions() {
+        if (glue == null) return;
+        actions.removeAllViews();
+        int size = Math.round(22 * activity.getResources().getDisplayMetrics().density);
+        for (Action item : availableActions()) {
+            TextView button = (TextView) activity.getLayoutInflater().inflate(R.layout.phone_action, actions, false);
+            button.setText(item.getId() == R.id.lb_control_high_quality
+                    ? activity.getString(R.string.action_high_quality) : actionTitle(item));
+            Drawable icon = item.getIcon();
+            if (icon != null && icon.getConstantState() != null) {
+                Drawable copy = icon.getConstantState().newDrawable().mutate();
+                copy.setBounds(0, 0, size, size);
+                button.setCompoundDrawablesRelative(copy, null, null, null);
+            }
+            button.setOnClickListener(v -> glue.onActionClicked(item));
+            button.setOnLongClickListener(v -> glue.onActionLongClicked(item));
+            actions.addView(button);
+        }
+    }
+
+    private void showMenu() {
+        if (glue == null) return;
+        List<Action> choices = availableActions();
+        CharSequence[] labels = new CharSequence[choices.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = actionTitle(choices.get(i));
+        menu = new AlertDialog.Builder(activity, R.style.PhonePlayerMenu)
+                .setItems(labels, (dialog, position) -> glue.onActionClicked(choices.get(position)))
+                .setNegativeButton(android.R.string.cancel, null).show();
+        menu.getListView().setOnItemLongClickListener((parent, view, position, id) -> {
+            if (!glue.onActionLongClicked(choices.get(position))) return false;
+            menu.dismiss();
+            return true;
+        });
+        menu.setOnDismissListener(dialog -> menu = null);
+    }
+}

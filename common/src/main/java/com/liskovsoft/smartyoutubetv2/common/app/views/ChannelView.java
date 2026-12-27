@@ -6,5 +6,6 @@ public interface ChannelView {
     void update(VideoGroup videoGroup);
     void setPosition(int index);
     void showProgressBar(boolean show);
+    default void showLoadError() { showProgressBar(false); }
     void clear();
 }

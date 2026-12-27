@@ -1,12 +1,14 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.dialogs;
 
 import android.app.Fragment;
+import android.app.FragmentManager;
 import android.app.FragmentTransaction;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.leanback.preference.LeanbackPreferenceFragment;
@@ -56,6 +58,45 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         mPresenter = AppDialogPresenter.instance(getActivity());
         mPresenter.setView(this);
         mManager = new AppPreferenceManager(getActivity());
+        if (((MotherActivity) getActivity()).isTouchUi()) {
+            getChildFragmentManager().registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
+                @Override public void onFragmentViewCreated(FragmentManager fm, Fragment f, View view, Bundle state) {
+                    ViewGroup bar = view.findViewById(R.id.decor_title_container);
+                    TextView title = view.findViewById(R.id.decor_title);
+                    if (bar == null || title == null) return;
+                    ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) title.getLayoutParams();
+                    params.topMargin = 0;
+                    params.setMarginStart(dp(56));
+                    params.setMarginEnd(dp(16));
+                    title.setMinHeight(dp(56));
+                    title.setTextSize(18);
+                    title.setVisibility(View.VISIBLE);
+                    View back = getLayoutInflater().inflate(R.layout.phone_dialog_back, bar, false);
+                    back.setOnClickListener(v -> goBack());
+                    bar.addView(back);
+                }
+            }, false);
+        }
+    }
+
+    @Override
+    public void onViewCreated(View view, Bundle state) {
+        super.onViewCreated(view, state);
+        if (!((MotherActivity) getActivity()).isTouchUi()) return;
+        View pane = view.findViewById(R.id.settings_preference_fragment_container);
+        view.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            int width = Math.min(r - l, dp(480));
+            if (pane.getLayoutParams().width != width) {
+                pane.getLayoutParams().width = width;
+                pane.requestLayout();
+            }
+        });
+        view.setOnClickListener(v -> finish());
+        pane.setClickable(true);
+    }
+
+    private int dp(int value) {
+        return Math.round(getResources().getDisplayMetrics().density * value);
     }
 
     @Override

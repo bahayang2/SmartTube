@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.WindowManager;
 import androidx.leanback.app.GuidedStepSupportFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity;
+import com.liskovsoft.smartyoutubetv2.tv.ui.phone.PhoneSignInFragment;
 
 public class SignInActivity extends LeanbackActivity {
     @Override
@@ -11,7 +12,9 @@ public class SignInActivity extends LeanbackActivity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
-        if (null == savedInstanceState) {
+        if (isTouchUi()) {
+            showPhoneFragment(new PhoneSignInFragment());
+        } else if (null == savedInstanceState) {
             GuidedStepSupportFragment.addAsRoot(this, new SignInFragment(), android.R.id.content);
         }
     }
@@ -20,6 +23,6 @@ public class SignInActivity extends LeanbackActivity {
     public void finish() {
         super.finish();
 
-        finishReally();
+        if (!isTouchUi()) finishReally();
     }
 }

@@ -1,0 +1,33 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingHorizontal="6dp" android:paddingTop="6dp"
+    android:paddingBottom="12dp" android:focusable="true"
+    android:foreground="?android:attr/selectableItemBackground">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/phone_art" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@drawable/phone_thumb">
+        <ImageView android:id="@+id/phone_thumbnail" android:layout_width="0dp" android:layout_height="0dp"
+            android:scaleType="centerCrop" android:importantForAccessibility="no"
+            app:layout_constraintDimensionRatio="H,16:9" app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+        <TextView android:id="@+id/phone_duration" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_margin="6dp"
+            android:paddingHorizontal="5dp" android:paddingVertical="2dp" android:textColor="@android:color/white"
+            android:textSize="12sp" android:fontFamily="sans-serif-medium" android:background="@drawable/phone_badge"
+            app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+        <ProgressBar android:id="@+id/phone_watched" style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="0dp" android:layout_height="4dp" android:progressTint="?attr/deskFocus"
+            android:importantForAccessibility="no" android:progressBackgroundTint="#70000000"
+            app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+    <TextView android:id="@+id/phone_video_title" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp" android:ellipsize="end"
+        android:fontFamily="sans-serif-medium" android:textSize="15sp" android:textColor="?attr/deskInk"
+        android:maxLines="2" />
+    <TextView android:id="@+id/phone_video_meta" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="3dp" android:ellipsize="end"
+        android:textSize="12sp" android:textColor="?attr/deskMuted" android:maxLines="1" />
+</LinearLayout>

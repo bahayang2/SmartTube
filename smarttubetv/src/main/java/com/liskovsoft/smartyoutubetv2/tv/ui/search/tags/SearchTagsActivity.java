@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.KeyEvent;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity;
+import com.liskovsoft.smartyoutubetv2.tv.ui.phone.PhoneSearchFragment;
 
 public class SearchTagsActivity extends LeanbackActivity {
     private SearchTagsFragment mFragment;
@@ -12,6 +13,10 @@ public class SearchTagsActivity extends LeanbackActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isTouchUi()) {
+            showPhoneFragment(new PhoneSearchFragment());
+            return;
+        }
         setContentView(R.layout.fragment_search_tags);
         mFragment = (SearchTagsFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.search_tags_fragment);
@@ -20,7 +25,7 @@ public class SearchTagsActivity extends LeanbackActivity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         // If there are no results found, press the left key to reselect the microphone
-        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && !mFragment.hasResults()) {
+        if (mFragment != null && keyCode == KeyEvent.KEYCODE_DPAD_LEFT && !mFragment.hasResults()) {
             mFragment.focusOnSearchField();
         }
         return super.onKeyDown(keyCode, event);
@@ -30,6 +35,6 @@ public class SearchTagsActivity extends LeanbackActivity {
     public void finishReally() {
         super.finishReally();
 
-        mFragment.onFinish();
+        if (mFragment != null) mFragment.onFinish();
     }
 }

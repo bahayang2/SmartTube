@@ -2,11 +2,17 @@
 
 **English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md)
 
-Watch Bilibili on Android TV and TV boxes with a remote. This unofficial fork of [SmartTube](https://github.com/yuliskov/SmartTube) keeps its TV interface and player, but uses Bilibili for browsing, playback and sign-in. It is independent of both Bilibili and the upstream SmartTube team.
+Watch Bilibili on an Android phone using touch or on Android TV and TV boxes using a remote. This unofficial fork of [SmartTube](https://github.com/yuliskov/SmartTube) uses Bilibili for browsing, playback and sign-in. It is independent of both Bilibili and the upstream SmartTube team.
 
 **[Download the TV APK · 33.03](https://github.com/bahayang2/SmartTube/releases/download/v33.03-bilibili-qa.1/SmartTube-Bilibili-33.03-sidebar-QA.apk)** · [Release notes and SHA-256](https://github.com/bahayang2/SmartTube/releases/tag/v33.03-bilibili-qa.1)
 
 ![SmartTube · Bilibili home screen on Max1-A showing the sidebar, recommendations and popular videos](images/bilibili-tv-home.png)
+
+## Use on a phone
+
+Build the universal APK from the current source using the steps below and install it on a phone running Android 8.0 or later. The 33.03 download above is the earlier TV build. The new APK selects the phone or TV interface automatically.
+
+Use the bottom navigation in portrait or the top navigation on wide landscape screens. Swipe across the categories, tap a video to play it or long-press for more options. Tap the video to show the controls. Double-tap the left or right half to go back or forward 10 seconds. To sign in, scan the QR code using the Bilibili app on another device.
 
 ## Install on a TV
 
@@ -29,7 +35,7 @@ Available titles and quality levels depend on Bilibili's regional and account re
 
 ## Build from source
 
-Use JDK 11 and the Android SDK (Platform 34, Build Tools 30.0.3). Set `JAVA_HOME` and `ANDROID_HOME` to your local installations. Clone with submodules to include `SharedModules` and `MediaServiceCore`.
+Set `ANDROID_HOME` to your Android SDK installation (Platform 34, Build Tools 30.0.3). Point `JAVA_HOME` at JDK 11 for Debug builds and Robolectric tests. Use JDK 17 for Release builds and Lint so the WorkManager checks can load. Clone with submodules to include `SharedModules` and `MediaServiceCore`.
 
 ```sh
 git clone --branch main --recurse-submodules https://github.com/bahayang2/SmartTube.git
@@ -39,7 +45,7 @@ cd SmartTube
 
 On Windows, use `gradlew.bat` instead of `./gradlew`. Look for `SmartTube_fdroid_33.03_universal.apk` in `smarttubetv/build/outputs/apk/stfdroid/debug/`. To build the Release variant, run `:smarttubetv:assembleStfdroidRelease` instead. Without `keystore.properties`, you must sign the Release APK before installing it.
 
-The [Bilibili integration](bilibili/src/main/java/com/liskovsoft/bilibili/) implements the service layer. [common](common/) contains shared app logic and [smarttubetv](smarttubetv/) contains the TV interface and [build variants](smarttubetv/build.gradle).
+The [Bilibili integration](bilibili/src/main/java/com/liskovsoft/bilibili/) implements the service layer. [common](common/) contains shared app logic and [smarttubetv](smarttubetv/) contains the phone and TV interfaces and [build variants](smarttubetv/build.gradle).
 
 ## Credits and license
 

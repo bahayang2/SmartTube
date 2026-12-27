@@ -1,18 +1,23 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.common;
 
 import android.annotation.SuppressLint;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import androidx.fragment.app.Fragment;
 
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
 import com.liskovsoft.smartyoutubetv2.common.autoframerate.ModeSyncManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.common.misc.GlobalKeyTranslator;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 import com.liskovsoft.smartyoutubetv2.common.misc.PlayerKeyTranslator;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.keyhandler.DoubleBackManager2;
+import com.liskovsoft.smartyoutubetv2.tv.ui.phone.PhoneFeedFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.SearchTagsActivity;
 
@@ -45,9 +50,17 @@ public abstract class LeanbackActivity extends MotherActivity {
         return true;
     }
 
+    protected final void showPhoneFragment(Fragment fragment) {
+        getWindow().setBackgroundDrawable(new ColorDrawable(DesktopThemes.color(this, R.attr.deskCanvas)));
+        if (getSupportFragmentManager().findFragmentById(android.R.id.content) == null) {
+            getSupportFragmentManager().beginTransaction().add(android.R.id.content, fragment).commitNow();
+        }
+    }
+
     @SuppressLint("RestrictedApi")
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (isTouchUi()) return super.dispatchKeyEvent(event);
         Log.d(TAG, event);
 
         KeyEvent newEvent = mGlobalKeyTranslator.translate(event);
@@ -93,7 +106,9 @@ public abstract class LeanbackActivity extends MotherActivity {
     @Override
     public void finish() {
         // user pressed back key
-        if (!getViewManager().hasParentView(this)) {
+        if (isTouchUi()) {
+            finishReally();
+        } else if (!getViewManager().hasParentView(this)) {
             switch (getGeneralData().getAppExitShortcut()) {
                 case GeneralData.EXIT_DOUBLE_BACK:
                     mDoubleBackManager.enableDoubleBackExit(this::finishTheApp);
@@ -127,6 +142,10 @@ public abstract class LeanbackActivity extends MotherActivity {
 
     @Override
     public void finishReally() {
+        if (isTouchUi()) {
+            Fragment page = getSupportFragmentManager().findFragmentById(android.R.id.content);
+            if (page instanceof PhoneFeedFragment) ((PhoneFeedFragment) page).onFinish();
+        }
         // Mandatory line. Fix un-proper view order (especially for playback view).
         getViewManager().startParentView(this);
         super.finishReally();

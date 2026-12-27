@@ -251,7 +251,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
                         error -> {
                             Log.e(TAG, "update error: %s", error.getMessage());
                             if (getView() == null) return;
-                            getView().showProgressBar(false);
+                            getView().showLoadError();
                             if (error instanceof IllegalStateException && error.getMessage() != null &&
                                     error.getMessage().startsWith("Bilibili 暫時限制")) {
                                 MessageHelpers.showMessage(getContext(), error.getMessage());

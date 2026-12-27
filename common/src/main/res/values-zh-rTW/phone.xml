@@ -1,0 +1,19 @@
+<resources>
+    <string name="phone_controls">播放控制</string>
+    <string name="phone_library">媒體庫</string>
+    <string name="phone_following">關注</string>
+    <string name="phone_back">返回</string>
+    <string name="phone_more">更多</string>
+    <string name="phone_load_more">載入更多</string>
+    <string name="phone_search_hint">搜尋影片和 UP 主</string>
+    <string name="phone_fullscreen">全螢幕</string>
+    <string name="phone_exit_fullscreen">退出全螢幕</string>
+    <string name="phone_rewind">倒退 10 秒</string>
+    <string name="phone_forward">快轉 10 秒</string>
+    <string name="phone_seek">播放進度</string>
+    <string name="phone_qr_hint">請用另一台裝置上的 Bilibili App 掃描此 QR Code，並確認登入。</string>
+    <string name="phone_qr_refresh">重新取得 QR Code</string>
+    <string name="phone_qr_failed">無法顯示 QR Code，請重試。</string>
+    <string name="phone_pause">暫停</string>
+    <string name="phone_clear">清除搜尋文字</string>
+</resources>
