@@ -8,8 +8,6 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -19,30 +17,42 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
+import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
-import com.liskovsoft.smartyoutubetv2.tv.presenter.DiscoveryCover;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private static final int VIDEO = 0, HEADING = 1, MORE = 2, OPTION = 3, HEADER = 4;
+    private static final int PROGRESS_INDEX_THRESHOLD = 16;
     private final List<VideoGroup> groups = new ArrayList<>();
     private List<?> entries = Collections.emptyList();
     private final Consumer<Video> click, menu, more;
     private final GridLayoutManager layout;
+    private final RecyclerView list;
+    private final MainUIData ui;
+    private final Map<VideoGroup, PageRequest> requests = new IdentityHashMap<>();
+    private VideoGroup loading;
+    private boolean checkPosted;
+    BooleanSupplier canLoad = () -> true;
     Consumer<SettingsItem> optionMenu;
     private boolean featured;
     private View header;
 
     public PhoneFeedAdapter(RecyclerView list, Consumer<Video> click, Consumer<Video> menu, Consumer<Video> more) {
+        this.list = list;
+        ui = MainUIData.instance(list.getContext());
         this.click = click;
         this.menu = menu;
         this.more = more;
@@ -52,25 +62,113 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
                 return getItemViewType(position) == VIDEO && !isFeatured(position) ? 1 : layout.getSpanCount();
             }
         });
+        layout.getSpanSizeLookup().setSpanIndexCacheEnabled(true);
+        layout.getSpanSizeLookup().setSpanGroupIndexCacheEnabled(true);
         list.setLayoutManager(layout);
         list.setItemAnimator(null);
         list.setAdapter(this);
         list.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
             if (r - l != oldR - oldL) list.post(() -> resize(list));
+            checkViewport();
         });
+        list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(@NonNull RecyclerView view, int dx, int dy) {
+                if (dy >= 0) checkViewport();
+            }
+        });
+    }
+
+    // VideoGroup is mutated in place when a continuation arrives.
+    private static final class PageRequest {
+        final String key;
+        final int size;
+
+        PageRequest(VideoGroup group) {
+            key = group.getNextPageKey();
+            size = group.getSize();
+        }
+
+        boolean advanced(VideoGroup group) {
+            return group.getSize() > size && !key.equals(group.getNextPageKey());
+        }
+    }
+
+    void checkViewport() {
+        if (checkPosted || loading != null || groups.isEmpty()) return;
+        checkPosted = true;
+        list.postOnAnimation(() -> {
+            checkPosted = false;
+            if (list.getAdapter() != this || !list.isShown() || list.hasPendingAdapterUpdates() ||
+                    loading != null || !canLoad.getAsBoolean()) return;
+            int first = layout.findFirstVisibleItemPosition();
+            int last = layout.findLastVisibleItemPosition();
+            if (first < 0 || last < first) return;
+            int end = Math.min(entries.size() - 1, last + layout.getSpanCount());
+            for (int i = first; i <= end; i++) {
+                Object entry = entries.get(i);
+                if (entry instanceof VideoGroup && !requests.containsKey(entry)) {
+                    loadPage((VideoGroup) entry);
+                    return;
+                }
+            }
+        });
+    }
+
+    private void loadPage(VideoGroup group) {
+        if (loading != null || group.isEmpty() || group.getNextPageKey() == null ||
+                !groups.contains(group) || !canLoad.getAsBoolean()) return;
+        requests.put(group, new PageRequest(group));
+        loading = group;
+        more.accept(group.getVideos().get(group.getSize() - 1));
+    }
+
+    public boolean isLoadingPage() {
+        return loading != null;
+    }
+
+    public void pageFinished() {
+        if (loading != null) {
+            int row = entries.indexOf(loading);
+            loading = null;
+            if (row >= 0) notifyItemChanged(row);
+        }
+        checkViewport();
     }
 
     private void resize(RecyclerView list) {
         if (list.getAdapter() != this) return;
         int width = list.getWidth() - list.getPaddingLeft() - list.getPaddingRight();
-        int count = columns(width / list.getResources().getDisplayMetrics().density, list.getResources().getConfiguration().fontScale);
+        int count = columns(width / list.getResources().getDisplayMetrics().density,
+                list.getResources().getConfiguration().fontScale, ui);
         if (layout.getSpanCount() == count) return;
+        int first = layout.findFirstVisibleItemPosition();
         layout.setSpanCount(count);
+        layout.getSpanSizeLookup().invalidateSpanGroupIndexCache();
+        if (first > 0) scrollTo(first);
         if (featured && getItemCount() > 0) notifyItemRangeChanged(0, Math.min(2, getItemCount()));
     }
 
     static int columns(float widthDp, float fontScale) {
-        return Math.max(1, (int) (widthDp / (166 * Math.max(1, fontScale))));
+        return columns(widthDp, fontScale, null);
+    }
+
+    static int columns(float widthDp, float fontScale, MainUIData ui) {
+        float text = Math.max(1, fontScale * (ui == null ? 1 : textScale(ui)));
+        // A TV column preference is an upper bound on a narrow touch screen.
+        int limit = Math.max(1, (int) (widthDp / (128 * text)));
+        if (ui != null && ui.getVideoColumns() > 0) return Math.min(limit, ui.getVideoColumns());
+        float grid = ui == null ? 1 : ui.getVideoGridScale() * ui.getUIScale();
+        float card = Math.max(166 * grid * Math.max(1, fontScale), 128 * text);
+        return Math.max(1, (int) (widthDp / card));
+    }
+
+    static float textScale(MainUIData ui) {
+        return Math.max(.75f, ui.getUIScale() * ui.getTextPercent() / 100f);
+    }
+
+    void refreshLayout() {
+        resize(list);
+        notifyItemRangeChanged(0, getItemCount());
     }
 
     void setFeatured(boolean featured) {
@@ -95,6 +193,8 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
 
     void options(List<SettingsItem> items) {
         groups.clear();
+        requests.clear();
+        loading = null;
         replace(items);
     }
 
@@ -102,13 +202,48 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         if (position >= 0) layout.scrollToPositionWithOffset(position, 0);
     }
 
-    void scrollTo(Video item) {
-        if (item != null) scrollTo(entries.indexOf(item));
+    boolean scrollTo(Video item) {
+        int position = item == null ? -1 : entries.indexOf(item);
+        if (position < 0) return false;
+        scrollTo(position);
+        return true;
+    }
+
+    boolean contains(VideoGroup group) {
+        return groups.contains(group);
+    }
+
+    private void syncProgress(List<Video> changes) {
+        if (changes.isEmpty()) return;
+        Map<Video, Video> byVideo = null;
+        if (changes.size() >= PROGRESS_INDEX_THRESHOLD) {
+            byVideo = new HashMap<>();
+            for (Video change : changes) byVideo.put(change, change);
+        }
+        for (int i = 0; i < entries.size(); i++) {
+            if (!(entries.get(i) instanceof Video)) continue;
+            Video card = (Video) entries.get(i);
+            Video update;
+            if (byVideo != null) {
+                update = byVideo.get(card);
+            } else {
+                int index = changes.lastIndexOf(card);
+                update = index < 0 ? null : changes.get(index);
+            }
+            if (update != null) {
+                card.sync(update);
+                notifyItemChanged(i);
+            }
+        }
     }
 
     public void update(VideoGroup group) {
         int action = group.getAction();
-        if (action == VideoGroup.ACTION_SYNC || action == VideoGroup.ACTION_REMOVE || action == VideoGroup.ACTION_REMOVE_AUTHOR) {
+        if (action == VideoGroup.ACTION_SYNC) {
+            if (!groups.isEmpty() && group.getVideos() != null) syncProgress(group.getVideos());
+            return;
+        }
+        if (action == VideoGroup.ACTION_REMOVE || action == VideoGroup.ACTION_REMOVE_AUTHOR) {
             if (groups.isEmpty() || group.getVideos() == null) return;
             for (Video changed : group.getVideos()) {
                 for (int i = 0; i < entries.size(); i++) {
@@ -116,15 +251,10 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
                     Video video = (Video) entries.get(i);
                     if (action == VideoGroup.ACTION_REMOVE_AUTHOR ?
                             changed.channelId == null || !changed.channelId.equals(video.channelId) : !video.equals(changed)) continue;
-                    if (action == VideoGroup.ACTION_SYNC) {
-                        video.sync(changed);
-                        notifyItemChanged(i);
-                    } else if (video.getGroup() != null) {
-                        video.getGroup().remove(video);
-                    }
+                    if (video.getGroup() != null) video.getGroup().remove(video);
                 }
             }
-            if (action != VideoGroup.ACTION_SYNC) rebuild();
+            rebuild();
             return;
         }
         if (action == VideoGroup.ACTION_REPLACE && group.getPosition() == -1 && group.getSection() != null) {
@@ -144,12 +274,19 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
     }
 
     public void rebuild() {
+        requests.keySet().retainAll(groups);
+        if (loading != null && !groups.contains(loading)) loading = null;
         List<Object> next = new ArrayList<>();
         if (header != null) next.add(header);
         for (VideoGroup group : groups) {
             if (group.isEmpty()) continue;
             if (!TextUtils.isEmpty(group.getTitle())) next.add(group.getTitle());
             next.addAll(group.getVideos());
+            PageRequest request = requests.get(group);
+            if (request != null && request.advanced(group)) {
+                requests.remove(group);
+                if (group == loading) loading = null;
+            }
             if (group.getNextPageKey() != null) next.add(group);
         }
         replace(next);
@@ -165,6 +302,7 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         }, false);
         entries = next;
         changes.dispatchUpdatesTo(this);
+        checkViewport();
     }
 
     @Override public int getItemCount() { return entries.size(); }
@@ -181,10 +319,9 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
     @NonNull @Override public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
         if (type == HEADER) return new RecyclerView.ViewHolder(header) {};
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        if (type == VIDEO) return new Card(inflater.inflate(R.layout.phone_card, parent, false));
+        if (type == VIDEO) return new PhoneVideoCard(inflater.inflate(R.layout.phone_card, parent, false));
         TextView row = (TextView) inflater.inflate(R.layout.phone_row, parent, false);
         if (type == HEADING) {
-            row.setTextSize(19);
             row.setTypeface(Typeface.DEFAULT_BOLD);
             row.setMinimumHeight(dp(row, 44));
             row.setMinHeight(dp(row, 44));
@@ -195,7 +332,6 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         } else if (type == MORE) {
             row.setTextColor(DesktopThemes.color(row.getContext(), R.attr.deskFocus));
             row.setGravity(Gravity.CENTER);
-            row.setText(R.string.phone_load_more);
         }
         return new RecyclerView.ViewHolder(row) {};
     }
@@ -203,15 +339,26 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
     @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         Object item = entries.get(position);
         View view = holder.itemView;
+        if (view instanceof TextView && item != header) {
+            ((TextView) view).setTextSize((item instanceof String ? 19 : 16) * textScale(ui));
+        }
         if (item instanceof Video) {
             Video video = (Video) item;
-            ((Card) holder).bind(video, isFeatured(position));
+            ((PhoneVideoCard) holder).bind(video, isFeatured(position), ui);
             view.setOnClickListener(v -> click.accept(video));
             view.setOnLongClickListener(v -> { menu.accept(video); return true; });
         } else if (item instanceof VideoGroup) {
             VideoGroup group = (VideoGroup) item;
-            view.setOnClickListener(v -> {
-                if (!group.isEmpty()) more.accept(group.getVideos().get(group.getVideos().size() - 1));
+            TextView row = (TextView) view;
+            boolean retry = requests.containsKey(group) && group != loading;
+            row.setText(retry ? R.string.phone_retry_page : R.string.loading);
+            row.setEnabled(retry);
+            row.setOnClickListener(v -> {
+                loadPage(group);
+                if (group == loading) {
+                    row.setText(R.string.loading);
+                    row.setEnabled(false);
+                }
             });
         } else if (item instanceof SettingsItem) {
             SettingsItem option = (SettingsItem) item;
@@ -238,40 +385,5 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
 
     static int dp(View view, int value) {
         return Math.round(value * view.getResources().getDisplayMetrics().density);
-    }
-
-    private static final class Card extends RecyclerView.ViewHolder {
-        private final ImageView image;
-        private final TextView title, meta, badge;
-        private final ProgressBar watched;
-
-        Card(View view) {
-            super(view);
-            view.findViewById(R.id.phone_art).setClipToOutline(true);
-            image = view.findViewById(R.id.phone_thumbnail);
-            title = view.findViewById(R.id.phone_video_title);
-            meta = view.findViewById(R.id.phone_video_meta);
-            badge = view.findViewById(R.id.phone_duration);
-            watched = view.findViewById(R.id.phone_watched);
-        }
-
-        void bind(Video video, boolean featured) {
-            title.setText(video.getTitle());
-            title.setTextSize(featured ? 18 : 15);
-            meta.setText(video.getSecondTitle());
-            meta.setVisibility(TextUtils.isEmpty(meta.getText()) ? View.GONE : View.VISIBLE);
-            badge.setText(video.isLive ? itemView.getContext().getString(R.string.badge_live) : video.badge);
-            badge.setVisibility(TextUtils.isEmpty(badge.getText()) ? View.GONE : View.VISIBLE);
-            watched.setVisibility(video.percentWatched > 0 ? View.VISIBLE : View.GONE);
-            watched.setProgress(Math.max(1, Math.round(video.percentWatched)));
-            DiscoveryCover cover = DiscoveryCover.forFolder(video);
-            if (cover != null) {
-                Glide.with(image).clear(image);
-                image.setImageDrawable(cover);
-            } else {
-                Glide.with(image).load(video.getCardImageUrl()).centerCrop()
-                        .error(R.drawable.card_placeholder).into(image);
-            }
-        }
     }
 }

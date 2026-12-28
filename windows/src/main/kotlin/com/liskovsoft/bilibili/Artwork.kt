@@ -13,58 +13,83 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image as SkImage
 
 internal val appIcon by lazy {
     val bytes = checkNotNull(Palette::class.java.getResourceAsStream("/app_icon.png")).use { it.readBytes() }
-    SkImage.makeFromEncoded(bytes).toComposeImageBitmap()
+    SkImage.makeFromEncoded(bytes).use { it.toComposeImageBitmap() }
 }
 
-private object Covers {
+internal class CoverCache(private val download: (String) -> ByteArray) {
     private val dispatcher = Dispatchers.IO.limitedParallelism(6)
     private val cache = LinkedHashMap<String, ImageBitmap>(64, 0.75f, true)
+    private val pending = mutableMapOf<String, CompletableDeferred<ImageBitmap?>>()
     private var pixels = 0L
+    private var generation = 0L
 
-    suspend fun fetch(source: String, fullSize: Boolean): ImageBitmap? = withContext(dispatcher) {
+    suspend fun fetch(source: String, fullSize: Boolean): ImageBitmap? {
         val url = if (fullSize) source else source + "#thumbnail"
-        synchronized(cache) { cache[url] }?.let { return@withContext it }
+        val started = synchronized(cache) {
+            cache[url]?.let { return it }
+            generation
+        }
+        return withContext(dispatcher) {
+            val request = CompletableDeferred<ImageBitmap?>()
+            val running = synchronized(cache) {
+                if (generation != started) return@withContext null
+                cache[url]?.let { return@withContext it }
+                pending.putIfAbsent(url, request)
+            }
+            if (running != null) return@withContext running.await()
+            val result = runCatching { decode(source, fullSize) }
+            synchronized(cache) {
+                if (pending.remove(url, request)) result.getOrNull()?.let { store(url, it) }
+            }
+            result.fold(request::complete, request::completeExceptionally)
+            result.getOrThrow()
+        }
+    }
+
+    private fun decode(source: String, fullSize: Boolean): ImageBitmap? {
         val scaled = if (!fullSize && !source.contains('?') && !source.contains('@') && source.contains(".hdslb.com/"))
             "$source@560w_315h_1c.webp" else source
         val data = try {
-            BiliSocialFeed.pictureBytes(scaled)
+            download(scaled)
         } catch (failure: IllegalStateException) {
             if (scaled == source) throw failure
-            BiliSocialFeed.pictureBytes(source)
+            download(source)
         }
-        val image = SkImage.makeFromEncoded(data)
-        val size = image.width.toLong() * image.height
-        if (size !in 1..8_000_000L || image.width > 8192 || image.height > 8192) {
-            image.close()
-            return@withContext null
+        return SkImage.makeFromEncoded(data).use { image ->
+            val size = image.width.toLong() * image.height
+            if (size !in 1..8_000_000L || image.width > 8192 || image.height > 8192) null
+            else image.toComposeImageBitmap()
         }
-        val result = image.toComposeImageBitmap()
-        synchronized(cache) {
-            cache.put(url, result)?.let { pixels -= it.width.toLong() * it.height }
-            pixels += size
-            while (pixels > 12_000_000L || cache.size > 150) {
-                val oldest = cache.entries.iterator()
-                val removed = oldest.next().value
-                pixels -= removed.width.toLong() * removed.height
-                oldest.remove()
-            }
+    }
+
+    private fun store(url: String, result: ImageBitmap) {
+        cache[url] = result
+        pixels += result.width.toLong() * result.height
+        while (pixels > 12_000_000L || cache.size > 150) {
+            val oldest = cache.entries.iterator()
+            val removed = oldest.next().value
+            pixels -= removed.width.toLong() * removed.height
+            oldest.remove()
         }
-        result
     }
 
     fun clear() = synchronized(cache) {
+        generation++
+        pending.clear()
         cache.clear()
         pixels = 0L
     }
 }
 
-internal fun clearCovers() = Covers.clear()
+private val covers = CoverCache(BiliSocialFeed::pictureBytes)
+internal fun clearCovers() = covers.clear()
 
 @Composable
 internal fun Artwork(url: String?, modifier: Modifier, fallback: String = "", icon: Int = 0xE8B2, fullSize: Boolean = false) {
@@ -73,7 +98,7 @@ internal fun Artwork(url: String?, modifier: Modifier, fallback: String = "", ic
         val bitmap by produceState<ImageBitmap?>(null, source) {
             if (source.isNotBlank()) {
                 try {
-                    value = Covers.fetch(source, fullSize)
+                    value = covers.fetch(source, fullSize)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {

@@ -1,6 +1,9 @@
 package com.liskovsoft.bilibili
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalScrollbarStyle
+import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -75,7 +78,10 @@ private val glyphFont by lazy {
 @Composable
 internal fun DesktopTheme(theme: Palette, content: @Composable () -> Unit) {
     val colors = if (theme.canvas.luminance() < 0.4f) darkColorScheme() else lightColorScheme()
-    CompositionLocalProvider(LocalPalette provides theme) {
+    val scrollbar = LocalScrollbarStyle.current.copy(
+        unhoverColor = theme.muted.copy(alpha = 0.75f), hoverColor = theme.focus
+    )
+    CompositionLocalProvider(LocalPalette provides theme, LocalScrollbarStyle provides scrollbar) {
         MaterialTheme(colorScheme = colors.copy(
             primary = theme.focus, onPrimary = theme.canvas, primaryContainer = theme.action,
             onPrimaryContainer = Color.White, background = theme.canvas, onBackground = theme.ink,
@@ -112,11 +118,18 @@ internal fun Modifier.actionSurface(
         .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = action)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Tool(icon: Int, label: String, selected: Boolean = false, click: () -> Unit) {
-    Box(Modifier.size(38.dp).semantics { contentDescription = label }.actionSurface(selected, action = click),
-        contentAlignment = Alignment.Center) {
-        Glyph(icon, 18, if (selected) palette.focus else palette.ink)
+    TooltipArea(tooltip = {
+        Surface(shape = palette.small, color = palette.ink, contentColor = palette.canvas, shadowElevation = 4.dp) {
+            Text(label, Modifier.padding(horizontal = 10.dp, vertical = 6.dp), fontSize = 13.sp)
+        }
+    }) {
+        Box(Modifier.size(38.dp).semantics { contentDescription = label }.actionSurface(selected, action = click),
+            contentAlignment = Alignment.Center) {
+            Glyph(icon, 18, if (selected) palette.focus else palette.ink)
+        }
     }
 }
 

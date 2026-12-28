@@ -2,9 +2,6 @@ package com.liskovsoft.bilibili
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,8 +13,21 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.awt.Desktop
 import java.net.URI
+
+internal fun BiliCatalog.page(number: Int): Pair<List<Map.Entry<String, String>>, String?> {
+    if (this != BiliCatalog.TICKETS) return load().entries.toList() to null
+    val url = BiliCatalog.EVENTS.replace("page=1&", "page=$number&") + "&p_type=" + BiliHttp.encode("全部类型")
+    val response = BiliHttp.checked(JSONObject(BiliHttp.text(url)))
+    val data = BiliContentPages.data(response)
+    val rows = BiliContentPages.rows(data, "result")
+    val size = data.getInt("pagesize")
+    val more = data.getInt("page") == number && size > 0 && rows.length() > 0 &&
+        !BiliContentPages.flag(data, "isLastBrush") && number.toLong() * size < data.optLong("total", Long.MAX_VALUE)
+    return parse(data).entries.toList() to if (more) (number + 1).toString() else null
+}
 
 @Composable
 internal fun ServicesPage(app: AppState) {
@@ -40,22 +50,15 @@ internal fun ServicesPage(app: AppState) {
         }
         Text("選擇作品即可取得官方連結與手機 QR 碼。", color = palette.muted)
         val catalog = catalogs[selected]
-        Remote(catalog to app.shelf.revision, { catalog.load().entries.toList() }) { entries ->
-            if (entries.isEmpty()) Text("目前沒有可顯示的項目")
-            val scroll = rememberLazyListState()
-            Box(Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize().padding(end = 15.dp), state = scroll,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(entries, key = { it.key }) { entry ->
-                        Row(Modifier.fillMaxWidth().actionSurface(idle = palette.surface) {
-                            app.overlay = Overlay.Link(entry.value, entry.key)
-                        }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(entry.value, Modifier.weight(1f))
-                            Glyph(0xE8A7, 16, palette.focus)
-                        }
-                    }
+        key(catalog, app.shelf.revision) {
+            val pages = remember { PageItems<Map.Entry<String, String>> { it.key } }
+            PagedColumn(pages, "1", { catalog.page(it.toInt()) }, empty = "目前沒有可顯示的項目") { entry ->
+                Row(Modifier.fillMaxWidth().actionSurface(idle = palette.surface) {
+                    app.overlay = Overlay.Link(entry.value, entry.key)
+                }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(entry.value, Modifier.weight(1f))
+                    Glyph(0xE8A7, 16, palette.focus)
                 }
-                VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }
         }
     }

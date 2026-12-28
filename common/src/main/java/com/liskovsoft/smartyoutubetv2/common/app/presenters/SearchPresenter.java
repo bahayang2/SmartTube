@@ -22,6 +22,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMe
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
+import com.liskovsoft.bilibili.VideoFilterPages;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import io.reactivex.disposables.Disposable;
@@ -39,6 +40,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private boolean mIsVoice;
     private boolean mStartPlay;
     private int mSearchType = SearchOptions.TYPE_VIDEO;
+    private int mOrder, mDate, mDuration;
     private Video mCurrentVideo;
 
     private SearchPresenter(Context context) {
@@ -81,6 +83,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
         mSearchText = null;
         mSearchType = SearchOptions.TYPE_VIDEO;
+        mOrder = mDate = mDuration = 0;
         mIsVoice = false;
         mStartPlay = false;
     }
@@ -173,7 +176,8 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
         getView().clearSearch();
 
-        mLoadAction = contentService.getSearchObserve(searchText, mSearchType)
+        mLoadAction = contentService.getSearchObserve(searchText, searchOptions())
+                .concatMap(new VideoFilterPages(getContext(), contentService::continueGroupObserve)::rows)
                 .subscribe(
                         mediaGroups -> {
                             boolean playNext = autoPlay;
@@ -193,7 +197,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                         error -> {
                             Log.e(TAG, "loadSearchData error: %s", error.getMessage());
                             if (getView() != null) {
-                                getView().showProgressBar(false);
+                                getView().showLoadError();
                                 MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
                             }
                         },
@@ -223,6 +227,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         ContentService contentService = getContentService();
 
         mScrollAction = contentService.continueGroupObserve(mediaGroup)
+                .concatMap(new VideoFilterPages(getContext(), contentService::continueGroupObserve)::page)
                 .subscribe(
                         continueMediaGroup -> {
                             VideoGroup newGroup = VideoGroup.from(group, continueMediaGroup);
@@ -271,6 +276,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
     public void startPlay(String searchText) {
         mSearchType = SearchOptions.TYPE_VIDEO;
+        mOrder = mDate = mDuration = 0;
         startSearch(searchText, false, true);
     }
 
@@ -315,8 +321,23 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         }
     }
 
+    private int searchOptions() {
+        return mSearchType == SearchOptions.TYPE_VIDEO ? mSearchType | mOrder | mDate | mDuration : mSearchType;
+    }
+
+    private void videoFilter(AppDialogPresenter dialog, int labels, int selected, java.util.function.IntConsumer set, int... flags) {
+        String[] names = getContext().getResources().getStringArray(labels);
+        List<OptionItem> items = new ArrayList<>();
+        for (int i = 0; i < flags.length; i++) {
+            int flag = flags[i];
+            items.add(UiOptionItem.from(names[i + 1], option -> set.accept(flag), selected == flag));
+        }
+        dialog.appendRadioCategory(names[0], items);
+    }
+
     private void showSettingsDialog() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        int before = searchOptions();
 
         List<OptionItem> options = new ArrayList<>();
 
@@ -326,17 +347,28 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                 {R.string.content_type_channel, SearchOptions.TYPE_CHANNEL},
                 {R.string.bili_anime, BiliSearch.TYPE_ANIME},
                 {R.string.bili_films, SearchOptions.TYPE_MOVIE},
+                {R.string.playlist, SearchOptions.TYPE_PLAYLIST},
                 {R.string.video_feature_live, SearchOptions.FEATURE_LIVE}}) {
             options.add(UiOptionItem.from(getContext().getString(pair[0]),
-                    optionItem -> {
-                        mSearchType = pair[1];
-                        loadSearchResult();
-                    },
+                    optionItem -> mSearchType = pair[1],
                     mSearchType == pair[1]));
         }
 
         settingsPresenter.appendRadioCategory(getContext().getString(R.string.content_type), options);
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_search));
+        videoFilter(settingsPresenter, R.array.bili_search_order, mOrder, value -> mOrder = value,
+                0, SearchOptions.SORT_BY_UPLOAD_DATE, SearchOptions.SORT_BY_VIEW_COUNT, SearchOptions.SORT_BY_RATING);
+        videoFilter(settingsPresenter, R.array.bili_search_date, mDate, value -> mDate = value,
+                0, SearchOptions.UPLOAD_DATE_LAST_HOUR, SearchOptions.UPLOAD_DATE_TODAY,
+                SearchOptions.UPLOAD_DATE_THIS_WEEK, SearchOptions.UPLOAD_DATE_THIS_MONTH, SearchOptions.UPLOAD_DATE_THIS_YEAR);
+        videoFilter(settingsPresenter, R.array.bili_search_length, mDuration, value -> mDuration = value,
+                0, SearchOptions.DURATION_UNDER_4, SearchOptions.DURATION_BETWEEN_4_20, SearchOptions.DURATION_OVER_20);
+        settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.bili_search_clear), option -> {
+            mOrder = mDate = mDuration = 0;
+            settingsPresenter.closeDialog();
+        }));
+        settingsPresenter.showDialog(getContext().getString(R.string.settings_search), () -> {
+            if (before != searchOptions()) loadSearchResult();
+        });
     }
 
     public void forceFinish() {

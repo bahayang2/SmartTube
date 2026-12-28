@@ -6,6 +6,9 @@
     <TextView android:id="@+id/phone_author" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginHorizontal="8dp" android:layout_marginVertical="6dp" android:ellipsize="end"
         android:textColor="?attr/deskMuted" android:textSize="14sp" android:maxLines="2" />
+    <TextView android:id="@+id/phone_video_publication" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginHorizontal="8dp" android:layout_marginBottom="6dp"
+        android:textColor="?attr/deskMuted" android:textSize="14sp" android:visibility="gone" />
     <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingHorizontal="4dp" android:scrollbars="none" android:clipToPadding="false">
         <LinearLayout android:id="@+id/phone_actions" android:layout_width="wrap_content"

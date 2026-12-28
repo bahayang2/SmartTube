@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/deskPanel"
+    android:descendantFocusability="blocksDescendants"
+    android:focusable="false"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/tv_inset"
+    android:paddingVertical="@dimen/tv_gap"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/focus_info_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="marquee"
+        android:fontFamily="sans-serif-medium"
+        android:marqueeRepeatLimit="marquee_forever"
+        android:singleLine="true"
+        android:textColor="?attr/deskInk"
+        android:textSize="@dimen/tv_body" />
+
+    <TextView
+        android:id="@+id/focus_info_details"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="marquee"
+        android:marqueeRepeatLimit="marquee_forever"
+        android:singleLine="true"
+        android:textColor="?attr/deskFocus"
+        android:textSize="@dimen/tv_caption" />
+
+    <TextView
+        android:id="@+id/focus_info_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="?attr/deskMuted"
+        android:textSize="@dimen/tv_caption" />
+</LinearLayout>

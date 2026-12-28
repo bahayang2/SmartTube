@@ -571,7 +571,7 @@ public class ListRowPresenter extends RowPresenter {
         return 0;
     }
 
-    private void setVerticalPadding(ListRowPresenter.ViewHolder vh) {
+    protected void setVerticalPadding(ListRowPresenter.ViewHolder vh) {
         int paddingTop, paddingBottom;
         // Note: sufficient bottom padding needed for card shadows.
         if (vh.isExpanded()) {

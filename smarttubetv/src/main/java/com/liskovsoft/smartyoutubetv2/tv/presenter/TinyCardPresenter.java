@@ -13,8 +13,8 @@ public class TinyCardPresenter extends VideoCardPresenter {
     }
 
     @Override
-    protected boolean isCardMultilineTitleEnabled(Context context) {
-        return false;
+    protected int getTitleLines(MainUIData ui, boolean hasVideo) {
+        return 1;
     }
 
     @Override

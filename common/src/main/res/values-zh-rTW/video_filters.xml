@@ -1,0 +1,14 @@
+<resources>
+    <string name="video_filters">影片篩選</string>
+    <string name="video_filter_add">新增標題黑名單關鍵字</string>
+    <string name="video_filter_remove">移除關鍵字「%1$s」</string>
+    <string name="video_filter_keyword_hint">隱藏標題含有此關鍵字的影片，不分大小寫</string>
+    <string name="video_filter_invalid_keyword">請輸入非空白且尚未加入黑名單的關鍵字。</string>
+    <string name="video_filter_min">最短片長</string>
+    <string name="video_filter_max">最長片長</string>
+    <string name="video_filter_off">不限</string>
+    <string name="video_filter_minutes">%1$d 分鐘</string>
+    <string name="video_filter_duration_hint">分鐘（0 表示不限）</string>
+    <string name="video_filter_invalid_range">請輸入整數分鐘，0 表示不限。最短片長不能超過最長片長。</string>
+    <string name="video_filter_invalid_data">無法讀取已儲存的影片篩選條件，請重新設定。</string>
+</resources>

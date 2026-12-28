@@ -24,7 +24,7 @@ public class GridFragmentHelper {
     private static final Runnable sInvalidate = GridFragmentHelper::invalidate;
     private static final int MIN_ADAPTER_SIZE = 6;
 
-    private static void invalidate() {
+    public static void invalidate() {
         sCardDimensPx.clear();
         sMaxColsNum.clear();
     }
@@ -60,9 +60,22 @@ public class GridFragmentHelper {
     }
 
     private static float getMaxColsNumFloatInt(Context context, int cardWidthResId, float cardScale) {
-        float uiScale = MainUIData.instance(context).getUIScale();
-
+        int columns = fixedColumns(context, cardWidthResId);
+        if (columns != 0) return columns;
         Resources res = context.getResources();
+        float cardWidthPx = res.getDimensionPixelSize(cardWidthResId) * cardScale;
+        float cardSpacingPx = res.getDimensionPixelSize(R.dimen.grid_item_horizontal_spacing);
+        return availableWidth(context) / (cardWidthPx + cardSpacingPx);
+    }
+
+    private static int fixedColumns(Context context, int widthId) {
+        // The channel list occupies one slot in the two-pane grid.
+        return widthId == R.dimen.card_width || widthId == R.dimen.channel_card_width
+                ? MainUIData.instance(context).getVideoColumns() : 0;
+    }
+
+    private static float availableWidth(Context context) {
+        float uiScale = MainUIData.instance(context).getUIScale();
         int displayWidthPx;
 
         // Take into the account screen orientation (e.g. when running on phone)
@@ -74,15 +87,11 @@ public class GridFragmentHelper {
             displayWidthPx = Math.max(bounds.width(), bounds.height());
         } else {
             // Use regular display metrics
-            DisplayMetrics displayMetrics = res.getDisplayMetrics();
+            DisplayMetrics displayMetrics = context.getResources().getDisplayMetrics();
             displayWidthPx = Math.max(displayMetrics.widthPixels, displayMetrics.heightPixels);
         }
 
-        float cardWidthPx = res.getDimensionPixelSize(cardWidthResId) * cardScale;
-        float cardSpacingPx = res.getDimensionPixelSize(R.dimen.grid_item_horizontal_spacing);
-
-        // Get into consideration space from grid sides
-        return (displayWidthPx - displayWidthPx * 0.1f * uiScale) / (cardWidthPx + cardSpacingPx);
+        return displayWidthPx - displayWidthPx * 0.1f * uiScale;
     }
 
     public static Pair<Integer, Integer> getCardDimensPx(Context context, int cardWidthResId, int cardHeightResId, float cardScale) {
@@ -114,14 +123,15 @@ public class GridFragmentHelper {
 
         // Get into consideration the space from the grid sides
         float colsNum = getMaxColsNumFloat(context, cardWidthResId, cardScale);
-        int colsNumRounded = (int) colsNum;
-        float colsReminder = (colsNum - colsNumRounded) / colsNumRounded;
-
-        float width = cardWidthPx + cardWidthPx * colsReminder;
-        float height = cardHeightPx + cardHeightPx * colsReminder;
+        int colsNumRounded = Math.max(1, (int) colsNum);
+        float width = fixedColumns(context, cardWidthResId) == 0
+                ? cardWidthPx * colsNum / colsNumRounded
+                : availableWidth(context) / colsNumRounded - res.getDimensionPixelSize(R.dimen.grid_item_horizontal_spacing);
+        float height = isSingleColumn ? cardHeightPx : cardHeightPx * width / cardWidthPx;
 
         if (isSingleColumn) { // single column grids have a huge margin
             width -= res.getDimensionPixelSize(R.dimen.grid_horizontal_margin);
+            height *= colsNum / colsNumRounded;
         }
 
         return new Pair<>((int) width, (int) height);

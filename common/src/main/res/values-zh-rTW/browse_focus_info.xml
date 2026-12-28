@@ -1,0 +1,5 @@
+<resources>
+    <string name="focus_info_author">UP 主：%1$s</string>
+    <string name="focus_info_views">觀看：%1$s</string>
+    <string name="focus_info_likes">按讚：%1$s</string>
+</resources>

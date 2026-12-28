@@ -1,0 +1,12 @@
+<resources>
+    <string name="bili_search_clear">Clear video filters</string>
+    <string-array name="bili_search_order">
+        <item>Video order</item><item>Relevance</item><item>Newest</item><item>Most viewed</item><item>Most saved</item>
+    </string-array>
+    <string-array name="bili_search_date">
+        <item>Video publication date</item><item>Any date</item><item>Last hour</item><item>Today</item><item>This week</item><item>This month</item><item>This year</item>
+    </string-array>
+    <string-array name="bili_search_length">
+        <item>Video duration</item><item>Any length</item><item>Under 4 minutes</item><item>4 to 20 minutes</item><item>Over 20 minutes</item>
+    </string-array>
+</resources>

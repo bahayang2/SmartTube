@@ -9,6 +9,7 @@ import android.util.Pair;
 import android.view.ViewGroup;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.leanback.widget.FocusHighlightHelper;
 import androidx.leanback.widget.Presenter;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.DataSource;
@@ -21,6 +22,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.base.LongClickPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.GridFragmentHelper;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView;
@@ -42,7 +44,6 @@ public class VideoCardPresenter extends LongClickPresenter {
 
         mCardPreviewType = getCardPreviewType(context);
 
-        boolean isCardMultilineSubtitleEnabled = isCardMultilineSubtitleEnabled(context);
         boolean isCardTextAutoScrollEnabled = isCardTextAutoScrollEnabled(context);
         float cardTextScrollSpeed = getCardTextScrollSpeed(context);
 
@@ -50,7 +51,6 @@ public class VideoCardPresenter extends LongClickPresenter {
 
         ComplexImageCardView cardView = new ComplexImageCardView(context);
 
-        cardView.setContentLinesNum(isCardMultilineSubtitleEnabled ? 2 : 1);
         cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled);
         cardView.setTextScrollSpeed(cardTextScrollSpeed);
         cardView.setFocusable(true);
@@ -69,12 +69,20 @@ public class VideoCardPresenter extends LongClickPresenter {
 
         ComplexImageCardView cardView = (ComplexImageCardView) viewHolder.view;
         Context context = cardView.getContext();
+        MainUIData ui = MainUIData.instance(context);
+        boolean hasVideo = video.hasVideo();
+        FocusHighlightHelper.setItemFocusScale(cardView, hasVideo ? ui.getFocusPercent() / 100f : 0f);
+        cardView.setWatchedDimmed(hasVideo && ui.isWatchedDimEnabled() && video.percentWatched >= 90f);
 
         DiscoveryCover cover = DiscoveryCover.forFolder(video);
-        cardView.setTitleLinesNum(cover == null && isCardMultilineTitleEnabled(context) ? 2 : 1);
-        cardView.enableContent(cover == null && isContentEnabled());
+        int lines = cover != null ? 1 : getTitleLines(ui, hasVideo);
+        cardView.setTitleLinesNum(lines);
         cardView.setTitleText(video.getTitle());
-        cardView.setContentText(video.getSecondTitle());
+        // The focus panel carries the author and publication when the enlarged title fills the row.
+        float scaledLines = lines * (ui.getTextPercent() / 100f) * (ui.getFocusPercent() / 100f);
+        boolean compact = hasVideo && context instanceof BrowseActivity && ui.isFocusInfoEnabled() && scaledLines >= 6f;
+        boolean showContent = cover == null && isContentEnabled() && !compact;
+        cardView.bindContent(showContent ? video : null, isCardMultilineSubtitleEnabled(context));
         // Count progress that very close to zero. E.g. when user closed video immediately.
         cardView.setProgress(video.percentWatched > 0 && video.percentWatched < 1 ? 1 : Math.round(video.percentWatched));
         cardView.setBadgeText(
@@ -125,6 +133,8 @@ public class VideoCardPresenter extends LongClickPresenter {
         super.onUnbindViewHolder(viewHolder);
 
         ComplexImageCardView cardView = (ComplexImageCardView) viewHolder.view;
+        cardView.setWatchedDimmed(false);
+        cardView.bindContent(null, false);
 
         // Remove references to images so that the garbage collector can free up memory.
         cardView.setBadgeImage(null);
@@ -153,8 +163,11 @@ public class VideoCardPresenter extends LongClickPresenter {
         return MainUIData.instance(context).getCardPreviewType();
     }
 
-    protected boolean isCardMultilineTitleEnabled(Context context) {
-        return MainUIData.instance(context).isCardMultilineTitleEnabled();
+    protected int getTitleLines(MainUIData ui, boolean hasVideo) {
+        if (hasVideo) {
+            return ui.getCardTitleLinesNum();
+        }
+        return ui.isCardMultilineTitleEnabled() ? 2 : 1;
     }
 
     protected boolean isCardMultilineSubtitleEnabled(Context context) {

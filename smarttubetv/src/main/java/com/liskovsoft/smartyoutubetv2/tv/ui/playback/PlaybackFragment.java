@@ -64,6 +64,8 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.SubtitleManager;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.versions.renderer.CustomOverridesRenderersFactory;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.versions.selector.RestoreTrackSelector;
+import com.liskovsoft.smartyoutubetv2.common.misc.PublicationTime;
+import com.liskovsoft.smartyoutubetv2.common.misc.TickleManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
@@ -132,6 +134,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private Boolean mIsControlsShownPreviously;
     private Video mPendingFocus;
     private String mSelectedVideoId;
+    private final TickleManager.TickleListener mPublicationTick = this::updatePlaybackInfo;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -150,6 +153,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         mPlaybackPresenter = PlaybackPresenter.instance(getContext());
         mPlaybackPresenter.setView(this);
         mExoPlayerController = new ExoPlayerController(getContext(), mPlaybackPresenter);
+        // Direct opens have no card. Format info is available before suggestions/metadata.
+        mExoPlayerController.setOnVideoLoaded(this::updatePlaybackInfo);
 
         // Fix open previous video
         if (mPlaybackPresenter.getVideo() != null) {
@@ -242,6 +247,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         // NOTE: don't move this into another place! Multiple components rely on it.
         mPlaybackPresenter.onViewResumed();
+        TickleManager.instance().addListener(mPublicationTick);
 
         showHideWidgets(true); // PIP mode fix
         blockEngine(false); // reset bg mode
@@ -254,6 +260,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         // NOTE: don't move this into another place! Multiple components rely on it.
         mPlaybackPresenter.onViewPaused();
+        TickleManager.instance().removeListener(mPublicationTick);
 
         if (Util.SDK_INT <= 23) {
             maybeReleasePlayer();
@@ -554,10 +561,18 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         mPlayerGlue.setSeekProvider(new StoryboardSeekDataProvider(getContext()));
         mDanmaku = new DanmakuOverlay((ViewGroup) requireView(), mPlayer);
         mPlayer.addListener(new Player.EventListener() {
+            private boolean wasPlaying;
+
             @Override
             public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
                 onMediaReady();
-                if (mPhoneControls != null) mPhoneControls.updateProgress();
+                if (mPhoneControls != null) {
+                    boolean paused = wasPlaying && !playWhenReady &&
+                            (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING);
+                    if (paused && isResumed() && !isOverlayShown()) showOverlay(true);
+                    else mPhoneControls.updateProgress();
+                }
+                wasPlaying = playWhenReady;
             }
 
             @Override
@@ -918,18 +933,34 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mDanmaku.bind(null);
         }
         mExoPlayerController.setVideo(video);
-        if (mPhoneControls != null) mPhoneControls.setVideo(video);
+        if (mPhoneControls != null) mPhoneControls.setTitle(video != null ? video.getTitleFull() : null);
 
         // Bilibili's title can arrive after ExoPlayer has already published the timeline.
         if (mMediaSessionConnector != null) {
             mMediaSessionConnector.invalidateMediaSessionMetadata();
         }
 
-        if (mPlayerGlue != null && video != null) {
+        if (mPlayerGlue != null) {
             // Preserve player formatting
-            mPlayerGlue.setTitle(video.getTitleFull() != null ? video.getTitleFull() : "...");
-            mPlayerGlue.setSubtitle(video.getSecondTitleFull() != null ? createSubtitle(video) : "...");
+            mPlayerGlue.setTitle(video != null && video.getTitleFull() != null ? video.getTitleFull() : "...");
             mPlayerGlue.setVideo(video);
+        }
+        updatePlaybackInfo();
+    }
+
+    private void updatePlaybackInfo() {
+        Video video = getVideo();
+        String publication = video == null || video.isLive || video.isLiveEnd || video.isUpcoming ||
+                video.videoId == null || video.videoId.startsWith("live:") ? null : PublicationTime.format(video.publishedDate);
+        CharSequence details = video != null ? video.getSecondTitleFull() : null;
+        // BiliItem, BiliMetadata and older saved cards can already include a bare ISO date.
+        if (details instanceof String && !details.equals(video.author)) {
+            details = details.toString().replaceFirst("(?:^| · )\\d{4}-\\d{2}-\\d{2}$", "");
+        }
+        if (mPhoneControls != null) mPhoneControls.setInfo(details, publication);
+        if (mPlayerGlue != null) {
+            CharSequence subtitle = publication == null ? details : ServiceHelper.createInfo(publication, details);
+            mPlayerGlue.setSubtitle(video == null || subtitle == null ? "..." : createSubtitle(video, subtitle));
         }
     }
 
@@ -943,9 +974,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         mBackgroundManager.showBackgroundColor(colorResId);
     }
 
-    private CharSequence createSubtitle(Video video) {
-        CharSequence result = video.getSecondTitleFull();
-
+    private CharSequence createSubtitle(Video video, CharSequence result) {
         if (getContext() != null && video.isLive) {
             result = TextUtils.concat( result, " ", Video.TERTIARY_TEXT_DELIM, " ", Utils.color(getContext().getString(R.string.badge_live), ContextCompat.getColor(getContext(), R.color.red)));
         }
@@ -990,6 +1019,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void showProgressBar(boolean show) {
+        if (!show && mPhoneControls != null) mPhoneControls.suggestions.pageFinished();
         if (getProgressBarManager() == null) {
             return;
         }

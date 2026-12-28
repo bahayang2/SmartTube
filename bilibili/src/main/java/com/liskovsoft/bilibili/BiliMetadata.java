@@ -3,6 +3,7 @@ package com.liskovsoft.bilibili;
 import com.liskovsoft.mediaserviceinterfaces.data.ChapterItem;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.mediaserviceinterfaces.data.NotificationState;
 import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
@@ -26,7 +27,7 @@ public final class BiliMetadata implements MediaItemMetadata {
     private final String id;
     private final List<MediaGroup> suggestions = new ArrayList<>();
     private String title, description, author, photo, mid, views, likes, published, commentsKey, followers;
-    private long durationMs;
+    private long durationMs, publishedMs;
     private boolean live, subscribed, liked;
     private int percent;
     private MediaItem next;
@@ -87,6 +88,9 @@ public final class BiliMetadata implements MediaItemMetadata {
     BiliMetadata(BiliVideoDetails video) {
         id = video.id;
         JSONObject view = video.view;
+        long seconds = video.episode != null ? video.episode.optLong("pub_time") : view.optLong("pubdate");
+        publishedMs = seconds > 0 && seconds < 10000000000L ? seconds * 1000L : 0;
+        published = date(publishedMs / 1000L);
         commentsKey = Long.toString(video.aid);
         if (video.episode != null) {
             BiliGroup group = BiliSeries.episodes(view);
@@ -98,7 +102,6 @@ public final class BiliMetadata implements MediaItemMetadata {
             title = author + " · " + BiliSeries.episodeTitle(video.episode);
             description = BiliItem.text(view, "evaluate");
             durationMs = video.episode.optLong("duration");
-            published = date(video.episode.optLong("pub_time"));
             subscribed = BiliContentPages.flag(view.optJSONObject("user_status"), "follow");
             List<MediaItem> episodes = group.getMediaItems();
             suggestions.add(new BiliGroup(MediaGroup.TYPE_SUGGESTIONS, "選集", episodes).reload(mid));
@@ -114,7 +117,6 @@ public final class BiliMetadata implements MediaItemMetadata {
         if (video.index >= 0) cardImage = BiliItem.firstImage(video.pages.optJSONObject(video.index), "first_frame");
         if (cardImage == null) cardImage = BiliItem.firstImage(view, "pic", "cover");
         description = view.optString("desc");
-        published = date(view.optLong("pubdate"));
         durationMs = video.seconds * 1000L;
         JSONObject owner = view.optJSONObject("owner");
         if (owner != null) {
@@ -223,6 +225,11 @@ public final class BiliMetadata implements MediaItemMetadata {
         return https.matches("https://[a-zA-Z0-9.-]+\\.(hdslb|biliimg|bilibili)\\.com/[^\\s]+") ? https : null;
     }
 
+    public static long getPublishedDateMs(MediaItemFormatInfo info) {
+        return info instanceof BiliPlayback ? ((BiliPlayback) info).publishedMs : 0;
+    }
+
+    public long getPublishedDateMs() { return publishedMs; }
     public String getCardImageUrl() { return cardImage; }
     @Override public String getTitle() { return title; }
     @Override public CharSequence getSecondTitle() {

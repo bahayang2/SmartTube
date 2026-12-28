@@ -12,10 +12,18 @@
             android:scaleType="centerCrop" android:importantForAccessibility="no"
             app:layout_constraintDimensionRatio="H,16:9" app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+        <FrameLayout android:id="@+id/phone_card_menu" android:layout_width="48dp"
+            android:layout_height="48dp" android:padding="8dp" android:focusable="true"
+            android:foreground="?android:attr/selectableItemBackground" android:contentDescription="@string/phone_more"
+            app:layout_constraintTop_toTopOf="parent" app:layout_constraintStart_toStartOf="parent">
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+                android:padding="4dp" android:background="@drawable/phone_badge"
+                android:src="@drawable/phone_more" android:importantForAccessibility="no" />
+        </FrameLayout>
         <TextView android:id="@+id/phone_duration" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_margin="6dp"
             android:paddingHorizontal="5dp" android:paddingVertical="2dp" android:textColor="@android:color/white"
-            android:textSize="12sp" android:fontFamily="sans-serif-medium" android:background="@drawable/phone_badge"
+            android:textSize="12sp" android:maxLines="1" android:fontFamily="sans-serif-medium" android:background="@drawable/phone_badge"
             app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toEndOf="parent" />
         <ProgressBar android:id="@+id/phone_watched" style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="0dp" android:layout_height="4dp" android:progressTint="?attr/deskFocus"
@@ -30,4 +38,10 @@
     <TextView android:id="@+id/phone_video_meta" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="3dp" android:ellipsize="end"
         android:textSize="12sp" android:textColor="?attr/deskMuted" android:maxLines="1" />
+    <TextView android:id="@+id/phone_video_published" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="2dp"
+        android:textSize="12sp" android:textColor="?attr/deskMuted" android:visibility="gone" />
+    <TextView android:id="@+id/phone_video_details_preview" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="2dp" android:maxLines="3"
+        android:ellipsize="end" android:textColor="?attr/deskMuted" android:visibility="gone" />
 </LinearLayout>

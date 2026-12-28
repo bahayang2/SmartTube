@@ -20,7 +20,6 @@ import androidx.leanback.widget.PlaybackControlsRow;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.bilibili.ServiceHelper;
-import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -36,13 +35,13 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
     private final PlaybackFragment player;
     private final PlaybackPresenter presenter;
     private final LinearLayout root;
-    private final View stage, controls;
+    private final View stage, controls, playingHeader;
     private final PhonePlayerTouchView touch;
     private final RecyclerView details;
     private final LinearLayout actions;
     private final ImageButton play, full;
     private final SeekBar seek;
-    private final TextView title, author, current, duration, playing;
+    private final TextView title, author, publication, current, duration, playing, playingPublication;
     private final WindowInsetsControllerCompat bars;
     private VideoPlayerGlue glue;
     private boolean seeking, fullscreen, sidePanel;
@@ -66,7 +65,10 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
         full = root.findViewById(R.id.phone_full);
         title = header.findViewById(R.id.phone_title);
         author = header.findViewById(R.id.phone_author);
+        publication = header.findViewById(R.id.phone_video_publication);
+        playingHeader = controls.findViewById(R.id.phone_playing_header);
         playing = controls.findViewById(R.id.phone_playing);
+        playingPublication = controls.findViewById(R.id.phone_playing_publication);
         seek = controls.findViewById(R.id.phone_seek);
         current = controls.findViewById(R.id.phone_position);
         duration = controls.findViewById(R.id.phone_duration);
@@ -131,7 +133,7 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
         }
         details.setVisibility(fullscreen || pip ? View.GONE : View.VISIBLE);
         touch.setVisibility(pip ? View.GONE : View.VISIBLE);
-        playing.setVisibility(fullscreen ? View.VISIBLE : View.INVISIBLE);
+        playingHeader.setVisibility(fullscreen ? View.VISIBLE : View.INVISIBLE);
         full.setImageResource(fullscreen ? R.drawable.phone_collapse : R.drawable.phone_expand);
         full.setContentDescription(activity.getString(fullscreen ? R.string.phone_exit_fullscreen : R.string.phone_fullscreen));
         if (pip) player.showOverlay(false);
@@ -154,10 +156,15 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
         playing.setText(text);
     }
 
-    void setVideo(Video video) {
-        setTitle(video != null ? video.getTitleFull() : null);
-        author.setText(video != null ? video.getSecondTitleFull() : null);
-        author.setVisibility(TextUtils.isEmpty(author.getText()) ? View.GONE : View.VISIBLE);
+    void setInfo(CharSequence details, String published) {
+        setOptionalText(author, details);
+        setOptionalText(publication, published);
+        setOptionalText(playingPublication, published);
+    }
+
+    private static void setOptionalText(TextView view, CharSequence text) {
+        if (!TextUtils.equals(view.getText(), text)) view.setText(text);
+        view.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
     }
 
     void show(boolean visible) {

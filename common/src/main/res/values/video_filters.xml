@@ -1,0 +1,14 @@
+<resources>
+    <string name="video_filters">Video filters</string>
+    <string name="video_filter_add">Block a title keyword</string>
+    <string name="video_filter_remove">Remove keyword “%1$s”</string>
+    <string name="video_filter_keyword_hint">Hide titles containing this text, ignoring case</string>
+    <string name="video_filter_invalid_keyword">Enter a nonempty keyword that is not already blocked.</string>
+    <string name="video_filter_min">Minimum duration</string>
+    <string name="video_filter_max">Maximum duration</string>
+    <string name="video_filter_off">No limit</string>
+    <string name="video_filter_minutes">%1$d min</string>
+    <string name="video_filter_duration_hint">Minutes (0 for no limit)</string>
+    <string name="video_filter_invalid_range">Enter whole minutes, or 0 for no limit. The minimum cannot exceed the maximum.</string>
+    <string name="video_filter_invalid_data">Could not read saved video filters. Edit the filters to reset them.</string>
+</resources>

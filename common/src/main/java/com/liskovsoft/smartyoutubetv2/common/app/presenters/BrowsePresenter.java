@@ -13,6 +13,8 @@ import com.liskovsoft.bilibili.BiliSeries;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService;
 import com.liskovsoft.smartyoutubetv2.common.misc.BiliCompanion;
 import com.liskovsoft.smartyoutubetv2.common.misc.SearchShortcutManager;
+import com.liskovsoft.bilibili.VideoFilterPages;
+import com.liskovsoft.smartyoutubetv2.common.misc.VideoFilters;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
@@ -76,6 +78,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private BrowseSection mCurrentSection;
     private LocaleList mSectionLocales;
     private Video mCurrentVideo;
+    private final List<Video> mLayoutSamples = new ArrayList<>();
     private long mLastUpdateTimeMs = -1;
     private int mBootSectionIndex;
     private int mBootstrapSectionId = -1;
@@ -446,6 +449,23 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         mCurrentVideo = item;
+        if (item != null && item.hasVideo() && !TextUtils.isEmpty(item.getCardImageUrl())) {
+            mLayoutSamples.clear();
+            mLayoutSamples.add(item);
+            VideoGroup group = item.getGroup();
+            if (group != null && group.getVideos() != null) {
+                for (Video candidate : group.getVideos()) {
+                    if (candidate != item && candidate.hasVideo() && !TextUtils.isEmpty(candidate.getCardImageUrl())) {
+                        mLayoutSamples.add(candidate);
+                        if (mLayoutSamples.size() == 8) break;
+                    }
+                }
+            }
+        }
+    }
+
+    public List<Video> getLayoutSamples() {
+        return new ArrayList<>(mLayoutSamples);
     }
 
     @Override
@@ -760,6 +780,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         AtomicInteger groupIndex = new AtomicInteger(-1);
 
         Disposable updateAction = groups
+                .concatMap(new VideoFilterPages(getContext(), getContentService()::continueGroupObserve)::rows)
                 .subscribe(
                         mediaGroups -> {
                             getView().showProgressBar(false);
@@ -786,7 +807,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             handleLoadError(error);
                         }, () -> handleLoadError(null));
 
-        mActions.add(updateAction);
+        MediaServiceManager.trackAction(mActions, updateAction);
     }
 
     private void updateVideoGrid(BrowseSection section, Observable<MediaGroup> group, int column) {
@@ -814,6 +835,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         Disposable updateAction = group
+                .concatMap(new VideoFilterPages(getContext(), getContentService()::continueGroupObserve)::page)
                 .subscribe(
                         mediaGroup -> {
                             if (getView() == null || section != mCurrentSection) {
@@ -832,7 +854,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             handleLoadError(error);
                         }, () -> handleLoadError(null));
 
-        mActions.add(updateAction);
+        MediaServiceManager.trackAction(mActions, updateAction);
     }
 
     private void continueGroup(VideoGroup group) {
@@ -871,6 +893,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         Observable<MediaGroup> continuation = getContentService().continueGroupObserve(mediaGroup);
 
         Disposable continueAction = continuation
+                .concatMap(new VideoFilterPages(getContext(), getContentService()::continueGroupObserve)::page)
                 .subscribe(
                         continueGroup -> {
                             getView().showProgressBar(false);
@@ -893,7 +916,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         }
                 );
 
-        mActions.add(continueAction);
+        MediaServiceManager.trackAction(mActions, continueAction);
     }
 
     private void authCheck(boolean check, Runnable callback) {
@@ -1116,6 +1139,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onAccountChanged(Account account) {
+        mLayoutSamples.clear();
         Log.d(TAG, "On account changed");
 
         disposeActions();
@@ -1213,8 +1237,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        VideoFilters filters = new VideoFilters(getContext());
         for (State state : stateService.getStates()) {
-            if (lastHistoryItem == null || state.timestamp > stateService.getSessionStartTimeMs()) {
+            if (!filters.hides(state) && (lastHistoryItem == null || state.timestamp > stateService.getSessionStartTimeMs())) {
                 videoGroup.add(0, state.video);
             }
         }

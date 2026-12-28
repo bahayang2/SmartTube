@@ -224,7 +224,7 @@ public class SuggestionsController extends BasePlayerController {
                         }
                 );
 
-        mActions.add(continueAction);
+        MediaServiceManager.trackAction(mActions, continueAction);
     }
 
     private void syncCurrentVideo(MediaItemMetadata mediaItemMetadata, Video video) {
@@ -277,7 +277,7 @@ public class SuggestionsController extends BasePlayerController {
                         }
                 );
 
-        mActions.add(metadataAction);
+        MediaServiceManager.trackAction(mActions, metadataAction);
     }
 
     public Video getNext() {
@@ -885,6 +885,6 @@ public class SuggestionsController extends BasePlayerController {
                 error -> Log.e(TAG, "Dislike not working...")
         );
 
-        mActions.add(dislikeAction);
+        MediaServiceManager.trackAction(mActions, dislikeAction);
     }
 }

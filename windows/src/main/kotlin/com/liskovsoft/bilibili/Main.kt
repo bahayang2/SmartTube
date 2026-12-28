@@ -2,7 +2,13 @@ package com.liskovsoft.bilibili
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,6 +21,7 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,12 +89,17 @@ fun main(args: Array<String>) {
                     else when {
                         event.isCtrlPressed && (event.key == Key.F || event.key == Key.L || event.key == Key.K) -> {
                             searchFocus.requestFocus()
+                            app.searchField.edit { selectAll() }
                             true
                         }
                         event.key == Key.F5 -> { app.refresh(); true }
                         event.key == Key.DirectionLeft && event.isAltPressed -> { app.back(); true }
                         else -> false
                     }
+                },
+                onKeyEvent = { event ->
+                    app.overlay == null && event.type == KeyEventType.KeyDown && event.key == Key.MoveHome &&
+                        !event.isShiftPressed && !event.isAltPressed && !event.isCtrlPressed && app.scrollToTop()
                 }
             ) {
                 window.minimumSize = Dimension(800, 560)
@@ -143,9 +155,11 @@ private val navigation = listOf(Section.HOME, Section.POPULAR, Section.REGIONS, 
 
 @Composable
 private fun Sidebar(app: AppState, compact: Boolean) {
-    Column(Modifier.width(if (compact) 90.dp else 196.dp).fillMaxHeight().background(palette.panel)
+    val large = app.settings.largeSidebar
+    val width = if (compact) (if (large) 120 else 100) else (if (large) 224 else 196)
+    Column(Modifier.width(width.dp).fillMaxHeight().background(palette.panel)
         .padding(horizontal = if (compact) 7.dp else 13.dp)) {
-        Row(Modifier.fillMaxWidth().height(78.dp).actionSurface { app.go(Page()) },
+        Row(Modifier.fillMaxWidth().height(if (compact) 58.dp else 78.dp).actionSurface { app.go(Page()) },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Image(appIcon, "SmartTube", Modifier.size(40.dp))
             if (!compact) {
@@ -153,40 +167,68 @@ private fun Sidebar(app: AppState, compact: Boolean) {
                 Text("SmartTube", fontWeight = FontWeight.Black, fontSize = 20.sp, letterSpacing = (-0.5).sp)
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            navigation.forEach { section ->
-                if (section == Section.FEED) {
-                    HorizontalDivider(Modifier.padding(vertical = 10.dp, horizontal = 8.dp), color = palette.muted.copy(alpha = 0.16f))
-                    if (!compact) Text("我的空間", Modifier.padding(start = 15.dp, bottom = 5.dp),
-                        color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        val scroll = rememberScrollState()
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                navigation.forEach { section ->
+                    if (section == Section.SERIES) {
+                        app.shortcuts.queries.forEach { query ->
+                            key(query) { NavItem(app, Page(Section.SEARCH, query, query), compact, scroll) }
+                        }
+                    }
+                    if (section == Section.FEED) {
+                        HorizontalDivider(Modifier.padding(vertical = 10.dp, horizontal = 8.dp), color = palette.muted.copy(alpha = 0.16f))
+                        if (!compact) Text("我的空間", Modifier.padding(start = 15.dp, bottom = 5.dp),
+                            color = palette.muted, fontSize = if (large) 16.sp else 12.sp, fontWeight = FontWeight.Medium)
+                    }
+                    NavItem(app, Page(section), compact, scroll)
                 }
-                NavItem(app, section, compact)
             }
+            VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(5.dp))
         }
         HorizontalDivider(Modifier.padding(vertical = 10.dp, horizontal = 8.dp), color = palette.muted.copy(alpha = 0.16f))
-        NavItem(app, Section.SETTINGS, compact)
+        NavItem(app, shortcutManager, compact)
+        NavItem(app, Page(Section.SETTINGS), compact)
         Spacer(Modifier.height(15.dp))
     }
 }
 
 @Composable
-private fun NavItem(app: AppState, section: Section, compact: Boolean) {
-    val current = app.shelf.page.section == section
+private fun NavItem(app: AppState, page: Page, compact: Boolean, scroll: ScrollState? = null) {
+    val large = app.settings.largeSidebar
+    val active = app.shelf.page
+    val current = when (page.section) {
+        Section.SEARCH -> app.shelf.shortcut && active.key == page.key
+        Section.SETTINGS -> active == page
+        else -> active.section == page.section
+    }
+    val icon = if (page == shortcutManager) Section.SEARCH.icon else page.section.icon
+    val label = if (compact && page == shortcutManager) "自訂搜尋" else page.title
     val tint = if (current) palette.focus else palette.muted
-    val modifier = Modifier.fillMaxWidth().semantics { contentDescription = section.label }.actionSurface(current) {
-        app.go(Page(section))
+    val reveal = if (current && scroll != null) {
+        val requester = remember { BringIntoViewRequester() }
+        LaunchedEffect(compact, large, scroll.viewportSize) {
+            if (scroll.viewportSize > 0) requester.bringIntoView()
+        }
+        Modifier.bringIntoViewRequester(requester)
+    } else Modifier
+    val modifier = reveal.fillMaxWidth().semantics { contentDescription = page.title; selected = current }.actionSurface(current) {
+        if (page.section == Section.SEARCH) app.openShortcut(page.key) else app.go(page)
     }
     if (compact) {
-        Column(modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Glyph(section.icon, 17, tint)
-            Text(section.label, color = tint, fontSize = 12.sp, maxLines = 1)
+        Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Glyph(icon, if (large) 23 else 19, tint)
+            Text(label, color = tint, fontSize = if (large) 18.sp else 14.sp,
+                lineHeight = if (large) 25.sp else 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                fontWeight = if (current) FontWeight.Bold else FontWeight.Medium)
         }
     } else {
-        Row(modifier.height(42.dp).padding(horizontal = 15.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(modifier.height(if (large) 52.dp else 42.dp).padding(horizontal = 15.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(15.dp)) {
-            Glyph(section.icon, 17, tint)
-            Text(section.label, color = tint, fontSize = 15.sp,
+            Glyph(icon, if (large) 23 else 17, tint)
+            Text(label, color = tint, fontSize = if (large) 20.sp else 15.sp,
+                lineHeight = if (large) 28.sp else 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (current) FontWeight.Bold else FontWeight.Medium)
         }
     }
@@ -196,17 +238,20 @@ private fun NavItem(app: AppState, section: Section, compact: Boolean) {
 private fun Toolbar(app: AppState, requester: FocusRequester) {
     val focus = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
-    var suggestions by remember { mutableStateOf(emptyList<String>()) }
     var historyRevision by remember { mutableIntStateOf(0) }
+    val composing = app.searchField.composition != null
+    var suggestions by remember(focused, app.search, historyRevision, app.accountEpoch, composing) {
+        mutableStateOf(emptyList<String>())
+    }
+    var highlighted by remember(suggestions) { mutableIntStateOf(-1) }
     fun submit(value: String) {
         app.search = value
         focus.clearFocus(force = true)
         app.search()
     }
-    LaunchedEffect(focused, app.search, historyRevision, app.accountEpoch) {
-        suggestions = emptyList()
+    LaunchedEffect(focused, app.search, historyRevision, app.accountEpoch, composing) {
         val input = app.search.trim()
-        if (!focused || input.length > 75 || input.contains("://")) return@LaunchedEffect
+        if (!focused || composing || input.length > 75 || input.contains("://")) return@LaunchedEffect
         if (input.isNotEmpty()) delay(320)
         try {
             suggestions = withContext(Dispatchers.IO) { content.getSearchTags(input).take(7) }
@@ -219,27 +264,49 @@ private fun Toolbar(app: AppState, requester: FocusRequester) {
     Row(Modifier.fillMaxWidth().height(85.dp).padding(end = 15.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (app.canGoBack) Tool(0xE72B, "上一頁") { app.back() }
-        Box(Modifier.weight(1f)) {
-            OutlinedTextField(app.search, { app.search = it.take(512) }, Modifier.fillMaxWidth().height(54.dp)
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val hint = when {
+                maxWidth < 260.dp -> "搜尋"
+                maxWidth < 400.dp -> "搜尋或貼上連結"
+                else -> "搜尋影片、UP 主或貼上 Bilibili 連結"
+            }
+            OutlinedTextField(app.searchField, Modifier.fillMaxWidth().height(54.dp)
                 .focusRequester(requester).onFocusChanged { focused = it.isFocused }.onPreviewKeyEvent {
                     when {
-                        it.type != KeyEventType.KeyDown -> false
-                        it.key == Key.Enter || it.key == Key.NumPadEnter -> { submit(app.search); true }
+                        it.type != KeyEventType.KeyDown || app.searchField.composition != null -> false
+                        it.key == Key.Enter || it.key == Key.NumPadEnter -> {
+                            submit(suggestions.getOrNull(highlighted) ?: app.search)
+                            true
+                        }
                         it.key == Key.Escape -> { focus.clearFocus(force = true); true }
+                        suggestions.isEmpty() || it.isAltPressed || it.isShiftPressed || it.isCtrlPressed -> false
+                        it.key == Key.DirectionDown -> {
+                            highlighted = (highlighted + 1) % suggestions.size
+                            true
+                        }
+                        it.key == Key.DirectionUp -> {
+                            highlighted = if (highlighted <= 0) suggestions.lastIndex else highlighted - 1
+                            true
+                        }
                         else -> false
                     }
-                }, singleLine = true, placeholder = { Text("搜尋影片、UP 主或貼上 Bilibili 連結", fontSize = 14.sp) },
+                }, lineLimits = TextFieldLineLimits.SingleLine, inputTransformation = InputTransformation.maxLength(512),
+                placeholder = { Text(hint, fontSize = 14.sp, maxLines = 1) },
                 leadingIcon = { Glyph(0xE721, 17, palette.muted) },
                 trailingIcon = {
-                    if (app.search.isNotEmpty()) Tool(0xE711, "清除搜尋") { app.search = "" }
+                    if (app.search.isNotEmpty()) Tool(0xE711, "清除搜尋") { app.search = ""; requester.requestFocus() }
                     else Text("Ctrl + K", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(end = 16.dp))
                 }, shape = palette.corners,
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = palette.surface,
                     focusedContainerColor = palette.surface, unfocusedBorderColor = palette.muted.copy(alpha = 0.14f)))
             DropdownMenu(focused && suggestions.isNotEmpty(), onDismissRequest = { suggestions = emptyList() },
                 modifier = Modifier.widthIn(min = 320.dp, max = 540.dp), properties = PopupProperties(focusable = false)) {
-                suggestions.forEach { value ->
-                    DropdownMenuItem(text = { Text(value, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                suggestions.forEachIndexed { index, value ->
+                    val active = index == highlighted
+                    DropdownMenuItem(text = {
+                        Text(value, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (active) palette.focus else palette.ink)
+                    }, modifier = Modifier.background(if (active) palette.highlight else palette.panel)
+                        .semantics { selected = active },
                         onClick = { submit(value) },
                         trailingIcon = if (app.search.isBlank()) { {
                             Tool(0xE711, "刪除搜尋紀錄") {

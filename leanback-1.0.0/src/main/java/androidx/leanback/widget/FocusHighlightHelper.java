@@ -57,11 +57,22 @@ public class FocusHighlightHelper {
     }
 
 
+    /** Override a bound item's zoom, or pass zero to restore the row's original zoom. */
+    public static void setItemFocusScale(View item, float scale) {
+        View target = item.getParent() instanceof ShadowOverlayContainer
+                ? (View) item.getParent() : item;
+        FocusAnimator animator = (FocusAnimator) target.getTag(R.id.lb_focus_animator);
+        if (animator != null) {
+            animator.setScale(scale);
+        }
+    }
+
     static class FocusAnimator implements TimeAnimator.TimeListener {
         private final View mView;
         private final int mDuration;
         private final ShadowOverlayContainer mWrapper;
-        private final float mScaleDiff;
+        private final float mDefaultScale;
+        private float mScaleDiff;
         private float mFocusLevel = 0f;
         private float mFocusLevelStart;
         private float mFocusLevelDelta;
@@ -84,6 +95,7 @@ public class FocusHighlightHelper {
         FocusAnimator(View view, float scale, boolean useDimmer, int duration) {
             mView = view;
             mDuration = duration;
+            mDefaultScale = scale;
             mScaleDiff = scale - 1f;
             if (view instanceof ShadowOverlayContainer) {
                 mWrapper = (ShadowOverlayContainer) view;
@@ -98,11 +110,20 @@ public class FocusHighlightHelper {
             }
         }
 
-        void setFocusLevel(float level) {
-            mFocusLevel = level;
-            float scale = 1f + mScaleDiff * level;
+        void setScale(float scale) {
+            mScaleDiff = (scale == 0f ? mDefaultScale : scale) - 1f;
+            applyScale();
+        }
+
+        private void applyScale() {
+            float scale = 1f + mScaleDiff * mFocusLevel;
             mView.setScaleX(scale);
             mView.setScaleY(scale);
+        }
+
+        void setFocusLevel(float level) {
+            mFocusLevel = level;
+            applyScale();
             if (mWrapper != null) {
                 mWrapper.setShadowFocusLevel(level);
             } else {

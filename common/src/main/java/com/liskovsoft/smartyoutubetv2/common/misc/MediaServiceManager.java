@@ -1,7 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.misc;
 
 import android.content.Context;
-import android.util.Pair;
 
 import androidx.annotation.Nullable;
 
@@ -39,9 +38,7 @@ import io.reactivex.Scheduler;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.Disposable;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -63,7 +60,6 @@ public class MediaServiceManager implements OnAccountChange {
     private static final int MIN_ROW_GROUP_SIZE = 5;
     private static final int MIN_SCALED_GRID_GROUP_SIZE = 35;
     private static final int MIN_SCALED_ROW_GROUP_SIZE = 10;
-    private final Map<Integer, Pair<Integer, Long>> mContinuations = new HashMap<>();
     private final List<AccountChangeListener> mAccountListeners = new CopyOnWriteArrayList<>();
 
     public interface OnMetadata {
@@ -324,6 +320,11 @@ public class MediaServiceManager implements OnAccountChange {
         }
     }
 
+    public static void trackAction(List<Disposable> actions, Disposable action) {
+        actions.removeIf(Disposable::isDisposed);
+        if (!action.isDisposed()) actions.add(action);
+    }
+
     public void disposeActions() {
         RxHelper.disposeActions(mMetadataAction, mUploadsAction, mRowsAction, mSubscribedChannelsAction);
     }
@@ -347,27 +348,12 @@ public class MediaServiceManager implements OnAccountChange {
             return false;
         }
 
-        Pair<Integer, Long> sizeTimestamp = mContinuations.get(group.getId());
-
-        long currentTimeMillis = System.currentTimeMillis();
-        if (sizeTimestamp != null && currentTimeMillis - sizeTimestamp.second > 3_000) { // seems that section is refreshed
-            sizeTimestamp = null;
-        }
-
-        int prevSize = sizeTimestamp != null ? sizeTimestamp.first : 0;
-        int newSize = Math.max(group.getSize(), 0);
-        int totalSize = prevSize + newSize;
-
         MainUIData mainUIData = MainUIData.instance(context);
 
         boolean isScaledUIEnabled = mainUIData.getUIScale() < 0.8f || mainUIData.getVideoGridScale() < 0.8f;
         int minScaledSize = isGrid ? MIN_SCALED_GRID_GROUP_SIZE : MIN_SCALED_ROW_GROUP_SIZE;
         int minSize = isGrid ? MIN_GRID_GROUP_SIZE : MIN_ROW_GROUP_SIZE;
-        boolean groupTooSmall = isScaledUIEnabled ? totalSize < minScaledSize : totalSize < minSize;
-
-        mContinuations.put(group.getId(), new Pair<>(groupTooSmall ? totalSize : 0, currentTimeMillis));
-
-        return groupTooSmall;
+        return group.reserveContinuationIfShort(isScaledUIEnabled ? minScaledSize : minSize);
     }
 
     public void enableHistory(boolean enable) {

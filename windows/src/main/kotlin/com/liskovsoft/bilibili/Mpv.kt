@@ -60,7 +60,7 @@ internal class Mpv(canvas: Canvas, hardware: Boolean) : AutoCloseable {
     private val handle = checkNotNull(api.mpv_create()) { "無法建立播放器" }
     private var closed = false
     private val captionFiles = mutableMapOf<String, Path>()
-    private var overlayVisible = false
+    private var lastOverlay = ""
     private val remaining = ArrayDeque<String>()
     private var audioSources: List<String> = emptyList()
     private var startPosition = 0.0
@@ -78,6 +78,7 @@ internal class Mpv(canvas: Canvas, hardware: Boolean) : AutoCloseable {
                 "sub-auto" to "no", "audio-file-auto" to "no", "autoload-files" to "no",
                 "wid" to window.toString(), "vo" to "gpu-next", "gpu-api" to "d3d11",
                 "hwdec" to if (hardware) "auto-safe" else "no",
+                "audio-fallback-to-null" to "yes",
                 "user-agent" to BiliHttp.USER_AGENT, "referrer" to "https://www.bilibili.com/",
                 "network-timeout" to "15", "cache" to "yes", "demuxer-max-bytes" to "48MiB",
                 "demuxer-max-back-bytes" to "12MiB", "osd-level" to "0", "idle" to "yes",
@@ -165,9 +166,10 @@ internal class Mpv(canvas: Canvas, hardware: Boolean) : AutoCloseable {
     }
 
     fun overlay(events: String) {
+        if (events == lastOverlay) return
         if (events.isNotEmpty()) command("osd-overlay", "1", "ass-events", events, "1280", "720")
-        else if (overlayVisible) command("osd-overlay", "1", "none", "")
-        overlayVisible = events.isNotEmpty()
+        else command("osd-overlay", "1", "none", "")
+        lastOverlay = events
     }
 
     enum class Event { LOADED, PLAYING, FINISHED, FAILED }

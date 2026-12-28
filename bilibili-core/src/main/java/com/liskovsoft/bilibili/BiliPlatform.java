@@ -14,11 +14,12 @@ import io.reactivex.Scheduler;
 import io.reactivex.schedulers.Schedulers;
 
 final class BiliPlatform {
+    private static final long MAX_BYTES = 8L * 1024 * 1024;
     static final Path DATA = Path.of(System.getProperty("smarttube.data",
             Path.of(System.getenv("LOCALAPPDATA"), "SmartTube-Bilibili").toString())).toAbsolutePath();
     private static final Scheduler MAIN = Schedulers.from(EventQueue::invokeLater);
     private final Path file;
-    private Properties values;
+    private volatile Properties values;
 
     BiliPlatform(String name) {
         if (!name.matches("[a-z_]+[0-9]*")) throw new IllegalArgumentException("設定名稱無效");
@@ -49,7 +50,7 @@ final class BiliPlatform {
         Properties data = new Properties();
         if (Files.notExists(file)) return data;
         try (InputStream input = Files.newInputStream(file)) {
-            if (Files.size(file) > 8L * 1024 * 1024) throw new IOException();
+            if (Files.size(file) > MAX_BYTES) throw new IOException();
             data.load(input);
         } catch (IOException | IllegalArgumentException failure) {
             throw new IllegalStateException("無法讀取本機設定");
@@ -69,6 +70,7 @@ final class BiliPlatform {
             try (OutputStream output = Files.newOutputStream(temp)) {
                 write.accept(output);
             }
+            if (Files.size(temp) > MAX_BYTES) throw new IOException("本機設定超過大小限制");
             Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temp);
@@ -89,26 +91,27 @@ final class BiliPlatform {
 
     void putString(String key, String value) {
         synchronized (BiliPlatform.class) {
-            values = read();
-            if (value == null) values.remove(key);
-            else values.setProperty(key, value);
-            persist();
+            Properties next = read();
+            if (value == null) next.remove(key);
+            else next.setProperty(key, value);
+            persist(next);
         }
     }
 
     void putLongs(Map<String, Long> entries) {
         synchronized (BiliPlatform.class) {
-            values = read();
-            entries.forEach((key, value) -> values.setProperty(key, value.toString()));
-            persist();
+            Properties next = read();
+            entries.forEach((key, value) -> next.setProperty(key, value.toString()));
+            persist(next);
         }
     }
 
-    private void persist() {
+    private void persist(Properties next) {
         try {
-            save(file, out -> values.store(out, null));
+            save(file, out -> next.store(out, null));
+            values = next;
         } catch (IOException failure) {
-            throw new IllegalStateException("無法儲存本機設定");
+            throw new IllegalStateException("無法儲存本機設定", failure);
         }
     }
 }

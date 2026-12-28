@@ -1,0 +1,12 @@
+<resources>
+    <string name="bili_search_clear">清除影片篩選</string>
+    <string-array name="bili_search_order">
+        <item>影片排序</item><item>綜合排序</item><item>最新發布</item><item>最多播放</item><item>最多收藏</item>
+    </string-array>
+    <string-array name="bili_search_date">
+        <item>影片發布日期</item><item>不限日期</item><item>一小時內</item><item>今天</item><item>本週</item><item>本月</item><item>今年</item>
+    </string-array>
+    <string-array name="bili_search_length">
+        <item>影片時長</item><item>不限時長</item><item>短於 4 分鐘</item><item>4 到 20 分鐘</item><item>超過 20 分鐘</item>
+    </string-array>
+</resources>

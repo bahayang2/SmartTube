@@ -73,6 +73,21 @@
     <string name="boot_to_section">启动时进入的分区</string>
     <string name="large_ui">大号用户界面</string>
     <string name="video_grid_scale">视频网格比例</string>
+    <string name="display_layout">显示与布局</string>
+    <string-array name="display_modes">
+        <item>紧凑</item><item>标准</item><item>舒适</item><item>大字</item><item>自定义</item>
+    </string-array>
+    <string name="layout_text">文字大小</string>
+    <string name="layout_columns">每排视频数量</string>
+    <string name="layout_auto">自动</string>
+    <string name="layout_sample">一起去山上看星空</string>
+    <string name="layout_apply">应用</string>
+    <string name="layout_lines">标题行数</string>
+    <string name="layout_zoom">焦点放大倍率</string>
+    <string name="layout_dim">淡化已看完的视频</string>
+    <string name="layout_info">焦点信息面板</string>
+    <string name="layout_on">开启</string>
+    <string name="layout_off">关闭</string>
     <string name="scale_ui">用户界面比例</string>
     <string name="color_scheme">配色方案</string>
     <string name="color_scheme_default">默认</string>

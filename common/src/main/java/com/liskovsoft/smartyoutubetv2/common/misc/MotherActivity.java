@@ -288,16 +288,14 @@ public class MotherActivity extends FragmentActivity {
             // NOTE: Don't replace with getResources().getDisplayMetrics(). Shows wrong metrics here!
             DisplayMetrics displayMetrics = new DisplayMetrics();
             getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
-            float uiScale = MainUIData.instance(context).getUIScale();
-            // Take into the account screen orientation (e.g. when running on phone)
-            int widthPixels = Math.max(displayMetrics.widthPixels, displayMetrics.heightPixels);
-            float widthRatio = DEFAULT_WIDTH / widthPixels;
-            float density = DEFAULT_DENSITY / widthRatio * uiScale;
-            displayMetrics.density = density;
-            displayMetrics.scaledDensity = density;
             sCachedDisplayMetrics = displayMetrics;
         }
 
+        // Keep the original resolution through AFR changes, but reapply profile preferences.
+        MainUIData prefs = MainUIData.instance(context);
+        int width = Math.max(sCachedDisplayMetrics.widthPixels, sCachedDisplayMetrics.heightPixels);
+        sCachedDisplayMetrics.density = DEFAULT_DENSITY * width / DEFAULT_WIDTH * prefs.getUIScale();
+        sCachedDisplayMetrics.scaledDensity = sCachedDisplayMetrics.density * (prefs.getTextPercent() / 100f);
         return sCachedDisplayMetrics;
     }
 

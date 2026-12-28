@@ -1,0 +1,33 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:paddingLeft="20dp" android:paddingRight="20dp">
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical"
+        android:paddingEnd="16dp">
+        <ImageView android:id="@+id/layout_cover" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter"
+            android:importantForAccessibility="no" />
+        <TextView android:id="@+id/layout_sample" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/layout_sample"
+            android:ellipsize="end" android:textColor="#F5F7FF" />
+        <TextView android:id="@+id/layout_author" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end"
+            android:textColor="#BED1EB" />
+        <LinearLayout android:id="@+id/layout_strip" android:layout_width="match_parent"
+            android:layout_height="54dp" android:gravity="center_vertical"
+            android:orientation="horizontal" android:importantForAccessibility="noHideDescendants" />
+    </LinearLayout>
+    <ScrollView android:id="@+id/layout_controls" android:layout_width="0dp" android:layout_weight="1" android:layout_height="308dp"
+        android:focusable="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <Button android:id="@+id/layout_mode" style="@style/LayoutStep" />
+            <Button android:id="@+id/layout_text" style="@style/LayoutStep" />
+            <Button android:id="@+id/layout_columns" style="@style/LayoutStep" />
+            <Button android:id="@+id/layout_lines" style="@style/LayoutStep" />
+            <Button android:id="@+id/layout_zoom" style="@style/LayoutStep" />
+            <Button android:id="@+id/layout_dim" style="@style/LayoutStep" />
+            <Button android:id="@+id/layout_info" style="@style/LayoutStep" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

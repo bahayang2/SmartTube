@@ -5,6 +5,7 @@ import android.os.Bundle;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.GridFragmentHelper;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.phone.PhoneBrowseFragment;
 
@@ -12,6 +13,7 @@ public class BrowseActivity extends LeanbackActivity {
     private static final String TAG = BrowseActivity.class.getSimpleName();
 
     private int appliedOverlay;
+    private int appliedLayout;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -21,6 +23,8 @@ public class BrowseActivity extends LeanbackActivity {
             showPhoneFragment(new PhoneBrowseFragment());
             return;
         }
+        appliedLayout = MainUIData.instance(this).getLayoutRevision();
+        GridFragmentHelper.invalidate();
         try {
             setContentView(R.layout.fragment_main);
         } catch (NoClassDefFoundError e) {
@@ -44,7 +48,8 @@ public class BrowseActivity extends LeanbackActivity {
     protected void onResume() {
         super.onResume();
         // The active profile may have changed while an account dialog was open.
-        if (appliedOverlay != desktopOverlay()) recreate();
+        if (appliedOverlay != desktopOverlay() ||
+                (!isTouchUi() && appliedLayout != MainUIData.instance(this).getLayoutRevision())) recreate();
     }
 
     @Override

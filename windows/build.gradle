@@ -21,6 +21,7 @@ kotlin {
 def handoff = tasks.register('sharedHandoff', Sync) {
     from '../common/src/main/java'
     include '**/BiliHandoffProtocol.java', '**/BiliHandoffServer.java', '**/BiliHandoffTls.java'
+    include '**/PublicationTime.java'
     into layout.buildDirectory.dir('generated/handoff')
 }
 sourceSets.main.java.srcDir handoff

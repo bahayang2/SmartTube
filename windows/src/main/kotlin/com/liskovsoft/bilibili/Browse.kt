@@ -1,6 +1,8 @@
 package com.liskovsoft.bilibili
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.*
@@ -9,7 +11,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.font.FontWeight
@@ -17,6 +22,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
+import com.liskovsoft.smartyoutubetv2.common.misc.PublicationTime as PublicationClock
+import java.time.ZoneId
+import kotlinx.coroutines.delay
+
+internal fun publicationLabel(millis: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): String? {
+    return PublicationClock.format(millis, now, zone)
+}
+
+@Composable
+internal fun PublicationTime(millis: Long, scale: Float = 1f) {
+    if (millis <= 0) return
+    var now by remember(millis) { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(millis) {
+        while (true) {
+            delay(60_000)
+            now = System.currentTimeMillis()
+        }
+    }
+    val label = publicationLabel(millis, now) ?: return
+    Text(label, color = palette.muted, fontSize = (13 * scale).sp, lineHeight = (19 * scale).sp)
+}
 
 @Composable
 internal fun ChoiceMenu(choices: List<Choice>, index: Int, change: (Int) -> Unit) {
@@ -62,7 +88,23 @@ private fun PageHeader(app: AppState, page: Page) {
             Section.GROUP -> if (page.key.matches(Regex("pgc:[0-9]+"))) FollowButton(app, page.key, true)
             else -> Unit
         }
-        Tool(0xE72C, "重新整理") { app.refresh() }
+        if (app.shelf.grid.canScrollBackward) {
+            if (page.section == Section.CHANNEL) {
+                Tool(0xE70E, "回到頂端 (Home)") { app.scrollToTop() }
+            } else {
+                Chip("回到頂端", icon = 0xE70E) { app.scrollToTop() }
+            }
+        }
+        val shelf = app.shelf
+        if (shelf.pages.loading) {
+            val status = when {
+                shelf.cursor != null -> "載入更多…"
+                shelf.items.isNotEmpty() || shelf.groups.isNotEmpty() -> "更新中…"
+                else -> "載入中…"
+            }
+            Text(status, color = palette.muted, fontSize = 14.sp)
+        }
+        Tool(0xE72C, "重新整理 (F5)") { app.refresh() }
     }
     if (page.tabs.isNotEmpty()) {
         val tabs = page.tabs
@@ -79,6 +121,11 @@ private fun PageHeader(app: AppState, page: Page) {
             ChoiceMenu(searchOrders, page.order) { app.go(page.copy(order = it), true) }
             ChoiceMenu(searchDates, page.date) { app.go(page.copy(date = it), true) }
             ChoiceMenu(searchDurations, page.duration) { app.go(page.copy(duration = it), true) }
+            if (page.order != 0 || page.date != 0 || page.duration != 0) {
+                Chip("清除篩選", icon = 0xE711) {
+                    app.go(page.copy(order = 0, date = 0, duration = 0), replace = true)
+                }
+            }
         }
     }
 }
@@ -89,48 +136,68 @@ internal fun Browse(app: AppState) {
     val page = state.page
     val queued = page.section == Section.QUEUE
     val entries = if (queued) app.queue else state.items
-    LaunchedEffect(state, state.revision) {
-        if (!queued) app.load()
+    var lastPreview by remember(state) { mutableStateOf<MediaItem?>(null) }
+    val pages = state.pages
+    fun retry() {
+        if (state.cursor != null) app.load(state, true) else app.refresh()
     }
+    LaunchedEffect(state, state.revision) {
+        if (!queued) app.load(state)
+    }
+    val automatic = pages.automatic?.takeIf { state.started && !state.paused }
     Column(Modifier.fillMaxSize()) {
         PageHeader(app, page)
         Spacer(Modifier.height(17.dp))
         when {
             state.groups.size > 1 -> Categories(app, state)
-            entries.isEmpty() && state.loading -> Status("")
-            entries.isEmpty() && state.error.isNotEmpty() -> Status(state.error) { app.refresh() }
+            entries.isEmpty() && !queued && (!state.started || pages.loading) -> Status("")
+            entries.isEmpty() && pages.error.isNotEmpty() -> Status(pages.error, action = ::retry)
+            entries.isEmpty() && state.paused -> Status("已載入的影片都被篩除。", "繼續載入", ::retry)
+            entries.isEmpty() && automatic != null -> {
+                LaunchedEffect(state, automatic) { app.load(state, true) }
+                Status("")
+            }
             entries.isEmpty() && !state.more -> Status(when {
                 queued -> "在影片上按右鍵，即可加入播放佇列。"
+                state.filteredEmpty -> "已載入的影片都被篩除。可在「設定 → 影片篩選」調整條件。"
                 page.section == Section.HISTORY && !signIn.isSigned -> "沒有訪客觀看紀錄。登入後可查看 Bilibili 帳號紀錄。"
                 page.section == Section.SEARCH -> "找不到符合條件的結果，請換個關鍵字或篩選條件。"
                 else -> "目前沒有內容"
             })
-            else -> Box(Modifier.fillMaxSize()) {
+            else -> Box(Modifier.weight(1f)) {
+                val count = entries.size
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(if (app.settings.compact) 203.dp else 254.dp),
+                    modifier = Modifier.fillMaxSize().autoPage(automatic,
+                        { state.grid.nearEnd(count, it) }) { app.load(state, true) },
+                    columns = GridCells.Adaptive((254 * app.settings.thumbnailPercent / 100f).dp),
                     state = state.grid, contentPadding = PaddingValues(end = 16.dp, bottom = 30.dp),
                     horizontalArrangement = Arrangement.spacedBy(17.dp), verticalArrangement = Arrangement.spacedBy(22.dp)
                 ) {
-                    itemsIndexed(entries, key = { i, entry -> "$i-" + entry.identity() }) { _, entry ->
-                        VideoCard(app, entry)
-                    }
-                    if (state.more || state.loading || state.error.isNotBlank()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically) {
-                                if (state.loading) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                                else {
-                                    if (state.error.isNotBlank()) Text(state.error, Modifier.weight(1f), color = palette.muted)
-                                    Chip(if (state.error.isBlank()) "載入更多" else "再試一次", icon = 0xE70D) {
-                                        if (state.more) app.load(true) else app.refresh()
-                                    }
-                                }
-                            }
-                        }
+                    items(entries, key = { it.identity() }) { entry ->
+                        VideoCard(app, entry) { lastPreview = entry }
                     }
                 }
                 VerticalScrollbar(rememberScrollbarAdapter(state.grid), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                if (pages.loading) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.BottomCenter))
             }
+        }
+        if (app.settings.focusInfo && entries.isNotEmpty()) {
+            val item = lastPreview?.takeIf { it in entries }
+            val video = item as? BiliItem
+            Column(Modifier.fillMaxWidth().height(102.dp).background(palette.panel).padding(10.dp)
+                .verticalScroll(key(item) { rememberScrollState() })) {
+                Text(item?.title ?: "將滑鼠移到影片上，或按 Tab 選取影片", fontWeight = FontWeight.Bold)
+                if (item != null) {
+                    val details = listOfNotNull(item.author, video?.viewCount?.let { "$it 次觀看" },
+                        video?.likeCount?.let { "$it 讚" }).filter { it.isNotBlank() }
+                    if (details.isNotEmpty()) Text(details.joinToString(" · "), color = palette.muted)
+                    video?.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
+                }
+            }
+        }
+        if (entries.isNotEmpty() && pages.error.isNotEmpty()) PageError(pages.error, ::retry)
+        if (entries.isNotEmpty() && state.paused && pages.automatic != null) {
+            Chip("後續影片已被篩除，繼續載入", click = ::retry)
         }
     }
 }
@@ -166,8 +233,17 @@ private fun AppState.menu(item: MediaItem): List<ContextMenuItem> = buildList {
     fun option(title: String, action: () -> Unit) { add(ContextMenuItem(title, action)) }
     option(if (id == null) "開啟" else "播放") { open(item) }
     if (!id.isNullOrEmpty()) {
-        if (queue.any { it.videoId == id }) option("從播放佇列移除") { queue.removeAll { it.videoId == id } }
+        val current = playing
+        if (current?.matches(id) != true && (current != null || queue.isNotEmpty()) &&
+            queue.firstOrNull { current?.matches(it.videoId) != true }?.videoId != id) {
+            option(if (playing == null) "移到佇列最前面" else "排在下一部") { enqueue(item, next = true) }
+        }
+        val queued = queuedItem(id)
+        if (queued != null) option("從播放佇列移除") { queue.remove(queued) }
         else option("加入播放佇列") { enqueue(item) }
+        if (shelf.page.section == Section.HISTORY && account == null) {
+            option("移除這筆訪客紀錄") { removeGuestHistory(item) }
+        }
         if (!item.isLive) {
             option("影片詳情與留言") { overlay = Overlay.Detail(id, item.title) }
             option("收藏與稍後再看") { if (signIn.isSigned) overlay = Overlay.Save(id) else login() }
@@ -203,14 +279,40 @@ private fun AppState.menu(item: MediaItem): List<ContextMenuItem> = buildList {
 }
 
 @Composable
-private fun VideoCard(app: AppState, item: MediaItem) {
+internal fun CardTitle(title: String, scale: Float, lines: Int, minLines: Int = 1, modifier: Modifier = Modifier) {
+    Text(title, modifier, maxLines = lines, minLines = minLines, fontSize = (15 * scale).sp,
+        lineHeight = (21 * scale).sp, fontWeight = FontWeight.SemiBold, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+internal fun CardAuthor(author: String, scale: Float) {
+    if (author.isNotBlank()) Text(author, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp,
+        modifier = Modifier.padding(start = 3.dp, top = 4.dp))
+}
+
+internal fun MediaItem.shouldDim(enabled: Boolean) = enabled && videoId != null && percentWatched >= 90
+
+@Composable
+private fun VideoCard(app: AppState, item: MediaItem, preview: () -> Unit) {
+    val scale = app.settings.cardTextPercent / 100f
     var menuOpen by remember { mutableStateOf(false) }
     val isCollection = item.videoId.isNullOrEmpty()
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    val active = hovered || focused || menuOpen
+    if (app.settings.focusInfo && active) {
+        LaunchedEffect(item, hovered, focused) { preview() }
+    }
     val actions = { app.menu(item) }
     ContextMenuArea(items = actions) {
-        Column(Modifier.fillMaxWidth().actionSurface(shape = palette.corners) { app.open(item) }) {
+        Column(Modifier.fillMaxWidth().hoverable(interaction).onFocusChanged { focused = it.hasFocus }
+            .alpha(if (!active && item.shouldDim(app.settings.dimWatched)) 0.55f else 1f)
+            .actionSurface(shape = palette.corners) { app.open(item) }) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(palette.corners)) {
-                Artwork(item.cardImageUrl, Modifier.fillMaxSize(), icon = if (isCollection) 0xE8B7 else 0xE768)
+                val zoom = if (active && !isCollection) app.settings.focusPercent / 100f else 1f
+                Artwork(item.cardImageUrl, Modifier.fillMaxSize().scale(zoom), icon = if (isCollection) 0xE8B7 else 0xE768)
                 val badge = when {
                     item.isLive -> "直播中"
                     item.durationMs > 0 -> clockText(item.durationMs / 1000)
@@ -219,8 +321,8 @@ private fun VideoCard(app: AppState, item: MediaItem) {
                 if (badge.isNotEmpty()) {
                     Text(badge, Modifier.align(Alignment.BottomEnd).padding(8.dp).clip(RoundedCornerShape(5.dp))
                         .background(if (item.isLive) Color(0xffc82058) else Color.Black.copy(alpha = 0.76f))
-                        .padding(horizontal = 7.dp, vertical = 2.dp), color = Color.White, fontSize = 12.sp,
-                        lineHeight = 17.sp, maxLines = 1, fontWeight = FontWeight.Medium)
+                        .padding(horizontal = 7.dp, vertical = 2.dp), color = Color.White, fontSize = (12 * scale).sp,
+                        lineHeight = (17 * scale).sp, maxLines = 1, fontWeight = FontWeight.Medium)
                 }
                 if (item.percentWatched > 0 && !item.isLive) {
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(item.percentWatched.coerceAtMost(100) / 100f)
@@ -228,14 +330,8 @@ private fun VideoCard(app: AppState, item: MediaItem) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 3.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(item.title.orEmpty(), maxLines = 2, minLines = if (isCollection) 1 else 2, fontSize = 15.sp,
-                        lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, overflow = TextOverflow.Ellipsis)
-                    val author = item.author?.takeIf { it.isNotBlank() } ?: item.secondTitle?.toString().orEmpty()
-                    if (author.isNotBlank()) Text(author, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = palette.muted.copy(alpha = 0.86f), fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 4.dp))
-                }
+                val lines = app.settings.titleLines
+                CardTitle(item.title.orEmpty(), scale, lines, if (isCollection) 1 else minOf(2, lines), Modifier.weight(1f))
                 Box {
                     Tool(0xE712, "更多操作") { menuOpen = true }
                     DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -248,6 +344,10 @@ private fun VideoCard(app: AppState, item: MediaItem) {
                     }
                 }
             }
+            val published = if (isCollection || item.isLive) 0L else item.publishedDate
+            CardAuthor(item.author?.takeIf { it.isNotBlank() }
+                ?: if (published > 0) "" else item.secondTitle?.toString().orEmpty(), scale)
+            PublicationTime(published, scale)
         }
     }
 }

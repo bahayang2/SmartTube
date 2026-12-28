@@ -1,0 +1,5 @@
+<resources>
+    <string name="focus_info_author">By %1$s</string>
+    <string name="focus_info_views">Views: %1$s</string>
+    <string name="focus_info_likes">Likes: %1$s</string>
+</resources>

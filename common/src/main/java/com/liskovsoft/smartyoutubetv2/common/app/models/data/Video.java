@@ -29,6 +29,7 @@ import com.liskovsoft.bilibili.ServiceHelper;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Video is an object that holds the various metadata associated with a single video.
@@ -82,6 +83,8 @@ public final class Video {
     public String clickTrackingParams;
     public boolean isSynced;
     public final long timestamp = System.currentTimeMillis();
+    /** Publication epoch in milliseconds, never the watch time or the live start time. */
+    public long publishedDate;
     public int sectionId = -1;
     public String channelGroupId;
     public long startTimeMs;
@@ -155,6 +158,7 @@ public final class Video {
         video.reloadPageKey = item.getReloadPageKey();
         video.isLive = item.isLive();
         video.isUpcoming = item.isUpcoming();
+        video.updatePublishedDate(item.getPublishedDate());
         video.isShorts = item.isShorts();
         video.isMovie = item.isMovie();
         video.clickTrackingParams = item.getClickTrackingParams();
@@ -188,6 +192,7 @@ public final class Video {
         video.reloadPageKey = item.getReloadPageKey();
         video.isLive = item.isLive;
         video.isUpcoming = item.isUpcoming;
+        video.publishedDate = item.publishedDate;
         video.clickTrackingParams = item.clickTrackingParams;
         video.mediaItem = item.mediaItem;
         video.group = item.group;
@@ -242,13 +247,21 @@ public final class Video {
      */
     @Override
     public boolean equals(@Nullable Object obj) {
-        if (obj instanceof Video) {
-            Video video = (Video) obj;
+        if (this == obj) return true;
+        if (!(obj instanceof Video)) return false;
+        Video other = (Video) obj;
+        return sameSource(other) && hashCode() == other.hashCode() && isMix() == other.isMix();
+    }
 
-            return hashCode() == video.hashCode() && isMix() == video.isMix();
-        }
-
-        return false;
+    private boolean sameSource(Video other) {
+        if (videoId != null || other.videoId != null) return Objects.equals(videoId, other.videoId);
+        if (playlistId != null || other.playlistId != null) return Objects.equals(playlistId, other.playlistId);
+        if (reloadPageKey != null || other.reloadPageKey != null) return Objects.equals(reloadPageKey, other.reloadPageKey);
+        if (playlistParams != null || other.playlistParams != null) return Objects.equals(playlistParams, other.playlistParams);
+        if (channelId != null || other.channelId != null) return Objects.equals(channelId, other.channelId);
+        if (sectionId != -1 || other.sectionId != -1) return sectionId == other.sectionId;
+        if (channelGroupId != null || other.channelGroupId != null) return Objects.equals(channelGroupId, other.channelGroupId);
+        return mediaItem != null && mediaItem.equals(other.mediaItem);
     }
 
     /**
@@ -459,7 +472,7 @@ public final class Video {
             split = Helpers.appendArray(split, new String[]{null});
         }
 
-        if (split.length != 23) {
+        if (split.length < 23 || split.length > 25) {
             return null;
         }
 
@@ -488,6 +501,8 @@ public final class Video {
         result.isLive = Helpers.parseBoolean(split[20]);
         result.channelGroupId = Helpers.parseStr(split[21]);
         result.searchQuery = Helpers.parseStr(split[22]);
+        result.updatePublishedDate(Helpers.parseLong(split, 23));
+        result.author = Helpers.parseStr(split, 24);
 
         // Reset old type (int)
         if (Helpers.equals(result.channelGroupId, "-1")) {
@@ -502,7 +517,7 @@ public final class Video {
     public String toString() {
         return Helpers.mergeObj(id, category, title, videoId, null, playlistId, channelId, bgImageUrl, cardImageUrl,
                 null, playlistParams, sectionId, getReloadPageKey(), itemType, secondTitle, previewUrl, percentWatched,
-                metadataTitle, metadataSecondTitle, badge, isLive, channelGroupId, searchQuery);
+                metadataTitle, metadataSecondTitle, badge, isLive, channelGroupId, searchQuery, publishedDate, author);
     }
 
     public boolean hasVideo() {
@@ -756,10 +771,25 @@ public final class Video {
         }
 
         percentWatched = video.percentWatched;
+        restorePublishedDate(video);
+    }
+
+    private void restorePublishedDate(Video source) {
+        if (publishedDate == 0 && source != null && videoId != null && videoId.equals(source.videoId)) {
+            updatePublishedDate(source.publishedDate);
+        }
+    }
+
+    private void updatePublishedDate(long millis) {
+        if (videoId == null || isLive || isLiveEnd || isUpcoming || videoId.startsWith("live:")) {
+            publishedDate = 0;
+        } else if (millis > 0) {
+            publishedDate = millis;
+        }
     }
 
     public void sync(MediaItemMetadata metadata) {
-        if (metadata == null) {
+        if (metadata == null || (videoId != null && metadata.getVideoId() != null && !videoId.equals(metadata.getVideoId()))) {
             return;
         }
 
@@ -775,8 +805,10 @@ public final class Video {
             metadataTitle = metadata.getTitle();
         }
         metadataSecondTitle = metadata.getSecondTitle();
-        if (TextUtils.isEmpty(cardImageUrl) && metadata instanceof BiliMetadata) {
-            cardImageUrl = ((BiliMetadata) metadata).getCardImageUrl();
+        if (metadata instanceof BiliMetadata) {
+            BiliMetadata bili = (BiliMetadata) metadata;
+            if (TextUtils.isEmpty(cardImageUrl)) cardImageUrl = bili.getCardImageUrl();
+            updatePublishedDate(bili.getPublishedDateMs());
         }
         // NOTE: Upcoming videos metadata wrongly reported as live (live == true, upcoming == false)
         //isLive = metadata.isLive();
@@ -801,13 +833,14 @@ public final class Video {
     }
 
     public void sync(MediaItemFormatInfo formatInfo) {
-        if (formatInfo == null) {
+        if (formatInfo == null || (videoId != null && formatInfo.getVideoId() != null && !videoId.equals(formatInfo.getVideoId()))) {
             return;
         }
 
         metadataTitle = formatInfo.getPlayabilityReason(); // null if has media formats
 
         isLive = formatInfo.isLive();
+        updatePublishedDate(BiliMetadata.getPublishedDateMs(formatInfo));
         if (isLive) {
             isUpcoming = false;
         }
@@ -860,6 +893,8 @@ public final class Video {
         video.bgImageUrl = bgImageUrl;
         video.isLive = isLive;
         video.isUpcoming = isUpcoming;
+        video.publishedDate = publishedDate;
+        video.author = author;
         video.nextMediaItem = nextMediaItem;
         video.shuffleMediaItem = shuffleMediaItem;
         video.durationMs = durationMs;
@@ -955,6 +990,7 @@ public final class Video {
 
     public void sync(VideoStateService.State state) {
         if (state != null) {
+            restorePublishedDate(state.video);
             long realDurationMs = state.durationMs != -1 ? state.durationMs : getDurationMs();
             if (realDurationMs > 0) {
                 percentWatched = state.positionMs / (realDurationMs / 100f);

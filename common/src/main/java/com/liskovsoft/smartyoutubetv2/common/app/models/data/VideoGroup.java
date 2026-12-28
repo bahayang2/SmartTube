@@ -2,7 +2,6 @@ package com.liskovsoft.smartyoutubetv2.common.app.models.data;
 
 import com.liskovsoft.mediaserviceinterfaces.data.ChapterItem;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
@@ -13,7 +12,10 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.ConcurrentModificationException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
 
 public class VideoGroup {
     /**
@@ -40,6 +42,8 @@ public class VideoGroup {
     private int mPosition = -1;
     private int mAction = ACTION_APPEND;
     private int mType = -1;
+    private int mAutoPageSize = -1;
+    private String mAutoPageKey;
     public boolean isQueue;
 
     public static VideoGroup from(BrowseSection section) {
@@ -117,11 +121,7 @@ public class VideoGroup {
             return videoGroup;
         }
 
-        for (MediaItem item : mediaGroup.getMediaItems()) {
-            Video video = Video.from(item);
-
-            videoGroup.add(video);
-        }
+        videoGroup.append(mediaGroup.getMediaItems(), Video::from);
 
         return videoGroup;
     }
@@ -138,11 +138,7 @@ public class VideoGroup {
             return baseGroup;
         }
 
-        for (MediaItem item : mediaGroup.getMediaItems()) {
-            Video video = Video.from(item);
-
-            baseGroup.add(video);
-        }
+        baseGroup.append(mediaGroup.getMediaItems(), Video::from);
 
         baseGroup.mAction = ACTION_APPEND;
 
@@ -161,9 +157,7 @@ public class VideoGroup {
             return baseGroup;
         }
 
-        for (Video video : newGroup.getVideos()) {
-            baseGroup.add(video);
-        }
+        baseGroup.append(newGroup.getVideos(), Function.identity());
 
         baseGroup.mAction = ACTION_APPEND;
 
@@ -175,11 +169,7 @@ public class VideoGroup {
         videoGroup.mTitle = title;
         videoGroup.mVideos = new ArrayList<>();
 
-        for (ChapterItem chapter : chapters) {
-            Video video = Video.from(chapter);
-
-            videoGroup.add(video);
-        }
+        videoGroup.append(chapters, Video::from);
 
         return videoGroup;
     }
@@ -276,6 +266,15 @@ public class VideoGroup {
 
     public String getNextPageKey() {
         return getMediaGroup() != null ? getMediaGroup().getNextPageKey() : null;
+    }
+
+    public boolean reserveContinuationIfShort(int minimum) {
+        String key = getNextPageKey();
+        int size = Math.max(0, getSize());
+        if (key == null || size >= minimum || size <= mAutoPageSize || key.equals(mAutoPageKey)) return false;
+        mAutoPageKey = key;
+        mAutoPageSize = size;
+        return true;
     }
 
     /**
@@ -378,6 +377,8 @@ public class VideoGroup {
     }
 
     public void clear() {
+        mAutoPageKey = null;
+        mAutoPageSize = -1;
         if (mVideos == null) {
             return;
         }
@@ -440,11 +441,14 @@ public class VideoGroup {
         return true;
     }
 
+    private <T> void append(List<T> items, Function<T, Video> convert) {
+        if (items.isEmpty()) return;
+        if (mVideos == null) mVideos = new ArrayList<>(items.size());
+        Set<Video> batch = new HashSet<>(mVideos);
+        for (T item : items) add(mVideos.size(), convert.apply(item), batch);
+    }
+
     public void add(Video video) {
-        // TODO: remove the hack someday.
-        // Dirty hack for avoiding group duplication.
-        // Duplicated items suddenly appeared in Home, Subscriptions and History.
-        // See: VideoGroupObjectAdapter.mVideoItems
         if (mVideos != null && mVideos.contains(video)) {
             return;
         }
@@ -454,9 +458,14 @@ public class VideoGroup {
     }
 
     public void add(int idx, Video video) {
+        add(idx, video, null);
+    }
+
+    private void add(int idx, Video video, Set<Video> seen) {
         if (video == null || video.isEmpty() || isChannelBlocked(video) || isWatchedSuggestion(video)) {
             return;
         }
+        if (seen != null && !seen.add(video)) return;
 
         if (mVideos == null) {
             mVideos = new ArrayList<>();

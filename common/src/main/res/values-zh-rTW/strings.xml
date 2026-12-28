@@ -74,6 +74,21 @@
     <string name="boot_to_section">預設開啟區塊</string>
     <string name="large_ui">大型使用者介面</string>
     <string name="video_grid_scale">影片方格比例</string>
+    <string name="display_layout">顯示與佈局</string>
+    <string-array name="display_modes">
+        <item>緊湊</item><item>標準</item><item>舒適</item><item>大字</item><item>自訂</item>
+    </string-array>
+    <string name="layout_text">文字大小</string>
+    <string name="layout_columns">每排影片數量</string>
+    <string name="layout_auto">自動</string>
+    <string name="layout_sample">一起去山上看星空</string>
+    <string name="layout_apply">套用</string>
+    <string name="layout_lines">標題行數</string>
+    <string name="layout_zoom">焦點放大倍率</string>
+    <string name="layout_dim">淡化已看完的影片</string>
+    <string name="layout_info">焦點資訊面板</string>
+    <string name="layout_on">開啟</string>
+    <string name="layout_off">關閉</string>
     <string name="scale_ui">使用者介面比例</string>
     <string name="color_scheme">色彩設定</string>
     <string name="color_scheme_default">預設</string>

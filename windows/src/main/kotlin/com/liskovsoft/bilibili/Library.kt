@@ -1,5 +1,8 @@
 package com.liskovsoft.bilibili
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
 import com.liskovsoft.mediaserviceinterfaces.data.SearchOptions.*
@@ -31,8 +34,8 @@ internal val searchOrders = listOf(Choice("綜合排序"), Choice("最新發布"
     Choice("最多播放", SORT_BY_VIEW_COUNT), Choice("最多收藏", SORT_BY_RATING))
 internal val searchDates = listOf(Choice("不限日期"), Choice("一小時內", UPLOAD_DATE_LAST_HOUR), Choice("今天", UPLOAD_DATE_TODAY),
     Choice("本週", UPLOAD_DATE_THIS_WEEK), Choice("本月", UPLOAD_DATE_THIS_MONTH), Choice("今年", UPLOAD_DATE_THIS_YEAR))
-internal val searchDurations = listOf(Choice("不限時長"), Choice("4 分鐘以下", DURATION_UNDER_4),
-    Choice("4 到 20 分鐘", DURATION_BETWEEN_4_20), Choice("20 分鐘以上", DURATION_OVER_20))
+internal val searchDurations = listOf(Choice("不限時長"), Choice("短於 4 分鐘", DURATION_UNDER_4),
+    Choice("4 到 20 分鐘", DURATION_BETWEEN_4_20), Choice("超過 20 分鐘", DURATION_OVER_20))
 
 internal data class Page(
     val section: Section = Section.HOME,
@@ -118,6 +121,11 @@ internal fun Throwable.displayMessage(): String {
 internal data class PlayRequest(val id: String, val title: String = "", val item: MediaItem? = null, val part: Int = 1,
                                 val resume: Double? = null, val attempt: Int = 0, val handoff: Any? = null) {
     val live get() = id.startsWith("live:")
+    var resolvedId by mutableStateOf(id)
+    var firstPartAlias by mutableStateOf<String?>(null)
+    val queueId get() = resolvedId.takeUnless { part > 1 && it == id }
+    fun matches(candidate: String?) = candidate != null && (candidate == queueId || candidate == firstPartAlias)
+
     fun resolveId(): String {
         if (part <= 1) return id
         val pages = BiliVideoDetails.load(id).pages

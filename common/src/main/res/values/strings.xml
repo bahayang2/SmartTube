@@ -80,6 +80,21 @@
     <string name="boot_to_section">Boot to section</string>
     <string name="large_ui">Large UI</string>
     <string name="video_grid_scale">Video grid scale</string>
+    <string name="display_layout">Display and layout</string>
+    <string-array name="display_modes">
+        <item>Compact</item><item>Standard</item><item>Comfortable</item><item>Large text</item><item>Custom</item>
+    </string-array>
+    <string name="layout_text">Text size</string>
+    <string name="layout_columns">Videos per row</string>
+    <string name="layout_auto">Auto</string>
+    <string name="layout_sample">A night under the stars</string>
+    <string name="layout_apply">Apply</string>
+    <string name="layout_lines">Title lines</string>
+    <string name="layout_zoom">Focus zoom</string>
+    <string name="layout_dim">Dim watched videos</string>
+    <string name="layout_info">Focus details</string>
+    <string name="layout_on">On</string>
+    <string name="layout_off">Off</string>
     <string name="scale_ui">UI scale</string>
     <string name="color_scheme">Color scheme</string>
     <string name="color_scheme_default">Default</string>

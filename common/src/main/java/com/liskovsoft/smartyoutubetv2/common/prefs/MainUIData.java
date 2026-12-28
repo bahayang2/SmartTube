@@ -96,6 +96,12 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     private int mCardTitleLinesNum;
     private float mUIScale;
     private float mVideoGridScale;
+    private int mTextPercent;
+    private int mVideoColumns;
+    private int mFocusPercent;
+    private boolean mWatchedDim;
+    private boolean mFocusInfo;
+    private int mLayoutRevision;
     private final List<ColorScheme> mColorSchemes = new ArrayList<>();
     private int mColorSchemeIndex;
     private int mChannelCategorySorting;
@@ -135,6 +141,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
 
     public void setCardMultilineTitleEnabled(boolean enable) {
         mIsCardMultilineTitleEnabled = enable;
+        mCardTitleLinesNum = enable ? Math.max(2, mCardTitleLinesNum) : 1;
         persistState();
     }
 
@@ -160,9 +167,45 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         return mCardTitleLinesNum;
     }
 
-    public void setCartTitleLinesNum(int lines) {
+    public int getFocusPercent() {
+        return mFocusPercent;
+    }
+
+    public boolean isWatchedDimEnabled() {
+        return mWatchedDim;
+    }
+
+    public boolean isFocusInfoEnabled() {
+        return mFocusInfo;
+    }
+
+    public int getLayoutRevision() {
+        return mLayoutRevision;
+    }
+
+    public int getTextPercent() {
+        return mTextPercent;
+    }
+
+    public int getVideoColumns() {
+        return mVideoColumns;
+    }
+
+    public void setDisplayLayout(int textPercent, int columns) {
+        setDisplayLayout(textPercent, columns, mCardTitleLinesNum, mFocusPercent, mWatchedDim, mFocusInfo);
+    }
+
+    public void setDisplayLayout(int textPercent, int columns, int lines, int zoom, boolean dim, boolean info) {
+        mTextPercent = textPercent;
+        mVideoColumns = columns;
         mCardTitleLinesNum = lines;
-        persistState();
+        mIsCardMultilineTitleEnabled = lines > 1;
+        mFocusPercent = zoom;
+        mWatchedDim = dim;
+        mFocusInfo = info;
+        mLayoutRevision++;
+        onDataChange();
+        persistNow();
     }
 
     public float getVideoGridScale() {
@@ -171,9 +214,12 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     }
 
     public void setVideoGridScale(float scale) {
+        if (mVideoGridScale == scale && mVideoColumns == 0) return;
         mVideoGridScale = scale;
-
-        persistState();
+        mVideoColumns = 0;
+        mLayoutRevision++;
+        onDataChange();
+        persistNow();
     }
 
     public float getUIScale() {
@@ -181,9 +227,11 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     }
 
     public void setUIScale(float scale) {
+        if (mUIScale == scale) return;
         mUIScale = scale;
-
-        persistState();
+        mLayoutRevision++;
+        onDataChange();
+        persistNow();
     }
 
     public List<ColorScheme> getColorSchemes() {
@@ -434,7 +482,9 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         mIsCardMultilineTitleEnabled = Helpers.parseBoolean(split, 4, true);
         mChannelCategorySorting = Helpers.parseInt(split, 5, CHANNEL_SORTING_LAST_VIEWED);
         mPlaylistsStyle = Helpers.parseInt(split, 6, PLAYLISTS_STYLE_GRID);
-        mCardTitleLinesNum = Helpers.parseInt(split, 7, 1);
+        // Older profiles stored 1 even when multiline titles rendered two lines.
+        mCardTitleLinesNum = mIsCardMultilineTitleEnabled
+                ? Math.max(2, Math.min(4, Helpers.parseInt(split, 7, 2))) : 1;
         mIsCardTextAutoScrollEnabled = Helpers.parseBoolean(split, 8, true);
         mIsUploadsOldLookEnabled = Helpers.parseBoolean(split, 9, false);
         mIsUploadsAutoLoadEnabled = Helpers.parseBoolean(split, 10, true);
@@ -449,6 +499,14 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         mIsPinnedChannelRowsEnabled = Helpers.parseBoolean(split, 20, true);
         mCardPreviewType = Helpers.parseInt(split, 21, CARD_PREVIEW_DISABLED);
         mUiTweaks = Helpers.parseLong(split, 23, UI_TWEAK_DEFAULT);
+        mTextPercent = Helpers.parseInt(split, 24, 100);
+        if (mTextPercent < 75 || mTextPercent > 200) mTextPercent = 100;
+        mVideoColumns = Helpers.parseInt(split, 25, 0);
+        if (mVideoColumns < 3 || mVideoColumns > 8 || Build.VERSION.SDK_INT <= 19) mVideoColumns = 0;
+        mFocusPercent = Helpers.parseInt(split, 26, 110);
+        if (mFocusPercent < 100 || mFocusPercent > 130) mFocusPercent = 110;
+        mWatchedDim = Helpers.parseBoolean(split, 27, false);
+        mFocusInfo = Helpers.parseBoolean(split, 28, false);
 
         // Keep custom ordering but discard actions from unsupported services in restored profiles.
         mMenuItemsOrdered.retainAll(MENU_ITEM_DEFAULT_ORDER);
@@ -495,7 +553,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 mIsUploadsOldLookEnabled, mIsUploadsAutoLoadEnabled, mCardTextScrollSpeed, mMenuItems, mTopButtons,
                 null, null, mIsCardMultilineSubtitleEnabled, Helpers.mergeList(mMenuItemsOrdered),
                 mIsChannelsFilterEnabled, mIsChannelSearchBarEnabled, mIsPinnedChannelRowsEnabled, mCardPreviewType,
-                null, mUiTweaks));
+                null, mUiTweaks, mTextPercent, mVideoColumns, mFocusPercent, mWatchedDim, mFocusInfo));
     }
 
     public static class ColorScheme {
@@ -542,6 +600,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     @Override
     public void onProfileChanged() {
         restoreState();
+        mLayoutRevision++;
         onDataChange();
     }
 }

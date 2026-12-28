@@ -7,9 +7,7 @@ import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.KeyEvent;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 
@@ -46,18 +44,20 @@ public final class PhoneSearchFragment extends PhoneFeedFragment implements Sear
         input.setVisibility(View.VISIBLE);
         erase = view.findViewById(R.id.phone_clear);
         erase.setOnClickListener(v -> startSearch(null));
+        View voice = view.findViewById(R.id.phone_voice);
+        voice.setVisibility(View.VISIBLE);
+        voice.setOnClickListener(v -> startVoiceRecognition());
         search.setOnClickListener(v -> submit());
         filter(presenter::onSearchSettingsClicked);
-        input.setOnEditorActionListener((v, action, e) -> {
-            if (action != EditorInfo.IME_ACTION_SEARCH && (e == null || e.getKeyCode() != KeyEvent.KEYCODE_ENTER)) return false;
-            if (e == null || e.getAction() == KeyEvent.ACTION_DOWN) submit();
-            return true;
-        });
+        action.setContentDescription(getString(R.string.settings_search) + " · " + getString(R.string.content_type)
+                + " · " + getString(R.string.search_sorting));
+        submitOnEnter(input, this::submit);
         input.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable text) {
                 erase.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
+                voice.setVisibility(text.length() == 0 ? View.VISIBLE : View.GONE);
                 submitted = false;
                 presenter.disposeActions();
                 clear();
@@ -87,16 +87,16 @@ public final class PhoneSearchFragment extends PhoneFeedFragment implements Sear
         }
         input.removeCallbacks(suggest);
         submitted = true;
-        input.clearFocus();
-        requireContext().getSystemService(InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(), 0);
+        closeKeyboard(input);
         presenter.onSearch(query);
     }
 
     private void loadTags() {
         if (tags == null || submitted) return;
         String query = getSearchText();
-        tags.search(query, result -> {
-            if (getView() == null || submitted || !query.equals(getSearchText())) return;
+        MediaServiceSearchTagProvider provider = tags;
+        provider.search(query, result -> {
+            if (provider != tags || getView() == null || submitted || !query.equals(getSearchText())) return;
             suggestions.clear();
             if (result != null) {
                 for (Tag tag : result) {
@@ -130,9 +130,17 @@ public final class PhoneSearchFragment extends PhoneFeedFragment implements Sear
         }
     }
 
+    @Override public void showLoadError() {
+        super.showProgressBar(false);
+        if (submitted && feed.getItemCount() == 0) {
+            showMessage(getString(R.string.msg_cant_load_content), getString(R.string.phone_retry), this::submit);
+        }
+    }
+
     @Override public void clearSearchTags() { startSearch(null); }
 
     @Override public void removeSearchTag(Tag tag) {
+        if (submitted || !getSearchText().isEmpty()) return;
         suggestions.removeIf(row -> row.title.equals(tag.tag));
         feed.options(new ArrayList<>(suggestions));
     }
@@ -159,6 +167,7 @@ public final class PhoneSearchFragment extends PhoneFeedFragment implements Sear
     }
 
     @Override public void onDestroyView() {
+        tags = null;
         input.removeCallbacks(suggest);
         super.onDestroyView();
     }

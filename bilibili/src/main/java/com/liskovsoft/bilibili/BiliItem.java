@@ -17,6 +17,7 @@ public final class BiliItem implements MediaItem {
     private final String title;
     private String video, channel, playlist, author, image, badge, details, date;
     private String feedbackToken;
+    private String description, viewCount, likeCount;
     private String commentsKey;
     private boolean live, updated;
     private int index = -1, progress = -1, percent = -1, width, height;
@@ -128,6 +129,11 @@ public final class BiliItem implements MediaItem {
         if (item.author.isEmpty() && row.opt("author") instanceof String) item.author = clean(text(row, "author"));
         if (item.author.isEmpty()) item.author = clean(text(row, "author_name"));
         item.image = firstImage(row, "pic", "cover");
+        item.description = clean(text(row, "desc", "description", "intro"));
+        JSONObject stat = row.optJSONObject("stat");
+        if (stat == null) stat = row.optJSONObject("cnt_info");
+        item.viewCount = count(stat, row, "view", "play");
+        item.likeCount = count(stat, row, "like", "like");
         JSONObject dim = row.optJSONObject("dimension");
         if (dim != null) {
             item.width = dim.optInt("width");
@@ -161,6 +167,16 @@ public final class BiliItem implements MediaItem {
         }
         return item;
     }
+
+    private static String count(JSONObject stat, JSONObject row, String key, String fallback) {
+        String value = text(stat, key, fallback);
+        if (value.isEmpty()) value = text(row, fallback);
+        return value.matches("[0-9]{1,19}") ? value : null;
+    }
+
+    public String getDescription() { return description; }
+    public String getViewCount() { return viewCount; }
+    public String getLikeCount() { return likeCount; }
 
     static BiliItem live(JSONObject row) {
         String room = text(row, "roomid", "room_id");
@@ -216,6 +232,8 @@ public final class BiliItem implements MediaItem {
         item.video = id;
         item.channel = "pgc:" + text(season, "season_id");
         item.author = text(season, "title");
+        long published = episode.optLong("pub_time");
+        if (published > 0 && published < 10000000000L) item.published = published * 1000;
         item.details = item.author;
         item.image = firstImage(episode, "cover");
         if (item.image == null) item.image = firstImage(season, "cover");

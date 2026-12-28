@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.*
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.awt.Canvas
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
@@ -31,6 +32,20 @@ import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 
 private enum class ViewMode { NORMAL, THEATER, FULLSCREEN, MINI }
+
+internal fun seekDigit(key: Key): Int? = when (key) {
+    Key.Zero, Key.NumPad0 -> 0
+    Key.One, Key.NumPad1 -> 1
+    Key.Two, Key.NumPad2 -> 2
+    Key.Three, Key.NumPad3 -> 3
+    Key.Four, Key.NumPad4 -> 4
+    Key.Five, Key.NumPad5 -> 5
+    Key.Six, Key.NumPad6 -> 6
+    Key.Seven, Key.NumPad7 -> 7
+    Key.Eight, Key.NumPad8 -> 8
+    Key.Nine, Key.NumPad9 -> 9
+    else -> null
+}
 
 @Composable
 internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSession, icon: Painter) {
@@ -71,11 +86,14 @@ internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSessi
     }
     val activePlayer by rememberUpdatedState(session)
     fun shortcut(event: KeyEvent): Boolean {
-        if (event.type != KeyEventType.KeyDown || app.overlay != null) return false
+        if (event.type != KeyEventType.KeyDown || app.overlay != null ||
+            event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return false
         val player = activePlayer
         interact()
         when (event.key) {
             Key.Spacebar, Key.K -> player.pause()
+            Key.J -> player.seek(player.position - 10)
+            Key.L -> player.seek(player.position + 10)
             Key.DirectionLeft -> player.seek(player.position - if (event.isShiftPressed) 30 else 5)
             Key.DirectionRight -> player.seek(player.position + if (event.isShiftPressed) 30 else 5)
             Key.DirectionUp -> player.volume(app.settings.volume + 5)
@@ -87,7 +105,11 @@ internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSessi
             Key.D -> player.toggleDanmaku()
             Key.N -> player.next()
             Key.Escape -> if (mode == ViewMode.NORMAL) close() else mode(ViewMode.NORMAL)
-            else -> return false
+            else -> {
+                if (player.live || event.isShiftPressed) return false
+                val digit = seekDigit(event.key) ?: return false
+                player.seek(player.length * digit / 10)
+            }
         }
         return true
     }
@@ -209,50 +231,64 @@ internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSessi
 
 @Composable
 private fun PlaybackSidebar(session: PlaybackSession, chat: List<Danmaku>) {
-    var page by remember(session) { mutableIntStateOf(0) }
+    var page by remember { mutableIntStateOf(0) }
     var comments by remember(session) { mutableStateOf<String?>(null) }
-    val scroll = rememberScrollState()
+    LaunchedEffect(session) {
+        if (page != 2 || session.live || session.app.queue.isEmpty()) page = 0
+    }
     Column(Modifier.width(360.dp).fillMaxHeight().background(palette.panel).padding(13.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!session.live) {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Chip("簡介與選集", page == 0) { page = 0 }
                 if (comments != null) Chip("留言", page == 1) { page = 1 }
-                Chip("佇列", page == 2) { page = 2 }
+                val count = session.app.queue.size
+                Chip(if (count == 0) "佇列" else "佇列 ($count)", page == 2) { page = 2 }
             }
         }
         if (session.live) {
-            val state = rememberLazyListState()
-            Text("直播聊天室", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            LaunchedEffect(chat.lastOrNull()) {
-                if (chat.isNotEmpty()) state.scrollToItem(chat.lastIndex)
-            }
-            LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(chat) { entry ->
-                    Text(entry.authorName + "　" + entry.message, color = palette.muted, fontSize = 14.sp)
-                }
-            }
+            LiveChat(chat)
         } else if (page == 2) {
-            if (session.app.queue.isEmpty()) Text("播放佇列是空的", color = palette.muted)
-            LazyColumn {
-                items(session.app.queue) { entry ->
-                    Text(entry.title, Modifier.fillMaxWidth().actionSurface(entry.videoId == session.id) {
+            val queue = session.app.queue
+            if (queue.isEmpty()) Text("播放佇列是空的", color = palette.muted)
+            val next = queue.firstOrNull { !session.request.matches(it.videoId) }
+            LocalList(queue) { entry ->
+                val current = session.request.matches(entry.videoId)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(entry.title, Modifier.weight(1f).actionSurface(current) {
                         session.app.open(entry)
-                    }.padding(10.dp))
+                    }.padding(10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (!current && entry !== next) Tool(0xE893, "排在下一部") {
+                        session.app.enqueue(entry, next = true)
+                    }
+                    Tool(0xE711, "從佇列移除") { queue.remove(entry) }
                 }
             }
         } else if (session.plan != null) {
-            Box {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(end = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (page == 0) DetailPanel(session.app, session.id, session.title, false) {
-                        comments = it.commentsKey
-                        session.nextItem = it.nextVideo
-                    }
-                    else comments?.let { CommentPanel(session.app, it) }
+            key(session) {
+                if (page == 0) DetailPanel(session.app, session.id, session.title, false) {
+                    comments = it.commentsKey
+                    session.nextItem = it.nextVideo
                 }
-                VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                else comments?.let { CommentPanel(session.app, it) }
             }
+        }
+    }
+}
+
+@Composable
+internal fun LiveChat(chat: List<Danmaku>) {
+    val state = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("直播聊天室", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        if (state.canScrollBackward) Chip("回到最新") { scope.launch { state.scrollToItem(0) } }
+    }
+    LazyColumn(Modifier.fillMaxWidth(), state = state, reverseLayout = true,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Top)) {
+        item("latest") { Spacer(Modifier.height(1.dp)) }
+        items(chat.asReversed(), key = { it }) { entry ->
+            Text(entry.authorName + "　" + entry.message, color = palette.muted, fontSize = 14.sp)
         }
     }
 }
@@ -280,15 +316,21 @@ private fun Controls(session: PlaybackSession, mode: ViewMode, visible: Boolean,
     }
     Column(Modifier.fillMaxWidth().hoverable(interaction).padding(horizontal = 12.dp, vertical = if (mini) 0.dp else 6.dp)) {
         if (previewRequested && !mini) key(session) { SeekPreview(session.id, dragging, session.length) }
-        if (!mini || session.buffering) {
+        if (!mini || session.buffering || session.audioUnavailable) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(session.title, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
                 if (session.buffering) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text(status, Modifier.widthIn(max = 380.dp), color = palette.focus, fontSize = 13.sp, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                if (session.audioUnavailable && !session.buffering && !session.ended &&
+                    session.message.isEmpty() && app.notice.isEmpty()) {
+                    Chip("找不到音訊裝置，點此重試", icon = 0xE74F) { session.retryAudio() }
+                } else {
+                    Text(status, Modifier.widthIn(max = 380.dp), color = palette.focus, fontSize = 13.sp, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                }
             }
         }
+        PublicationTime(session.publishedMs)
         if (!mini && !session.live) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text(clockText((dragging?.toDouble() ?: session.position).toLong()), fontSize = 13.sp)
@@ -304,8 +346,9 @@ private fun Controls(session: PlaybackSession, mode: ViewMode, visible: Boolean,
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Tool(if (session.paused || session.ended) 0xE768 else 0xE769, "播放或暫停") { session.pause() }
-            if (!session.live) Tool(0xE893, "下一部") { session.next() }
-            Tool(if (session.muted || settings.volume == 0) 0xE74F else 0xE767, "靜音") { session.mute() }
+            if (session.canAdvance) Tool(0xE893, "下一部") { session.next() }
+            val silent = session.muted || settings.volume == 0
+            Tool(if (silent) 0xE74F else 0xE767, if (silent) "取消靜音" else "靜音") { session.mute() }
             if (!mini) {
                 if (!narrow || plan?.captions.isNullOrEmpty()) {
                     Slider(value = settings.volume.toFloat(), onValueChange = { session.volume(it.toInt()) },
@@ -344,7 +387,12 @@ private fun PlayerChoice(picker: MutableState<String?>, title: String, choices: 
         onPreviewKeyEvent = { event ->
             if (event.key == Key.Escape) { picker.value = null; true } else false
         }) {
-        Column(Modifier.fillMaxSize().background(palette.canvas).verticalScroll(rememberScrollState()).padding(14.dp),
+        val scroll = rememberScrollState()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        LaunchedEffect(selected) {
+            scroll.scrollTo(with(density) { ((selected - 3).coerceAtLeast(0) * 48).dp.roundToPx() })
+        }
+        Column(Modifier.fillMaxSize().background(palette.canvas).verticalScroll(scroll).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             choices.forEachIndexed { index, label ->
                 Row(Modifier.fillMaxWidth().actionSurface(index == selected) {

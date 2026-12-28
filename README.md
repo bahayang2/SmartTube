@@ -18,6 +18,8 @@ Build the universal APK from the current source using the steps below and instal
 
 Use the bottom navigation in portrait or the top navigation on wide landscape screens. Swipe across the categories, tap a video to play it or long-press for more options. Tap the video to show the controls. Double-tap the left or right half to go back or forward 10 seconds.
 
+Lists load more items automatically as you scroll. If a page fails to load, the current results stay visible. Tap the retry message at the bottom to continue. Pausing in the foreground brings up the playback controls. Tap the picture to hide or show them.
+
 ## Install on a TV
 
 1. Check that your device runs **Android 8.0 (API 26) or later**. The universal APK includes ARMv7, ARM64 and x86. Use a remote with a directional pad, OK and Back.

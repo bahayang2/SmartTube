@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.StringReader
@@ -77,7 +78,8 @@ private fun Post(app: AppState, post: BiliSocialFeed.Post, read: (BiliSocialArti
 internal fun SocialScreen(app: AppState, section: Section) {
     val revision = app.shelf.revision
     var article by remember { mutableStateOf<BiliSocialArticle?>(null) }
-    var cursor by remember(revision) { mutableStateOf("") }
+    val posts = remember(revision) { PageItems<BiliSocialFeed.Post> { it.id } }
+    val postScroll = key(revision) { rememberLazyListState() }
     var talker by remember { mutableStateOf<String?>(null) }
     var kind by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -106,12 +108,15 @@ internal fun SocialScreen(app: AppState, section: Section) {
                     }
                 }
             }
-            section == Section.POSTS -> Remote(cursor to revision, { BiliSocialFeed.load(cursor) }) { feed ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (cursor.isNotEmpty()) Chip("回到最新") { cursor = "" }
-                    if (feed.next.isNotBlank()) Chip("較早動態") { cursor = feed.next }
+            section == Section.POSTS -> key(revision) {
+                PagedColumn(posts, "", { cursor ->
+                    BiliSocialFeed.load(cursor).let { it.posts to it.next }
+                }, postScroll) { post ->
+                    Column(Modifier.fillMaxWidth().background(palette.surface, palette.corners).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Post(app, post) { article = it }
+                    }
                 }
-                key(cursor) { ReadingList(feed.posts) { post -> Post(app, post) { article = it } } }
             }
             else -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -143,7 +148,7 @@ internal fun SocialScreen(app: AppState, section: Section) {
 }
 
 @Composable
-internal fun TagsPanel(app: AppState) {
+internal fun TagsPanel(app: AppState, viewport: Dp) {
     Text("管理關注分組", fontSize = 21.sp, fontWeight = FontWeight.Bold)
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
@@ -173,10 +178,10 @@ internal fun TagsPanel(app: AppState) {
             Text("選擇要調整分組的 UP 主")
             var filter by remember { mutableStateOf("") }
             OutlinedTextField(filter, { filter = it }, singleLine = true, placeholder = { Text("篩選 UP 主") })
-            val results = following.filter { it.title.contains(filter, true) }
-            var limit by remember(filter) { mutableIntStateOf(40) }
-            results.take(limit).forEach { user -> Chip(user.title) { selected = user.channelId } }
-            if (results.size > limit) Chip("顯示更多") { limit += 40 }
+            key(filter) {
+                val results = remember(following) { following.filter { it.title.contains(filter, true) } }
+                LocalList(results, Modifier.heightIn(max = viewport)) { user -> Chip(user.title) { selected = user.channelId } }
+            }
         } else {
             Chip("返回分組", icon = 0xE72B) { selected = null }
             Text(following.firstOrNull { it.channelId == mid }?.title ?: mid, fontWeight = FontWeight.Bold)

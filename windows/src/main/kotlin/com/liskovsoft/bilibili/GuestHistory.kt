@@ -9,15 +9,28 @@ internal object GuestHistory {
     private const val LIMIT = 100
     private val storage by lazy { BiliPlatform("guest_history") }
 
+    private fun recent() = JSONArray(storage.getString("recent", "[]"))
+
     private fun records(): List<JSONObject> {
-        val rows = JSONArray(storage.getString("recent", "[]"))
+        val rows = recent()
         return (0 until minOf(LIMIT, rows.length())).mapNotNull { rows.optJSONObject(it) }
     }
 
     @Synchronized fun clear() = storage.putString("recent", null)
 
-    @Synchronized fun position(id: String): Double =
-        records().firstOrNull { it.optString("key") == id }?.optInt("progress")?.toDouble() ?: 0.0
+    @Synchronized fun remove(id: String) {
+        require(id.isNotBlank())
+        val rows = recent()
+        val kept = JSONArray()
+        for (i in 0 until rows.length()) {
+            if (rows.optJSONObject(i)?.optString("key") != id) kept.put(rows.get(i))
+        }
+        if (kept.length() != rows.length()) storage.putString("recent", kept.toString())
+    }
+
+    @Synchronized fun position(id: String, alias: String? = null): Double =
+        records().firstOrNull { it.optString("key").let { key -> key == id || key == alias } }
+            ?.optInt("progress")?.toDouble() ?: 0.0
 
     fun entry(id: String, info: StreamPlan, item: MediaItem?): JSONObject {
         val data = BiliVideoDetails.load(id)
@@ -38,12 +51,13 @@ internal object GuestHistory {
         return row
     }
 
-    @Synchronized fun save(entry: JSONObject, seconds: Int) {
+    @Synchronized fun save(entry: JSONObject, seconds: Int, alias: String? = null) {
         val key = entry.getString("key")
         val latest = JSONObject(entry.toString()).put("progress", seconds)
         val rows = JSONArray().put(latest)
         for (item in records()) {
-            if (item.optString("key") == key) {
+            val previous = item.optString("key")
+            if (previous == key || previous == alias) {
                 if (latest.optString("cover").isBlank()) latest.put("cover", item.optString("cover"))
             } else if (rows.length() < LIMIT) rows.put(item)
         }

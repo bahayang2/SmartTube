@@ -2,6 +2,7 @@ package com.liskovsoft.bilibili
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -9,10 +10,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.rememberDialogState
+import com.liskovsoft.mediaserviceinterfaces.data.CommentItem
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,6 +52,7 @@ internal fun OverlayWindow(app: AppState, mode: Overlay) = key(mode) {
         mode === Overlay.Qr || mode === Overlay.Pairing -> 565.dp
         mode is Overlay.Link -> 615.dp
         mode === Overlay.Login || mode === Overlay.Web -> 340.dp
+        mode is Overlay.Prompt && mode.initial == null -> 270.dp
         else -> 500.dp
     })
     DialogWindow(onCloseRequest = { app.dismiss() }, state = size, title = "SmartTube · Bilibili",
@@ -60,8 +64,10 @@ internal fun OverlayWindow(app: AppState, mode: Overlay) = key(mode) {
         }) {
         DesktopTheme(themes[app.settings.theme]) {
             val scroll = rememberScrollState()
-            Box(Modifier.fillMaxSize().background(palette.canvas)) {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(24.dp),
+            val ownScroll = mode is Overlay.Thread || mode is Overlay.Detail
+            BoxWithConstraints(Modifier.fillMaxSize().background(palette.canvas)) {
+                val viewport = maxHeight
+                Column(Modifier.fillMaxSize().then(if (ownScroll) Modifier else Modifier.verticalScroll(scroll)).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     when (mode) {
                         Overlay.Accounts -> AccountPanel(app)
@@ -70,14 +76,14 @@ internal fun OverlayWindow(app: AppState, mode: Overlay) = key(mode) {
                         Overlay.Login, Overlay.Qr, Overlay.Web -> LoginPanel(app, mode)
                         is Overlay.Prompt -> PromptPanel(app, mode)
                         is Overlay.Save -> SavePanel(app, mode.id)
-                        is Overlay.Thread -> CommentPanel(app, mode.key)
-                        is Overlay.Detail -> DetailPanel(app, mode.id, mode.title)
-                        Overlay.Tags -> TagsPanel(app)
+                        is Overlay.Thread -> Box(Modifier.weight(1f)) { CommentPanel(app, mode.key) }
+                        is Overlay.Detail -> Box(Modifier.weight(1f)) { DetailPanel(app, mode.id, mode.title) }
+                        Overlay.Tags -> TagsPanel(app, viewport)
                     }
                     if (app.updating) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (app.notice.isNotEmpty()) Text(app.notice, color = palette.focus)
                 }
-                VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                if (!ownScroll) VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }
         }
     }
@@ -161,6 +167,26 @@ internal fun DetailPanel(app: AppState, id: String, fallback: String, includeCom
                          onDetails: (BiliMetadata) -> Unit = {}) {
     Remote(id, { BiliMetadata.load(id) }) { details ->
         LaunchedEffect(details) { onDetails(details) }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val viewport = maxHeight
+            val comments = details.commentsKey
+            if (includeComments && comments != null) {
+                CommentPanel(app, comments) { VideoInfo(app, details, id, fallback, true, viewport) }
+            } else {
+                val scroll = rememberScrollState()
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(end = 10.dp)) {
+                    VideoInfo(app, details, id, fallback, includeComments, viewport)
+                }
+                VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoInfo(app: AppState, details: BiliMetadata, id: String, fallback: String,
+                      includeComments: Boolean, viewport: Dp) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(fallback.ifBlank { details.title.orEmpty() }, fontSize = 19.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
         val author = details.author.orEmpty()
         val mid = details.channelId
@@ -204,19 +230,11 @@ internal fun DetailPanel(app: AppState, id: String, fallback: String, includeCom
             if (!group.mediaItems.isNullOrEmpty()) {
                 Text(group.title.orEmpty(), fontWeight = FontWeight.Bold, color = palette.focus)
                 val entries = group.mediaItems.orEmpty()
-                val pageSize = 24
-                var page by remember(group) {
-                    mutableIntStateOf(entries.indexOfFirst { it.videoId == id }.coerceAtLeast(0) / pageSize)
-                }
-                if (entries.size > pageSize) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (page > 0) Chip("上一頁") { page-- }
-                        Text((page + 1).toString() + " / " + (entries.lastIndex / pageSize + 1), fontSize = 13.sp)
-                        if ((page + 1) * pageSize < entries.size) Chip("下一頁") { page++ }
-                    }
-                }
-                entries.subList(page * pageSize, minOf(entries.size, (page + 1) * pageSize)).forEach { entry ->
-                    Row(Modifier.fillMaxWidth().actionSurface(entry.videoId == id, palette.surface) { app.open(entry) }
+                val selected = entries.firstOrNull()?.videoId?.takeIf { it.startsWith("$id:") } ?: id
+                val start = remember(group, selected) { entries.indexOfFirst { it.videoId == selected }.coerceAtLeast(0) }
+                val followedByContent = includeComments || group !== details.suggestions.orEmpty().lastOrNull()
+                LocalList(entries, Modifier.heightIn(max = if (followedByContent) viewport * 0.6f else viewport), start) { entry ->
+                    Row(Modifier.fillMaxWidth().actionSurface(entry.videoId == selected, palette.surface) { app.open(entry) }
                         .padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Glyph(0xE768, 14, palette.focus)
                         Text(entry.title.orEmpty(), fontSize = 14.sp, maxLines = 2)
@@ -224,15 +242,15 @@ internal fun DetailPanel(app: AppState, id: String, fallback: String, includeCom
                 }
             }
         }
-        if (includeComments) details.commentsKey?.let { CommentPanel(app, it) }
     }
 }
 
 @Composable
-internal fun CommentPanel(app: AppState, rootKey: String) {
+internal fun CommentPanel(app: AppState, rootKey: String, info: (@Composable () -> Unit)? = null) {
     var thread by remember(rootKey) { mutableStateOf<String?>(null) }
-    var key by remember(rootKey, thread) { mutableStateOf(thread ?: rootKey) }
     var revision by remember { mutableIntStateOf(0) }
+    val main = remember(rootKey, revision) { PageItems<CommentItem> { it.id } }
+    val mainScroll = key(rootKey, revision) { rememberLazyListState() }
     fun compose(quote: String, selected: String?) {
         if (!signIn.isSigned) { app.login(); return }
         val root = thread ?: selected ?: rootKey
@@ -240,36 +258,42 @@ internal fun CommentPanel(app: AppState, rootKey: String) {
             app.edit(done = { revision++ }) { BiliInteraction().comment(root, selected, text) }
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (thread == null) "留言" else "回覆", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        if (thread == null) Chip("寫留言") { compose("", null) }
-        else Chip("返回留言") { thread = null }
-        Tool(0xE72C, "重新整理留言") { revision++ }
+    val toolbar: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (thread == null) "留言" else "回覆", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            if (thread == null) Chip("寫留言") { compose("", null) }
+            else Chip("返回留言") { thread = null }
+            Tool(0xE72C, "重新整理留言") { revision++ }
+        }
     }
-    Remote(key to revision, { BiliCommentPage.load(key) }) { group ->
-        if (group.comments.isNullOrEmpty()) Text("目前沒有留言", color = palette.muted)
-        group.comments.orEmpty().forEach { comment ->
-            val target = comment.nestedCommentsKey
-            Column(Modifier.fillMaxWidth().background(palette.surface, palette.small).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(comment.authorName.orEmpty(), fontSize = 14.sp, color = palette.focus, fontWeight = FontWeight.SemiBold)
-                SelectionContainer { Text(comment.message.orEmpty(), fontSize = 14.sp, lineHeight = 22.sp) }
-                if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Chip("讚 " + comment.likeCount.orEmpty(), comment.isLiked) {
-                        app.edit(done = { revision++ }) {
-                            BiliActions().toggleCommentLike(target)
-                            "已更新留言按讚狀態"
+    val header: (@Composable () -> Unit)? = if (thread != null || info == null) null else {
+        { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { info(); toolbar() } }
+    }
+    key(rootKey, thread, revision) {
+        val pages = if (thread == null) main else remember { PageItems<CommentItem> { it.id } }
+        val scroll = if (thread == null) mainScroll else rememberLazyListState()
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (header == null) toolbar()
+            PagedColumn(pages, thread ?: rootKey, { cursor ->
+                BiliCommentPage.load(cursor).let { it.comments.orEmpty() to it.nextCommentsKey }
+            }, scroll, "目前沒有留言", header) { comment ->
+                val target = comment.nestedCommentsKey
+                Column(Modifier.fillMaxWidth().background(palette.surface, palette.small).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(comment.authorName.orEmpty(), fontSize = 14.sp, color = palette.focus, fontWeight = FontWeight.SemiBold)
+                    SelectionContainer { Text(comment.message.orEmpty(), fontSize = 14.sp, lineHeight = 22.sp) }
+                    if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Chip("讚 " + comment.likeCount.orEmpty(), comment.isLiked) {
+                            app.edit(done = { revision++ }) {
+                                BiliActions().toggleCommentLike(target)
+                                "已更新留言按讚狀態"
+                            }
                         }
+                        Chip("回覆") { compose(comment.authorName.orEmpty() + "：" + comment.message.orEmpty().take(100), target) }
+                        if (thread == null && comment.replyCount != null) Chip("查看 ${comment.replyCount} 則") { thread = target }
                     }
-                    Chip("回覆") { compose(comment.authorName.orEmpty() + "：" + comment.message.orEmpty().take(100), target) }
-                    if (thread == null && comment.replyCount != null) Chip("查看 ${comment.replyCount} 則") { thread = target }
                 }
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val first = thread ?: rootKey
-            if (key != first) Chip("回到第一頁") { key = first }
-            group.nextCommentsKey?.let { next -> Chip("下一頁") { key = next } }
         }
     }
 }

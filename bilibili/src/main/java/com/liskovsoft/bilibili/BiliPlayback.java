@@ -37,6 +37,8 @@ public final class BiliPlayback implements MediaItemFormatInfo {
     private final String title, author, channel, description, views;
     private final long startMs;
     final long resumeMs;
+    final long publishedMs;
+    final String firstPartAlias;
 
     public static MediaItemFormatInfo resolve(String videoId) {
         if (videoId != null && videoId.matches("live:[1-9][0-9]*")) {
@@ -86,6 +88,11 @@ public final class BiliPlayback implements MediaItemFormatInfo {
 
     private BiliPlayback(BiliVideoDetails video, JSONObject play, List<MediaSubtitle> subtitles, long progress) {
         id = video.id;
+        long published = video.episode != null ? video.episode.optLong("pub_time") : video.view.optLong("pubdate");
+        publishedMs = published > 0 && published < 10000000000L ? published * 1000 : 0;
+        firstPartAlias = video.index == 0
+                ? (id.equals(video.bvid) ? video.bvid + ":" + video.cid : video.bvid)
+                : null;
         JSONObject dash = play.optJSONObject("dash");
         if (dash == null) throw new IllegalStateException("缺少 DASH 資料");
         long length = play.optLong("timelength");
@@ -127,6 +134,7 @@ public final class BiliPlayback implements MediaItemFormatInfo {
             throw new IllegalStateException("直播間目前未開播");
         }
         this.id = id;
+        firstPartAlias = null;
         hls = liveUrl(room.optJSONObject("playurl_info"), available);
         startMs = room.optLong("live_time") * 1000L;
         channel = room.optString("uid", null);
@@ -134,6 +142,7 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         author = description = views = null;
         durationMs = -1;
         resumeMs = 0;
+        publishedMs = 0;
         formats = Collections.emptyList();
         subtitles = Collections.emptyList();
         mpd = null;

@@ -13,6 +13,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
+import com.liskovsoft.smartyoutubetv2.common.misc.DisplayLayoutDialog;
+import com.liskovsoft.smartyoutubetv2.common.misc.VideoFilters;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 
 import java.util.ArrayList;
@@ -44,6 +46,16 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
     public void show() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
+        if (Build.VERSION.SDK_INT > 19) {
+            settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.display_layout), option -> {
+                settingsPresenter.closeDialog();
+                DisplayLayoutDialog.show(getContext());
+            }));
+            settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.video_filters), option -> {
+                settingsPresenter.closeDialog();
+                VideoFilters.show(getContext());
+            }));
+        }
         appendTopButtonsCategory(settingsPresenter);
         appendColorScheme(settingsPresenter);
         if (Build.VERSION.SDK_INT > 19) {
@@ -51,7 +63,6 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         }
         appendCardPreviews(settingsPresenter);
         appendCardStyle(settingsPresenter);
-        //appendCardTitleLines(settingsPresenter);
         appendChannelSortingCategory(settingsPresenter);
         //appendPlaylistsCategoryStyle(settingsPresenter);
         appendScaleUI(settingsPresenter);
@@ -138,18 +149,6 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         settingsPresenter.appendCheckedCategory(getContext().getString(R.string.cards_style), options);
     }
 
-    private void appendCardTitleLines(AppDialogPresenter settingsPresenter) {
-        List<OptionItem> options = new ArrayList<>();
-
-        for (int linesNum : new int[] {1, 2, 3, 4}) {
-            options.add(UiOptionItem.from(String.format("%s", linesNum),
-                    optionItem -> mMainUIData.setCartTitleLinesNum(linesNum),
-                    linesNum == mMainUIData.getCardTitleLinesNum()));
-        }
-
-        settingsPresenter.appendRadioCategory(getContext().getString(R.string.card_title_lines_num), options);
-    }
-
     private void appendChannelSortingCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
 
@@ -186,10 +185,7 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
 
         for (float scale : new float[] {0.4f, 0.5f, 0.6f, 0.65f, 0.7f, 0.75f, 0.8f, 0.85f, 0.9f, 0.95f, 1.0f, 1.05f, 1.1f, 1.15f, 1.2f, 1.25f, 1.3f, 1.35f, 1.4f}) {
             options.add(UiOptionItem.from(String.format("%sx", scale),
-                    optionItem -> {
-                        mMainUIData.setUIScale(scale);
-                        mRestartApp = true;
-                    },
+                    optionItem -> mMainUIData.setUIScale(scale),
                     Helpers.floatEquals(scale, mMainUIData.getUIScale())));
         }
 
@@ -213,10 +209,7 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
 
         for (float scale : new float[] {0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.1f, 1.2f, 1.25f, 1.3f, 1.35f, 1.4f, 1.5f}) {
             options.add(UiOptionItem.from(String.format("%sx", scale),
-                    optionItem -> {
-                        mMainUIData.setVideoGridScale(scale);
-                        mRestartApp = true;
-                    },
+                    optionItem -> mMainUIData.setVideoGridScale(scale),
                     Helpers.floatEquals(scale, mMainUIData.getVideoGridScale())));
         }
 

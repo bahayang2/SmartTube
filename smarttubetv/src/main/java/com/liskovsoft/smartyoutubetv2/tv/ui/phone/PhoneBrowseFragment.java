@@ -22,6 +22,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -42,7 +43,9 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
     private BrowseSection selected;
     private LinearLayout nav, tabs;
     private HorizontalScrollView tabScroll;
+    private View sectionMenu;
     private Video pending;
+    private float textScale = 1f;
 
     @Override public void onViewCreated(@NonNull View view, Bundle state) {
         super.onViewCreated(view, state);
@@ -55,6 +58,10 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
         back.setContentDescription(getString(R.string.header_home));
         back.setOnClickListener(v -> goHome());
         action.setOnClickListener(v -> presenter.refresh(false));
+        sectionMenu = view.findViewById(R.id.phone_section_menu);
+        sectionMenu.setOnClickListener(v -> {
+            if (selected != null) presenter.onSectionLongPressed(selected.getId());
+        });
         presenter = BrowsePresenter.instance(requireContext());
         bind(presenter, this);
     }
@@ -103,11 +110,19 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
         if (getView() != null) renderNavigation();
     }
 
+    @Override void onTextScaleChanged(float scale) {
+        textScale = scale;
+        renderNavigation();
+    }
+
     private void renderNavigation() {
         if (selected == null) return;
         Configuration config = getResources().getConfiguration();
         boolean wide = config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.screenWidthDp >= 540;
         int current = destination(selected.getId());
+        boolean hasMenu = selected.getType() != BrowseSection.TYPE_ERROR &&
+                selected.getId() != SidebarService.MANAGE_SEARCH && !(selected instanceof SidebarService.SearchSection);
+        sectionMenu.setVisibility(hasMenu ? View.VISIBLE : View.GONE);
         title.setText(current == HOME ? R.string.phone_brand : LABELS[current]);
         nav.removeAllViews();
         tabs.removeAllViews();
@@ -116,7 +131,7 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
             if (section == null) continue;
             TextView button = button(section, i == current);
             button.setText(LABELS[i]);
-            button.setTextSize(12);
+            button.setTextSize(12 * Math.min(1.25f, textScale));
             button.setMinHeight(dp(button, wide ? 48 : 62));
             if (wide) button.setPadding(0, 0, 0, 0);
             button.setCompoundDrawablePadding(dp(button, wide ? 1 : 3));
@@ -143,7 +158,7 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
             int space = dp(tab, 10);
             tab.setPaddingRelative(space, active ? dp(tab, 7) : 0, space, 0);
             tab.setCompoundDrawablePadding(dp(tab, 4));
-            tab.setTextSize(active ? 17 : 15);
+            tab.setTextSize((active ? 17 : 15) * textScale);
             if (active) {
                 GradientDrawable line = new GradientDrawable();
                 line.setColor(tab.getCurrentTextColor());
@@ -189,6 +204,10 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
     @Override public void removeAllSections() {
         sections.clear();
         selected = null;
+        pending = null;
+        sectionMenu.setVisibility(View.GONE);
+        nav.setVisibility(View.GONE);
+        tabScroll.setVisibility(View.GONE);
         clear();
     }
 
@@ -209,16 +228,27 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
         if (group.getSection() != null && group.getSection() != selected) return;
         if (group.getAction() == VideoGroup.ACTION_SYNC || group.getAction() == VideoGroup.ACTION_REMOVE
                 || group.getAction() == VideoGroup.ACTION_REMOVE_AUTHOR) {
-            if (!isEmpty()) feed.update(group);
+            if (isEmpty()) return;
+            feed.update(group);
+            if (isEmpty()) showEmptySection();
             return;
         }
         if (group.getAction() == VideoGroup.ACTION_REPLACE && group.getPosition() <= 0) clear();
         hideEmpty();
         feed.update(group);
-        if (pending != null) feed.scrollTo(pending);
+        // Local grids don't get the presenter's network completion/empty callback.
+        if (isEmpty() && selected != null && (selected.getId() == MediaGroup.TYPE_PLAYBACK_QUEUE ||
+                selected.getId() == MediaGroup.TYPE_BLOCKED_CHANNELS)) showEmptySection();
+        if (pending != null) selectSectionItem(pending);
+    }
+
+    private void showEmptySection() {
+        showMessage(getString(R.string.section_is_empty), getString(R.string.refresh_section),
+                () -> presenter.refresh(false));
     }
 
     @Override public void updateSection(SettingsGroup group) {
+        if (group.getCategory() != null && group.getCategory() != selected) return;
         hideEmpty();
         feed.options(group.getItems());
         feed.scrollTo(group.selectedPosition);
@@ -230,7 +260,9 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
 
     @Override public void clearSection(BrowseSection section) { if (section == selected) clear(); }
     @Override public void selectSectionItem(int index) { feed.scrollTo(index); }
-    @Override public void selectSectionItem(Video item) { pending = item; feed.scrollTo(item); }
+    @Override public void selectSectionItem(Video item) {
+        pending = feed.scrollTo(item) ? null : item;
+    }
     @Override public boolean isEmpty() { return feed.getItemCount() == 0; }
     @Override public void focusOnContent() { list.requestFocus(); }
     @Override public void updateBadge() { renderNavigation(); }

@@ -1,6 +1,8 @@
 package com.liskovsoft.bilibili
 
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.*
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
@@ -21,10 +23,19 @@ internal class DeskSettings {
     var hardware by mutableStateOf(read("hardware", true))
     var danmaku by mutableStateOf(read("danmaku", true))
     var autoplay by mutableStateOf(read("autoplay", false))
-    var compact by mutableStateOf(read("compact", false))
+    private fun scale(key: String, fallback: Int) =
+        prefs.getString(key, "").toIntOrNull()?.coerceIn(75, 200) ?: fallback
+    var thumbnailPercent by mutableIntStateOf(scale("thumbnailPercent", if (read("compact", false)) 80 else 100))
+    var cardTextPercent by mutableIntStateOf(scale("cardTextPercent", 100))
+    var titleLines by mutableIntStateOf(prefs.getString("titleLines", "2").toIntOrNull()?.coerceIn(1, 4) ?: 2)
+    var largeSidebar by mutableStateOf(read("largeSidebar", false))
+    var dimWatched by mutableStateOf(read("dimWatched", false))
+    var focusInfo by mutableStateOf(read("focusInfo", false))
+    var focusPercent by mutableIntStateOf(prefs.getString("focusPercent", "100").toIntOrNull()?.coerceIn(100, 130) ?: 100)
+    var videoFilters by mutableStateOf(DesktopVideoFilters.decode(prefs.getString("video_filters", "[]")))
     var volume by mutableIntStateOf(prefs.getString("volume", "50").toIntOrNull()?.coerceIn(0, 100) ?: 50)
     var resolution by mutableIntStateOf(prefs.getString("resolution", "1080").toIntOrNull() ?: 1080)
-    var speed by mutableStateOf(prefs.getString("speed", "1").toDoubleOrNull()?.takeIf { it in 0.25..3.0 } ?: 1.0)
+    var speed by mutableStateOf(prefs.getString("speed", "1").toDoubleOrNull()?.takeIf { it in speeds } ?: 1.0)
 
     init {
         BiliSearch.setHistoryEnabled(history)
@@ -32,6 +43,19 @@ internal class DeskSettings {
 
     fun save(key: String, value: Any) {
         prefs.putString(key, value.toString())
+    }
+
+    fun shortcuts(owner: String) = DesktopSearchShortcuts(owner, prefs.getString(DesktopSearchShortcuts.key(owner), ""))
+
+    fun saveShortcuts(before: DesktopSearchShortcuts, queries: List<String>, owner: String) {
+        val key = DesktopSearchShortcuts.key(owner)
+        // BiliPlatform caches reads per instance. Compare and write under its shared monitor.
+        synchronized(BiliPlatform::class.java) {
+            check(before.owner == owner && BiliPlatform("desktop").getString(key, "") == before.original) {
+                "清單已變更，請再試一次"
+            }
+            save(key, queries.joinToString("\n"))
+        }
     }
 }
 
@@ -50,26 +74,49 @@ internal sealed interface Overlay {
     data object Tags : Overlay
 }
 
-internal class Shelf(val page: Page) {
+internal class Shelf(val page: Page, initialFilters: DesktopVideoFilters = DesktopVideoFilters.NONE,
+                     val shortcut: Boolean = false) {
     val grid = LazyGridState()
+    val pages = PageItems<MediaItem> { it.identity() }
     var groups by mutableStateOf<List<MediaGroup>>(emptyList())
-    var items by mutableStateOf<List<MediaItem>>(emptyList())
-    var cursor by mutableStateOf<MediaGroup?>(null)
-    var error by mutableStateOf("")
-    var loading by mutableStateOf(false)
-    var started = false
+    private var filters by mutableStateOf(initialFilters)
+    private val visible = mutableStateListOf<MediaItem>()
+    private var filteredPages by mutableIntStateOf(0)
+    val items get() = if (filters.enabled) visible else pages.items
+    val filteredEmpty get() = items.isEmpty() && pages.items.isNotEmpty()
+    val paused get() = more && filteredPages >= 5
+    var cursor: MediaGroup? = null
+    var started by mutableStateOf(false)
     var revision by mutableIntStateOf(0)
-    val more get() = cursor?.nextPageKey != null
+    val more get() = pages.next != null
+
+    fun applyFilters(next: DesktopVideoFilters) {
+        if (filters === next) return
+        filters = next
+        filteredPages = 0
+        visible.clear()
+        if (filters.enabled) visible.addAll(pages.items.filterNot(filters::hides))
+        if (pages.initialized) grid.requestScrollToItem(0)
+    }
+
+    fun removeHistory(id: String) {
+        pages.items.removeAll { it.videoId == id }
+        visible.removeAll { it.videoId == id }
+    }
 
     fun accept(blocks: List<MediaGroup>, append: Boolean) {
         if (!append) groups = blocks
         val group = blocks.singleOrNull()
-        val added = group?.mediaItems.orEmpty()
-        items = if (append) {
-            val keys = items.mapTo(HashSet()) { it.identity() }
-            items + added.filter { keys.add(it.identity()) }
-        } else added
-        cursor = group?.takeUnless { append && it.nextPageKey == cursor?.nextPageKey }
+        // Deduplicate and detect stuck cursors on raw pages, not on locally filtered results.
+        val start = if (append) pages.items.size else 0
+        pages.accept(group?.mediaItems.orEmpty(), group?.nextPageKey, append)
+        cursor = group?.takeIf { more }
+        if (!filters.enabled) return
+        if (!append) visible.clear()
+        val fresh = pages.items.subList(start, pages.items.size).filterNot(filters::hides)
+        visible.addAll(fresh)
+        // As on Android, try four more pages. Keep the cursor for an explicit continuation.
+        filteredPages = if (fresh.isNotEmpty()) 0 else if (!append || filteredPages >= 5) 1 else filteredPages + 1
     }
 }
 
@@ -82,14 +129,22 @@ internal class AppState {
     val handoff = DesktopHandoff(this)
     val queue = mutableStateListOf<MediaItem>()
     private val backstack = ArrayDeque<Shelf>()
-    var shelf by mutableStateOf(Shelf(Page()))
+    fun previewVideo() = backstack.asReversed().firstNotNullOfOrNull { shelf ->
+        shelf.items.firstOrNull { !it.videoId.isNullOrBlank() }
+    } ?: queue.firstOrNull()
+    var shelf by mutableStateOf(Shelf(Page(), settings.videoFilters))
         private set
     var canGoBack by mutableStateOf(false)
-    var search by mutableStateOf("")
+    val searchField = TextFieldState()
+    var search: String
+        get() = searchField.text.toString()
+        set(value) { searchField.setTextAndPlaceCursorAtEnd(value) }
     var overlay by mutableStateOf<Overlay?>(null)
     var playing by mutableStateOf<PlayRequest?>(null)
     var account by mutableStateOf<Account?>(signIn.selectedAccount, referentialEqualityPolicy())
     var accountEpoch by mutableIntStateOf(0)
+    var shortcuts by mutableStateOf(settings.shortcuts(signIn.mid()))
+        private set
     var notice by mutableStateOf("")
     var updating by mutableStateOf(false)
     private var noticeJob: Job? = null
@@ -124,6 +179,7 @@ internal class AppState {
         account = selected
         watchExpiration()
         accountEpoch++
+        shortcuts = settings.shortcuts(signIn.mid())
         overlay = null
         playing = null
         queue.clear()
@@ -145,6 +201,21 @@ internal class AppState {
     }
 
     fun persist(key: String, value: Any) = writeLocal { settings.save(key, value) }
+
+    fun saveShortcuts(before: DesktopSearchShortcuts, queries: List<String>) {
+        if (before !== shortcuts || before.owner != signIn.mid()) {
+            notify("清單已變更，請再試一次")
+            return
+        }
+        writeLocal({
+            if (shortcuts.owner == before.owner) shortcuts = settings.shortcuts(before.owner)
+        }) { settings.saveShortcuts(before, queries, signIn.mid()) }
+    }
+
+    fun setVideoFilters(filters: DesktopVideoFilters) {
+        settings.videoFilters = filters
+        persist("video_filters", filters.encode())
+    }
 
     private fun writeLocal(done: (() -> Unit)? = null, write: () -> Unit) {
         lastWrite = scope.launch(writes) {
@@ -182,6 +253,20 @@ internal class AppState {
         }
     }
 
+    fun removeGuestHistory(item: MediaItem) {
+        val id = item.videoId?.takeIf { it.isNotBlank() } ?: return
+        if (account != null || shelf.page.section != Section.HISTORY) return
+        val warning = if (playing?.matches(id) == true) "正在播放的影片可能再次加入紀錄。" else ""
+        overlay = Overlay.Prompt("移除這筆訪客紀錄", "「${item.title}」\n只會移除此影片在本機的觀看紀錄與進度。$warning", "移除") {
+            writeLocal({
+                if (account == null && shelf.page.section == Section.HISTORY) {
+                    if (shelf.pages.loading) refresh() else shelf.removeHistory(id)
+                }
+                notify("已移除這筆訪客紀錄")
+            }) { GuestHistory.remove(id) }
+        }
+    }
+
     fun login(target: Page? = null) {
         pendingPage = target
         overlay = Overlay.Login
@@ -193,12 +278,24 @@ internal class AppState {
         overlay = null
     }
 
+    fun openShortcut(query: String) {
+        if (shortcuts.owner != signIn.mid() || query !in shortcuts.queries) return
+        resolvingLink?.cancel()
+        search = query
+        navigate(Page(Section.SEARCH, query, "搜尋「$query」"), replace = false, shortcut = true)
+    }
+
     fun go(page: Page, replace: Boolean = false) {
+        val refining = replace && shelf.shortcut && page.section == Section.SEARCH && page.key == shelf.page.key
+        navigate(page, replace, shortcut = refining)
+    }
+
+    private fun navigate(page: Page, replace: Boolean, shortcut: Boolean) {
         if (page.loginRequired && !signIn.isSigned) {
             login(page)
             return
         }
-        if (page == shelf.page) {
+        if (page == shelf.page && shortcut == shelf.shortcut) {
             refresh()
             return
         }
@@ -206,16 +303,17 @@ internal class AppState {
             if (backstack.size >= 12) backstack.removeFirst()
             backstack.addLast(shelf)
         }
-        switch(Shelf(page))
+        switch(Shelf(page, shortcut = shortcut))
     }
 
     private fun switch(next: Shelf) {
-        if (shelf.loading) {
-            shelf.loading = false
-            if (shelf.items.isEmpty()) shelf.started = false
+        if (shelf.pages.loading) {
+            shelf.pages.loading = false
+            if (shelf.cursor == null) shelf.started = false
         }
         loading?.cancel()
         resolvingLink?.cancel()
+        next.applyFilters(settings.videoFilters)
         shelf = next
         if (next.page.section == Section.HISTORY && account == null) next.started = false
         canGoBack = backstack.isNotEmpty()
@@ -231,34 +329,52 @@ internal class AppState {
         }
     }
 
+    fun scrollToTop(): Boolean {
+        val grid = shelf.grid
+        if (!grid.canScrollBackward) return false
+        scope.launch { grid.scrollToItem(0) }
+        return true
+    }
+
     fun refresh() {
         val current = shelf
         loading?.cancel()
         current.started = false
-        current.loading = false
+        current.pages.loading = false
         current.revision++
     }
 
-    fun load(append: Boolean = false) {
-        val current = shelf
-        if (current.loading || (append && !current.more) || (!append && current.started)) return
+    fun load(current: Shelf, append: Boolean = false) {
+        val pages = current.pages
+        if (current !== shelf || pages.loading || (append && (!current.started || current.cursor == null)) ||
+            (!append && current.started)) return
         val owner = signIn.currentSession()
         current.started = true
-        current.loading = true
-        current.error = ""
+        pages.loading = true
+        pages.error = ""
+        if (!append) current.cursor = null
         val last = current.cursor
         loading = scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
-                    if (append) listOfNotNull(content.continueGroup(last)) else current.page.load()
+                    when {
+                        append -> listOfNotNull(content.continueGroup(last))
+                        current.shortcut -> with(current.page) {
+                            // Match Page.load's tabs and filters, without recording sidebar visits.
+                            val options = if (tab != 0) searchKinds[tab].value
+                                else searchOrders[order].value or searchDates[date].value or searchDurations[duration].value
+                            content.getSearch(key, options)
+                        }
+                        else -> current.page.load()
+                    }
                 }
                 if (current !== shelf || signIn.currentSession() !== owner) return@launch
                 current.accept(result, append)
-                if (!append) current.grid.scrollToItem(0)
+                if (!append) current.grid.requestScrollToItem(0)
             } catch (failure: Exception) {
-                current.error = failure.displayMessage()
+                pages.error = failure.displayMessage()
             } finally {
-                if (isActive) current.loading = false
+                if (isActive) pages.loading = false
             }
         }
     }
@@ -303,19 +419,23 @@ internal class AppState {
         playing = request
     }
 
-    fun enqueue(item: MediaItem) {
-        if (queue.none { it.videoId == item.videoId }) {
+    fun queuedItem(id: String): MediaItem? {
+        val current = playing?.takeIf { it.matches(id) }
+        return queue.firstOrNull { it.videoId == id || current?.matches(it.videoId) == true }
+    }
+
+    fun enqueue(item: MediaItem, next: Boolean = false) {
+        val id = item.videoId?.takeIf { it.isNotBlank() } ?: return
+        if (next) {
+            val current = playing
+            if (current?.matches(id) == true) { notify("這部影片正在播放"); return }
+            queue.removeAll { it.videoId == id }
+            queue.add(if (current?.matches(queue.firstOrNull()?.videoId) == true) 1 else 0, item)
+            notify(if (playing == null) "已移到佇列最前面" else "已排在下一部")
+        } else if (queuedItem(id) == null) {
             queue.add(item)
             notify("已加入播放佇列")
         } else notify("已在播放佇列中")
-    }
-
-    fun next() {
-        val current = playing ?: return
-        queue.removeAll { it.videoId == current.id }
-        val next = queue.firstOrNull() ?: shelf.items.dropWhile { it.videoId != current.id }.drop(1)
-            .firstOrNull { !it.videoId.isNullOrBlank() && !it.isLive }
-        if (next == null) notify("已到播放清單結尾") else open(next)
     }
 
     fun copyLink(id: String) = scope.launch {
