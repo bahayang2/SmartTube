@@ -669,7 +669,8 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
 
         // Remain ability to reorder already added video (e.g. move to the top)
         List<Video> all = playlist.getAll();
-        if (!all.isEmpty() && mVideo.equals(all.get(all.size() - 1))) {
+        if (!all.isEmpty() && (mVideo.equals(all.get(all.size() - 1))
+                || (Playlist.forPlayback().isCurrent(mVideo) && playlist.contains(mVideo)))) {
             return;
         }
 
@@ -735,7 +736,8 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
 
         Playlist playlist = Playlist.instance();
 
-        if (Helpers.equals(playlist.getNext(), mVideo)) {
+        Playlist playback = Playlist.forPlayback();
+        if (playback.isCurrent(mVideo) || Helpers.equals(playback.getNext(), mVideo)) {
             return;
         }
 

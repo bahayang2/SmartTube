@@ -454,7 +454,7 @@ public class SuggestionsController extends BasePlayerController {
                 appendRemoteQueueIfNeeded(video, remoteGroup);
             }
         } else {
-            appendPlaybackQueueIfNeeded();
+            updatePlaybackQueue(false);
         }
     }
 
@@ -469,22 +469,38 @@ public class SuggestionsController extends BasePlayerController {
         }
     }
 
-    private void appendPlaybackQueueIfNeeded() {
+    void updatePlaybackQueue(boolean edited) {
         if (getPlayer() == null)
             return;
 
         Playlist playlist = Playlist.forPlayback();
+        if (!edited && !playlist.hasNext()) return;
 
-        if (playlist.hasNext()) {
-            List<Video> queue = playlist.getAllAfterCurrent();
-
-            VideoGroup videoGroup = VideoGroup.from(queue);
-            videoGroup.setTitle(getContext().getString(R.string.action_playback_queue));
-            videoGroup.setId(videoGroup.getTitle().hashCode());
-            videoGroup.setType(MediaGroup.TYPE_PLAYBACK_QUEUE);
-
-            getPlayer().updateSuggestions(videoGroup);
+        List<Video> cards = new ArrayList<>();
+        VideoGroup group = VideoGroup.from(cards);
+        group.setTitle(getContext().getString(R.string.action_playback_queue));
+        group.setId(group.getTitle().hashCode());
+        group.setType(MediaGroup.TYPE_PLAYBACK_QUEUE);
+        int index = edited ? getPlayer().getSuggestionsIndex(group) : -1;
+        if (!playlist.hasNext()) {
+            VideoGroup old = index >= 0 ? getPlayer().getSuggestionsByIndex(index) : null;
+            if (old != null && !old.isEmpty()) {
+                cards.addAll(old.getVideos());
+                getPlayer().removeSuggestions(group);
+            }
+            return;
         }
+
+        // Queue edits must not change the same video's row in the original recommendations.
+        for (Video video : playlist.getAllAfterCurrent()) {
+            Video card = video.copyForPlayback();
+            card.setGroup(group);
+            cards.add(card);
+        }
+        if (edited) {
+            group.setAction(index >= 0 ? VideoGroup.ACTION_REPLACE : VideoGroup.ACTION_PREPEND);
+        }
+        getPlayer().updateSuggestions(group);
     }
 
     private void appendRemoteQueueIfNeeded(Video video, VideoGroup remoteGroup) {

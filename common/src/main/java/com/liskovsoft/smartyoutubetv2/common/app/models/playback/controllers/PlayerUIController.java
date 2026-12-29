@@ -7,7 +7,6 @@ import android.view.KeyEvent;
 import com.liskovsoft.bilibili.ServiceHelper;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
@@ -383,11 +382,12 @@ public class PlayerUIController extends BasePlayerController {
     @Override
     public void onSuggestionItemLongClicked(Video item) {
         VideoMenuPresenter.instance(getContext()).showMenu(item, (videoItem, action) -> {
-            if (getPlayer() == null || item.getGroup() == null)
+            if (getPlayer() == null)
                 return;
 
             if (action == VideoMenuCallback.ACTION_REMOVE_FROM_PLAYLIST
                     || action == VideoMenuCallback.ACTION_REMOVE) {
+                if (item.getGroup() == null) return;
                 int id = item.getGroup().getId();
                 VideoGroup group = VideoGroup.from(videoItem);
                 group.setId(id);
@@ -395,23 +395,8 @@ public class PlayerUIController extends BasePlayerController {
             } else if (action == VideoMenuCallback.ACTION_ADD_TO_QUEUE
                     || action == VideoMenuCallback.ACTION_REMOVE_FROM_QUEUE
                     || action == VideoMenuCallback.ACTION_PLAY_NEXT) {
-                String title = getContext().getString(R.string.action_playback_queue);
-                int id = title.hashCode();
-                Video newItem = videoItem.copy();
-                VideoGroup group = VideoGroup.from(newItem, 0);
-                group.setTitle(title);
-                group.setId(id);
-                group.setType(MediaGroup.TYPE_PLAYBACK_QUEUE);
-                newItem.setGroup(group);
-                if (action == VideoMenuCallback.ACTION_PLAY_NEXT) {
-                    group.setAction(VideoGroup.ACTION_PREPEND);
-                }
-                if (action == VideoMenuCallback.ACTION_REMOVE_FROM_QUEUE) {
-                    getPlayer().removeSuggestions(group);
-                } else {
-                    getPlayer().updateSuggestions(group);
-                    getPlayer().setNextTitle(mSuggestionsController.getNext());
-                }
+                mSuggestionsController.updatePlaybackQueue(true);
+                getPlayer().setNextTitle(mSuggestionsController.getNext());
             }
         });
     }

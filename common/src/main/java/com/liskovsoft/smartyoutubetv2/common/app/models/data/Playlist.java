@@ -16,6 +16,8 @@ public class Playlist {
     private final List<Video> mPlaylist;
     private final List<Video> mSyncedItems;
     private int mCurrentIndex;
+    // While the playing video is absent, its old index is the insertion point for the next one.
+    private String mRemovedCurrentId;
     private Playlist mPrivatePlayback;
     private static Playlist sInstance;
 
@@ -49,6 +51,7 @@ public class Playlist {
                 mPrivatePlayback.mPlaylist.add(video.copyForPlayback());
             }
             mPrivatePlayback.mCurrentIndex = mCurrentIndex;
+            mPrivatePlayback.mRemovedCurrentId = mRemovedCurrentId;
         }
     }
 
@@ -57,11 +60,12 @@ public class Playlist {
      */
     public void clear() {
         mPlaylist.clear();
-        mCurrentIndex = -1;
+        clearPosition();
     }
 
     public void clearPosition() {
         mCurrentIndex = -1;
+        mRemovedCurrentId = null;
     }
 
     /**
@@ -86,29 +90,20 @@ public class Playlist {
             mPrivatePlayback.add(video.copyForPlayback());
         }
 
-        Video current = getCurrent();
-
-        // Skip add currently playing item
-        // And replace to correct position sync in fragments
-        if (video.equals(current)) {
-            replace(current, video);
+        if (isCurrent(video)) {
+            if (mRemovedCurrentId == null) {
+                mPlaylist.set(mCurrentIndex, video);
+            } else if (video.fromQueue) {
+                mPlaylist.add(mCurrentIndex, video);
+                mRemovedCurrentId = null;
+                trimPlaylist(mCurrentIndex);
+            }
             return;
         }
 
-        boolean isLastElement = !mPlaylist.isEmpty() && video.equals(mPlaylist.get(mPlaylist.size() - 1));
-
         removeEntry(video);
-
         mPlaylist.add(video);
-
-        // Replacing last element? Increase index then.
-        if (isLastElement) {
-            mCurrentIndex++;
-        }
-
-        // Video opened from the browser or suggestions.
-        // In this case remove all next items.
-        trimPlaylist();
+        trimPlaylist(mPlaylist.size() - 1);
         stripPrevItem();
     }
 
@@ -120,20 +115,14 @@ public class Playlist {
         if (mPrivatePlayback != null) {
             mPrivatePlayback.next(video.copyForPlayback());
         }
-        removeEntry(video);
-
-        int nextIdx = mPlaylist.size() > mCurrentIndex ? mCurrentIndex + 1 : mPlaylist.size() - 1;
-
-        // IndexOutOfBoundsException fix
-        if (nextIdx < 0) {
+        if (isCurrent(video)) {
             return;
         }
 
+        removeEntry(video);
+        int nextIdx = nextIndex();
         mPlaylist.add(nextIdx, video);
-
-        // Video opened from the browser or suggestions.
-        // In this case remove all next items.
-        trimPlaylist();
+        trimPlaylist(nextIdx);
         stripPrevItem();
     }
 
@@ -151,21 +140,12 @@ public class Playlist {
     private void removeEntry(Video video) {
         int index = mPlaylist.indexOf(video);
 
-        // If contains
         if (index >= 0) {
-            mPlaylist.remove(video);
-
-            // Shift video stack index if needed
-            // Don't remove current index. Except this is the last element.
-            // Give a chance to replace current element.
+            mPlaylist.remove(index);
             if (index < mCurrentIndex) {
                 mCurrentIndex--;
-            }
-
-            // Index out of bounds as the result of previous operation.
-            // Select last element in this case.
-            if (mCurrentIndex >= mPlaylist.size()) {
-                mCurrentIndex = mPlaylist.size() - 1;
+            } else if (index == mCurrentIndex && mRemovedCurrentId == null) {
+                mRemovedCurrentId = video.videoId;
             }
         }
     }
@@ -188,26 +168,6 @@ public class Playlist {
         return afterCurrent != null && afterCurrent.contains(video);
     }
 
-    ///**
-    // * Trim playlist if one exceeds needed size or current element not last in the list
-    // */
-    //private void trimPlaylist() {
-    //    int fromIndex = 0;
-    //    int toIndex = mCurrentIndex + 1;
-    //
-    //    boolean isLastElement = mCurrentIndex == (mPlaylist.size() - 1);
-    //    boolean playlistTooBig = mPlaylist.size() > PLAYLIST_MAX_SIZE;
-    //
-    //    if (playlistTooBig) {
-    //        fromIndex = mPlaylist.size() - PLAYLIST_MAX_SIZE;
-    //    }
-    //
-    //    if (!isLastElement || playlistTooBig) {
-    //        mPlaylist = mPlaylist.subList(fromIndex, toIndex);
-    //        mCurrentIndex = mPlaylist.size() - 1;
-    //    }
-    //}
-
     /**
      * Moves to the next video in the playlist. If already at the end of the playlist, null will
      * be returned and the position will not change.
@@ -215,11 +175,17 @@ public class Playlist {
      * @return The next video in the playlist.
      */
     public Video getNext() {
-        if (mCurrentIndex >= 0 && (mCurrentIndex + 1) < mPlaylist.size()) {
-            return mPlaylist.get(mCurrentIndex + 1);
-        }
+        int index = nextIndex();
+        return mCurrentIndex >= 0 && index < mPlaylist.size() ? mPlaylist.get(index) : null;
+    }
 
-        return null;
+    private int nextIndex() {
+        return mRemovedCurrentId == null ? mCurrentIndex + 1 : mCurrentIndex;
+    }
+
+    public boolean isCurrent(Video video) {
+        return !Video.isEmpty(video) && (mRemovedCurrentId != null
+                ? mRemovedCurrentId.equals(video.videoId) : video.equals(getCurrent()));
     }
 
     /**
@@ -245,14 +211,17 @@ public class Playlist {
 
         if (currentPosition >= 0) {
             mCurrentIndex = currentPosition;
+        } else if (video.videoId.equals(mRemovedCurrentId)) {
+            return;
         } else {
             add(video);
             mCurrentIndex = mPlaylist.size() - 1;
         }
+        mRemovedCurrentId = null;
     }
 
     public Video getCurrent() {
-        if (mCurrentIndex < mPlaylist.size() && mCurrentIndex >= 0) {
+        if (mRemovedCurrentId == null && mCurrentIndex < mPlaylist.size() && mCurrentIndex >= 0) {
             return mPlaylist.get(mCurrentIndex);
         }
 
@@ -281,16 +250,10 @@ public class Playlist {
     }
 
     public List<Video> getAllAfterCurrent() {
-        if (mCurrentIndex == -1) {
-            return mPlaylist;
-        }
-
-        int fromIndex = mCurrentIndex + 1;
-        if (fromIndex > 0 && fromIndex < mPlaylist.size()) {
-            return mPlaylist.subList(fromIndex, mPlaylist.size());
-        }
-
-        return null;
+        int fromIndex = nextIndex();
+        // Suggestion rows can outlive an edit to the queue.
+        return fromIndex < mPlaylist.size() || mCurrentIndex == -1
+                ? new ArrayList<>(mPlaylist.subList(fromIndex, mPlaylist.size())) : null;
     }
 
     public void removeAllAfterCurrent() {
@@ -298,26 +261,25 @@ public class Playlist {
             return;
         }
 
-        int fromIndex = mCurrentIndex + 1;
+        int fromIndex = nextIndex();
         int size = mPlaylist.size();
-        if (fromIndex > 0 && fromIndex < size) {
-            //mPlaylist = mPlaylist.subList(0, fromIndex);
+        if (fromIndex < size) {
             mPlaylist.subList(fromIndex, size).clear();
         }
     }
 
-    /**
-     * Trim playlist if one exceeds needed size or current element not last in the list
-     */
-    private void trimPlaylist() {
-        int size = mPlaylist.size();
-        boolean playlistTooBig = size > mPlaylistMaxSize;
-
-        if (playlistTooBig) {
-            int toIndex = size - mPlaylistMaxSize;
-            mPlaylist.subList(0, toIndex).clear();
-            mCurrentIndex -= toIndex;
+    private void trimPlaylist(int inserted) {
+        int excess = mPlaylist.size() - mPlaylistMaxSize;
+        if (excess <= 0) return;
+        int drop = Math.min(excess, inserted);
+        if (mCurrentIndex >= 0) {
+            if (mCurrentIndex < drop && mRemovedCurrentId == null) {
+                mRemovedCurrentId = mPlaylist.get(mCurrentIndex).videoId;
+            }
+            mCurrentIndex = Math.max(0, mCurrentIndex - drop);
         }
+        if (drop > 0) mPlaylist.subList(0, drop).clear();
+        if (drop < excess) mPlaylist.subList(mPlaylistMaxSize, mPlaylist.size()).clear();
     }
 
     /**
@@ -337,14 +299,6 @@ public class Playlist {
                 prevItem.nextMediaItem = null;
                 prevItem.shuffleMediaItem = null;
             }
-        }
-    }
-
-    private void replace(Video origin, Video newItem) {
-        int index = mPlaylist.indexOf(origin);
-
-        if (index != -1) {
-            mPlaylist.set(index, newItem);
         }
     }
 

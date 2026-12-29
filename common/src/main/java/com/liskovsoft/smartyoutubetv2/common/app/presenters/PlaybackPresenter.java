@@ -237,6 +237,7 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
     @Override
     public void onFinish() {
         process(PlayerEventListener::onFinish);
+        Playlist.forPlayback().clearPosition();
         Playlist.instance().setIncognito(false);
     }
 
