@@ -59,7 +59,37 @@ final class BiliVideoDetails {
         synchronized (archives) { archives.clear(); }
     }
 
-    static synchronized BiliVideoDetails load(String id) {
+    static final class PlayerRequest {
+        private final BiliSession session = BiliSignInService.instance().currentSession();
+        final BiliVideoDetails video;
+        private JSONObject verifiedPlayer;
+
+        PlayerRequest(String id) {
+            video = load(id, this);
+        }
+
+        JSONObject player() {
+            if (session != BiliSignInService.instance().currentSession()) {
+                throw new IllegalStateException("登入狀態已變更");
+            }
+            if (verifiedPlayer != null) return verifiedPlayer;
+            return requestPlayer(video.bvid, Long.toString(video.cid), video.episode == null ? null : video.id.substring(3));
+        }
+    }
+
+    private static JSONObject requestPlayer(String bv, String cid, String episode) {
+        Map<String, String> params = new HashMap<>();
+        params.put("bvid", bv);
+        params.put("cid", cid);
+        if (episode != null) params.put("ep_id", episode);
+        return BiliHttp.wbi(API + "player/wbi/v2", params).optJSONObject("data");
+    }
+
+    static BiliVideoDetails load(String id) {
+        return load(id, null);
+    }
+
+    private static synchronized BiliVideoDetails load(String id, PlayerRequest request) {
         boolean pgc = BiliSeries.isEpisode(id);
         String key = pgc ? id : bvid(id);
         String mid = BiliSignInService.instance().mid();
@@ -82,7 +112,7 @@ final class BiliVideoDetails {
                 archive = BiliHttp.get(API + "web-interface/view?bvid=" + key).optJSONObject("data");
             } catch (IllegalStateException unavailable) {
                 if (!"Bilibili HTTP 412".equals(unavailable.getMessage())) throw unavailable;
-                if (archive == null) archive = playerArchive(id, key);
+                if (archive == null) archive = playerArchive(id, key, request);
             }
         }
         BiliVideoDetails result = new BiliVideoDetails(id, archive);
@@ -93,7 +123,7 @@ final class BiliVideoDetails {
     }
 
     // A page list alone has no archive ID. Cross-check the selected part with the player.
-    private static JSONObject playerArchive(String id, String bv) {
+    private static JSONObject playerArchive(String id, String bv, PlayerRequest request) {
         JSONArray pages = BiliHttp.get(API + "player/pagelist?bvid=" + bv).optJSONArray("data");
         String wanted = id.equals(bv) ? null : id.substring(bv.length() + 1);
         for (int i = 0; pages != null && i < pages.length(); i++) {
@@ -101,11 +131,10 @@ final class BiliVideoDetails {
             if (page == null || page.optInt("page") != i + 1 || page.optLong("cid") <= 0) continue;
             String cid = page.optString("cid");
             if (wanted == null ? i != 0 : !wanted.equals(cid)) continue;
-            Map<String, String> params = new HashMap<>();
-            params.put("bvid", bv);
-            params.put("cid", cid);
-            JSONObject player = BiliHttp.wbi(API + "player/wbi/v2", params).optJSONObject("data");
-            return verifiedArchive(bv, pages, i, player);
+            JSONObject player = requestPlayer(bv, cid, null);
+            JSONObject archive = verifiedArchive(bv, pages, i, player);
+            if (request != null) request.verifiedPlayer = player;
+            return archive;
         }
         throw new IllegalStateException("找不到指定的分 P");
     }

@@ -53,7 +53,8 @@ public final class BiliMetadata implements MediaItemMetadata {
                 metadata = new BiliMetadata(id, room, anchor == null ? null : anchor.optJSONObject("info"));
             }
         } else {
-            BiliVideoDetails video = BiliVideoDetails.load(id);
+            BiliVideoDetails.PlayerRequest request = new BiliVideoDetails.PlayerRequest(id);
+            BiliVideoDetails video = request.video;
             metadata = new BiliMetadata(video);
             if (video.episode != null) return metadata;
             JSONObject related = optional(() -> BiliHttp.get(API + "web-interface/archive/related?bvid=" + video.bvid));
@@ -61,11 +62,7 @@ public final class BiliMetadata implements MediaItemMetadata {
             if (signed) {
                 JSONObject status = optional(() -> BiliHttp.get(API + "web-interface/archive/has/like?aid=" + video.aid));
                 metadata.liked = status != null && status.optInt("data") == 1;
-                Map<String, String> params = new HashMap<>();
-                params.put("bvid", video.bvid);
-                params.put("cid", Long.toString(video.cid));
-                JSONObject player = optional(() -> BiliHttp.wbi(API + "player/wbi/v2", params));
-                if (player != null) metadata.percent = video.progress(player.optJSONObject("data"));
+                metadata.percent = video.progress(optional(request::player));
             }
         }
         if (signed && metadata.mid != null) {

@@ -47,16 +47,14 @@ public final class BiliPlayback implements MediaItemFormatInfo {
             return new BiliPlayback(videoId, BiliHttp.get(url).optJSONObject("data"), BiliPlayback::hasPlaylist);
         }
 
-        BiliVideoDetails video = BiliVideoDetails.load(videoId);
-        Map<String, String> part = new HashMap<>();
-        part.put("bvid", video.bvid);
-        part.put("cid", Long.toString(video.cid));
+        BiliVideoDetails.PlayerRequest request = new BiliVideoDetails.PlayerRequest(videoId);
+        BiliVideoDetails video = request.video;
         if (video.episode != null) {
-            part.put("ep_id", video.id.substring(3));
-            JSONObject play = BiliSeries.play(video);
-            return onDemand(video, play, part);
+            return onDemand(request, BiliSeries.play(video));
         }
-        Map<String, String> params = new HashMap<>(part);
+        Map<String, String> params = new HashMap<>();
+        params.put("bvid", video.bvid);
+        params.put("cid", Long.toString(video.cid));
         params.put("qn", "127");
         params.put("fnver", "0");
         params.put("fnval", "4048");
@@ -65,17 +63,17 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         if (play == null || play.optJSONObject("dash") == null) {
             throw new IllegalStateException("此影片沒有可播放的 DASH 串流");
         }
-        return onDemand(video, play, part);
+        return onDemand(request, play);
     }
 
-    private static BiliPlayback onDemand(BiliVideoDetails video, JSONObject play, Map<String, String> part) {
+    private static BiliPlayback onDemand(BiliVideoDetails.PlayerRequest request, JSONObject play) {
         JSONObject player = null;
         try {
-            player = BiliHttp.wbi(BiliVideoDetails.API + "player/wbi/v2", part).optJSONObject("data");
+            player = request.player();
         } catch (IllegalStateException unavailable) {
             // Some guest responses only list captions in the archive metadata.
         }
-        return new BiliPlayback(video, play, player);
+        return new BiliPlayback(request.video, play, player);
     }
 
     BiliPlayback(BiliVideoDetails video, JSONObject play, JSONObject player) {
