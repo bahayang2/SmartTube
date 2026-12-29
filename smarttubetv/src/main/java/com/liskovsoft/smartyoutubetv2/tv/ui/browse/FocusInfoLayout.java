@@ -140,7 +140,8 @@ final class FocusInfoLayout extends LinearLayout implements ViewTreeObserver.OnP
         }
         if (!views.isEmpty()) meta = append(meta, getContext().getString(R.string.focus_info_views, views));
         if (!likes.isEmpty()) meta = append(meta, getContext().getString(R.string.focus_info_likes, likes));
-        if (!TextUtils.isEmpty(video.badge)) meta = append(meta, video.badge);
+        String badge = video.getBadgeText();
+        if (!TextUtils.isEmpty(badge)) meta = append(meta, badge);
 
         if (changed || !TextUtils.equals(title.getText(), name)) {
             title.setSelected(false);

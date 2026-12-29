@@ -186,6 +186,7 @@ public final class Video implements Cloneable {
         video.author = item.author;
         video.percentWatched = item.percentWatched;
         video.badge = item.badge;
+        video.durationMs = item.durationMs;
         video.hasNewContent = item.hasNewContent;
         video.previewUrl = item.previewUrl;
         video.playlistId = item.playlistId;
@@ -902,6 +903,7 @@ public final class Video implements Cloneable {
         video.secondTitle = secondTitle;
         video.metadataSecondTitle = metadataSecondTitle;
         video.percentWatched = percentWatched;
+        video.badge = badge;
         video.cardImageUrl = cardImageUrl;
         video.fromQueue = fromQueue;
         video.bgImageUrl = bgImageUrl;
@@ -978,6 +980,15 @@ public final class Video implements Cloneable {
 
     public long getDurationMs() {
         return durationMs;
+    }
+
+    public void restoreDuration(long durationMs) {
+        if (durationMs > 0 && !isLive && !isUpcoming) this.durationMs = durationMs;
+    }
+
+    public String getBadgeText() {
+        if (!TextUtils.isEmpty(badge) || isLive || isUpcoming || isChapter || durationMs <= 0) return badge;
+        return ServiceHelper.millisToTimeText(durationMs);
     }
 
     public long getPositionMs() {

@@ -81,7 +81,7 @@ final class PhoneVideoCard extends RecyclerView.ViewHolder implements View.OnAtt
         optional(meta, info);
         onTickle();
         optional(badge, video.isLive ? itemView.getContext().getString(R.string.badge_live) :
-                video.hasNewContent ? itemView.getContext().getString(R.string.badge_new_content) : video.badge);
+                video.hasNewContent ? itemView.getContext().getString(R.string.badge_new_content) : video.getBadgeText());
         dimmed = playable && ui.isWatchedDimEnabled() && video.percentWatched >= 90f;
         updateAlpha();
         watched.setVisibility(playable && video.percentWatched > 0 ? View.VISIBLE : View.GONE);

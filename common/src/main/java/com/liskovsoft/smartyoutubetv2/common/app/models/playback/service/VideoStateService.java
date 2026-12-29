@@ -174,7 +174,7 @@ public class VideoStateService implements ProfileChangeListener {
         public final long timestamp = System.currentTimeMillis();
 
         public State(Video video, long positionMs) {
-            this(video, positionMs, -1);
+            this(video, positionMs, video.getDurationMs());
         }
 
         public State(Video video, long positionMs, long durationMs) {
@@ -187,6 +187,7 @@ public class VideoStateService implements ProfileChangeListener {
                 video.title = video.getTitleFull();
                 if (video.secondTitle == null) video.secondTitle = video.getSecondTitleFull();
             }
+            video.restoreDuration(durationMs);
             this.video = video;
             this.positionMs = positionMs;
             this.durationMs = durationMs;

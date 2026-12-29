@@ -89,7 +89,7 @@ public class VideoCardPresenter extends LongClickPresenter {
                 video.hasNewContent ? context.getString(R.string.badge_new_content) :
                 video.isLive ? context.getString(R.string.badge_live) :
                 video.isShorts ? context.getString(R.string.header_shorts).toUpperCase() :
-                video.badge
+                video.getBadgeText()
         );
         cardView.setBadgeColor(video.hasNewContent || video.isLive || video.isUpcoming ?
                 ContextCompat.getColor(context, R.color.dark_red) : ContextCompat.getColor(context, R.color.black));
