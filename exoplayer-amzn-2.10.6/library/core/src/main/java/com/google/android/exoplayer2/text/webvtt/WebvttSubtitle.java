@@ -31,7 +31,6 @@ import java.util.List;
  */
 /* package */ final class WebvttSubtitle implements Subtitle {
 
-  private static final long MAX_CUE_LENGTH_US = 10_000_000; // NOTE: lower values may broke some videos
   private final List<WebvttCue> cues;
   private final int numCues;
   private final long[] cueTimesUs;
@@ -47,13 +46,8 @@ import java.util.List;
     for (int cueIndex = 0; cueIndex < numCues; cueIndex++) {
       WebvttCue cue = cues.get(cueIndex);
       int arrayIndex = cueIndex * 2;
-      long startTime = cue.startTime;
-      long endTime = cue.endTime;
-      long length = endTime - startTime;
-      cueTimesUs[arrayIndex] = startTime;
-      // MOD: fix long lasting subs
-      //cueTimesUs[arrayIndex + 1] = cue.endTime;
-      cueTimesUs[arrayIndex + 1] = length <= MAX_CUE_LENGTH_US ? endTime : startTime + MAX_CUE_LENGTH_US;
+      cueTimesUs[arrayIndex] = cue.startTime;
+      cueTimesUs[arrayIndex + 1] = cue.endTime;
     }
     sortedCueTimesUs = Arrays.copyOf(cueTimesUs, cueTimesUs.length);
     Arrays.sort(sortedCueTimesUs);
