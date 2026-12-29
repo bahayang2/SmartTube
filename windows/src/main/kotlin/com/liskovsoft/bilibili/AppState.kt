@@ -413,7 +413,9 @@ internal class AppState {
                 current.accept(result, append)
                 if (!append) current.grid.requestScrollToItem(0)
             } catch (failure: Exception) {
-                pages.error = failure.displayMessage()
+                if (isActive && current === shelf && signIn.currentSession() === owner) {
+                    pages.error = failure.displayMessage()
+                }
             } finally {
                 if (isActive) pages.loading = false
             }
