@@ -88,7 +88,7 @@ public final class Video {
     public int sectionId = -1;
     public String channelGroupId;
     public long startTimeMs;
-    public long pendingPosMs;
+    public long pendingPosMs = -1; // Zero explicitly requests the start of the video.
     public boolean fromQueue;
     public boolean fromCrashRestorer;
     public boolean isPending;

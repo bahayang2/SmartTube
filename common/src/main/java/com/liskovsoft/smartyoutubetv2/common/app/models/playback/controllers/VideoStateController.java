@@ -497,7 +497,6 @@ public class VideoStateController extends BasePlayerController {
         }
 
         restorePosition();
-        restorePendingPosition();
         // Player thinks that subs not enabled if I enable it too early (e.g. on source change event).
         //restoreSubtitleFormat();
 
@@ -568,8 +567,12 @@ public class VideoStateController extends BasePlayerController {
             state = new State(item, getPlayer().getDurationMs() - getLiveBufferMs());
         }
 
-        // Do I need to check that item isn't live? (state != null && !item.isLive)
-        if (state != null) {
+        long requested = item.pendingPosMs;
+        item.pendingPosMs = -1;
+        if (requested > 0 || (requested == 0 && !item.isLive)) {
+            long duration = getPlayer().getDurationMs();
+            getPlayer().setPositionMs(!item.isLive && duration > 0 && requested >= duration ? 0 : requested);
+        } else if (state != null) {
             getPlayer().setPositionMs(state.positionMs);
         }
 
@@ -591,22 +594,6 @@ public class VideoStateController extends BasePlayerController {
         }
 
         MediaServiceManager.instance().updateHistory(video, Math.max(getPlayer().getPositionMs(), 3_000)); // 0 == fully watched
-    }
-
-    /**
-     * Restore position from description time code
-     */
-    private void restorePendingPosition() {
-        if (getPlayer() == null || getVideo() == null) {
-            return;
-        }
-
-        Video item = getVideo();
-
-        if (item.pendingPosMs > 0) {
-            getPlayer().setPositionMs(item.pendingPosMs);
-            item.pendingPosMs = 0;
-        }
     }
 
     private void restoreSpeedAndPositionIfNeeded() {
