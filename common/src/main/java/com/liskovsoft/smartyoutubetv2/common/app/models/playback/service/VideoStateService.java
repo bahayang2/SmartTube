@@ -242,6 +242,10 @@ public class VideoStateService implements ProfileChangeListener {
 
     @Override
     public void beforeProfileChanged() {
+        flushPending();
+    }
+
+    public void flushPending() {
         if (mPendingSave) {
             Utils.removeCallbacks(mPersistStateInt);
             mPersistStateInt.run();

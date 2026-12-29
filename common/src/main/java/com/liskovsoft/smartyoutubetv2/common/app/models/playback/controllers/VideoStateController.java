@@ -147,6 +147,9 @@ public class VideoStateController extends BasePlayerController {
                 saveState();
             }
         }
+
+        // The process may stop before the delayed write, even while the next video is loading.
+        if (!mIncognito) getStateService().flushPending();
     }
 
     @Override
