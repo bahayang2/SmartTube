@@ -461,6 +461,10 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
                         MessageHelpers.showMessage(getContext(), "帳號已變更，請重新開啟選單");
                         return;
                     }
+                    if (AppPrefs.instance(getContext()).isGuestHistoryPaused()) {
+                        MessageHelpers.showMessage(getContext(), R.string.bili_guest_history_required);
+                        return;
+                    }
                     if (!owner.isEmpty() && getGeneralData().getHistoryState() != GeneralData.HISTORY_DISABLED) {
                         RxHelper.execute(BiliMediaItemService.instance().markWatchedObserve(video.videoId),
                                 error -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()));

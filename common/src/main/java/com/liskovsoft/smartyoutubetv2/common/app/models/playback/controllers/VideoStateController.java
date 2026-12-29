@@ -13,6 +13,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.ScreensaverManager;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
@@ -112,7 +113,7 @@ public class VideoStateController extends BasePlayerController {
 
         saveState();
 
-        if (!mIncognito) clearStateOfNextVideo();
+        if (!isIncognito()) clearStateOfNextVideo();
 
         return false;
     }
@@ -141,7 +142,7 @@ public class VideoStateController extends BasePlayerController {
         // Save previous state
         if (getPlayer().containsMedia()) {
             setPlayEnabled(getPlayer().getPlayWhenReady());
-            if (mIncognito) {
+            if (isIncognito()) {
                 mIncognitoPositionMs = getPlayer().getPositionMs();
             } else {
                 saveState();
@@ -149,7 +150,7 @@ public class VideoStateController extends BasePlayerController {
         }
 
         // The process may stop before the delayed write, even while the next video is loading.
-        if (!mIncognito) getStateService().flushPending();
+        if (!isIncognito()) getStateService().flushPending();
     }
 
     @Override
@@ -349,7 +350,7 @@ public class VideoStateController extends BasePlayerController {
         State state = getStateService().getByVideo(getVideo());
         if (state != null && getPlayerData().isSpeedPerVideoEnabled()) {
             lastSpeed = !Helpers.floatEquals(1.0f, state.speed) ? state.speed : lastSpeed;
-            if (!mIncognito) {
+            if (!isIncognito()) {
                 getStateService().save(new State(state.video, state.positionMs, state.durationMs, enabled ? 1.0f : lastSpeed));
             }
         }
@@ -372,7 +373,7 @@ public class VideoStateController extends BasePlayerController {
 
         settingsPresenter.showDialog(getContext().getString(R.string.video_speed), () -> {
             State state = getStateService().getByVideo(getVideo());
-            if (!mIncognito && state != null && getPlayerData().isSpeedPerVideoEnabled()) {
+            if (!isIncognito() && state != null && getPlayerData().isSpeedPerVideoEnabled()) {
                 getStateService().save(new State(state.video, state.positionMs, state.durationMs, getPlayerData().getSpeed(getVideo().channelId)));
             }
         });
@@ -386,7 +387,7 @@ public class VideoStateController extends BasePlayerController {
     }
 
     public boolean isIncognito() {
-        return mIncognito;
+        return mIncognito || AppPrefs.instance(getContext()).isGuestHistoryPaused();
     }
 
     private void clearStateOfNextVideo() {
@@ -432,7 +433,7 @@ public class VideoStateController extends BasePlayerController {
         }
 
         if (isShort || isVideoEnded || isLive) {
-            if (mIncognito) {
+            if (isIncognito()) {
                 mIncognitoPositionMs = 0;
             } else {
                 resetPosition(item);
@@ -514,7 +515,7 @@ public class VideoStateController extends BasePlayerController {
 
     private void saveState() {
         // Skip mini player, but don't save for the previews (mute enabled)
-        if (mIncognito || isRestartPending(getVideo()) || isMutedEmbed()) {
+        if (isIncognito() || isRestartPending(getVideo()) || isMutedEmbed()) {
             return;
         }
 
@@ -584,10 +585,10 @@ public class VideoStateController extends BasePlayerController {
             return;
         }
 
-        State state = getStateService().getByVideo(item);
+        boolean guestHistoryPaused = AppPrefs.instance(getContext()).isGuestHistoryPaused();
+        State state = guestHistoryPaused ? null : getStateService().getByVideo(item);
 
-        boolean stateIsOutdated = isStateOutdated(state, item);
-        if (stateIsOutdated) { // check that the user logged in
+        if (!guestHistoryPaused && isStateOutdated(state, item)) {
             // Web state is buggy on short videos (e.g. video clips)
             boolean isLongVideo = getPlayer().getDurationMs() > MUSIC_VIDEO_MAX_DURATION_MS;
             if (isLongVideo) {
@@ -603,7 +604,7 @@ public class VideoStateController extends BasePlayerController {
 
         long requested = item.pendingPosMs;
         item.pendingPosMs = -1;
-        if (mIncognito && requested < 0 && !item.isLive) requested = mIncognitoPositionMs;
+        if (isIncognito() && requested < 0 && !item.isLive) requested = mIncognitoPositionMs;
         if (requested > 0 || (requested == 0 && !item.isLive)) {
             long duration = getPlayer().getDurationMs();
             getPlayer().setPositionMs(!item.isLive && duration > 0 && requested >= duration ? 0 : requested);
@@ -623,7 +624,7 @@ public class VideoStateController extends BasePlayerController {
     private void updateHistory() {
         Video video = getVideo();
 
-        if (video == null || mIncognito || getPlayer() == null || !getPlayer().containsMedia()
+        if (video == null || isIncognito() || getPlayer() == null || !getPlayer().containsMedia()
                 || getGeneralData().getHistoryState() == GeneralData.HISTORY_DISABLED) {
             return;
         }

@@ -138,6 +138,7 @@ public class AppPreferenceManager {
             Preference preference = new CheckBoxPreference(mContext);
             preference.setPersistent(false);
             preference.setTitle(item.getTitle());
+            preference.setSummary(item.getDescription());
             preference.setDefaultValue(item.isSelected());
             preference.setOnPreferenceChangeListener((pref, newValue) -> {
                 item.onSelect((boolean) newValue);

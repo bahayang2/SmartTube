@@ -18,6 +18,7 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
     private static AppPrefs sInstance;
     private static final String MULTI_PROFILES = "multi_profiles";
     private static final String STATE_UPDATER_DATA = "state_updater_data";
+    private static final String GUEST_HISTORY = "guest_history";
     private static final String CHANNEL_GROUP_DATA = "channel_group_data";
     private static final String SIDEBAR_DATA = "sidebar_data";
     private static final String VIEW_MANAGER_DATA = "view_manager_data";
@@ -162,6 +163,18 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
 
     public boolean isGuestProfile() {
         return mProfileId.isEmpty() && !BiliSignInService.instance().isSigned();
+    }
+
+    public boolean isGuestHistoryEnabled() {
+        return getBoolean(GUEST_HISTORY, true);
+    }
+
+    public void setGuestHistoryEnabled(boolean enabled) {
+        putBoolean(GUEST_HISTORY, enabled);
+    }
+
+    public boolean isGuestHistoryPaused() {
+        return !isGuestHistoryEnabled() && isGuestProfile();
     }
 
     private void onProfileChanged() {

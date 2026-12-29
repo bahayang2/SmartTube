@@ -443,6 +443,11 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
     //}
 
     private void appendHistoryCategory(AppDialogPresenter settingsPresenter) {
+        AppPrefs prefs = AppPrefs.instance(getContext());
+        settingsPresenter.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.bili_guest_history),
+                getContext().getString(R.string.bili_guest_history_desc),
+                option -> prefs.setGuestHistoryEnabled(option.isSelected()), prefs.isGuestHistoryEnabled()));
+
         List<OptionItem> options = new ArrayList<>();
 
         for (int[] pair : new int[][] {
@@ -455,7 +460,7 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
             }, mGeneralData.getHistoryState() == pair[1]));
         }
 
-        settingsPresenter.appendRadioCategory(getContext().getString(R.string.header_history), options);
+        settingsPresenter.appendRadioCategory(getContext().getString(R.string.bili_account_history), options);
     }
 
     private void appendMiscCategory(AppDialogPresenter settingsPresenter) {

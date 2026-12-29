@@ -451,7 +451,8 @@ internal class AppState {
     fun play(request: PlayRequest) {
         resolvingLink?.cancel()
         overlay = null
-        playing = if (playing?.incognito == true && !request.incognito && request.handoff == null) {
+        val guestHistoryPaused = !settings.localProgress && !signIn.isSigned
+        playing = if ((playing?.incognito == true || guestHistoryPaused) && !request.incognito && request.handoff == null) {
             request.copy(incognito = true)
         } else request
     }
