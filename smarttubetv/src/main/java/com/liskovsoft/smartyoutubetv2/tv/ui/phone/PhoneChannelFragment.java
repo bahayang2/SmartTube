@@ -20,14 +20,15 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.channel.ChannelActivity;
 public final class PhoneChannelFragment extends PhoneFeedFragment implements ChannelView, ChannelUploadsView {
     private Runnable reload;
     private String channelId;
+    private ChannelPresenter creator;
 
     @Override public void onViewCreated(@NonNull View view, Bundle state) {
         super.onViewCreated(view, state);
         if (requireActivity() instanceof ChannelActivity) {
-            ChannelPresenter source = ChannelPresenter.instance(requireContext());
-            bind(source, this);
-            reload = source::refresh;
-            bindChannel(view, source);
+            creator = ChannelPresenter.instance(requireContext());
+            bind(creator, this);
+            reload = creator::refresh;
+            bindChannel(view, creator);
         } else {
             ChannelUploadsPresenter source = ChannelUploadsPresenter.instance(requireContext());
             bind(source, this);
@@ -39,10 +40,7 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
 
     @Override public void clear() {
         super.clear();
-        if (requireActivity() instanceof ChannelActivity) {
-            ChannelPresenter source = ChannelPresenter.instance(requireContext());
-            if (!TextUtils.equals(channelId, source.getChannelId())) bindChannel(requireView(), source);
-        }
+        if (creator != null && !TextUtils.equals(channelId, creator.getChannelId())) bindChannel(requireView(), creator);
     }
 
     private void showTitle(String name) {
@@ -53,8 +51,8 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
         channelId = source.getChannelId();
         String name = channelTitle(source.getChannel());
         showTitle(name);
-        boolean creator = source.isCreator();
-        if (creator) {
+        boolean isCreator = source.isCreator();
+        if (isCreator) {
             filter(source::onSearchSettingsClicked);
             action.setContentDescription(getString(R.string.search_sorting));
         } else {
@@ -62,7 +60,7 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
             action.setContentDescription(getString(R.string.refresh_section));
             action.setOnClickListener(v -> reload.run());
         }
-        boolean searchable = creator && MainUIData.instance(requireContext()).isChannelSearchBarEnabled();
+        boolean searchable = isCreator && MainUIData.instance(requireContext()).isChannelSearchBarEnabled();
         view.findViewById(R.id.phone_channel_search).setVisibility(searchable ? View.VISIBLE : View.GONE);
         EditText query = view.findViewById(R.id.phone_channel_query);
         if (query.hasFocus()) closeKeyboard(query);
@@ -108,7 +106,9 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
 
     @Override public void showProgressBar(boolean show) {
         super.showProgressBar(show);
-        if (!show) showPlaceholder(R.string.section_is_empty);
+        boolean noResults = !show && creator != null && creator.hasEmptySearch();
+        requireView().findViewById(R.id.channel_search_empty).setVisibility(noResults ? View.VISIBLE : View.GONE);
+        if (!show && !noResults) showPlaceholder(R.string.section_is_empty);
     }
 
     @Override public void showLoadError() {

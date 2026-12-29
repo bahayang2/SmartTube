@@ -90,15 +90,16 @@ public final class BiliSpace {
                 space.indexTitle = "合集與系列（投稿暫時無法載入）";
             }
             if (emitter.isDisposed()) return;
-            if (uploads != null && !uploads.isEmpty()) emitter.onNext(Collections.singletonList(uploads));
+            boolean reportUploads = uploads != null && (!uploads.isEmpty() || !query.isEmpty());
+            if (reportUploads) emitter.onNext(Collections.singletonList(uploads));
             try {
                 BiliGroup folders = visible(space.load(1));
                 if (!folders.isEmpty()) emitter.onNext(Collections.singletonList(folders));
                 else if (uploadError != null) throw uploadError;
-                else if (uploads.isEmpty()) emitter.onNext(Collections.singletonList(uploads));
+                else if (!reportUploads) emitter.onNext(Collections.singletonList(uploads));
             } catch (IllegalStateException unavailable) {
                 if (uploadError != null) throw uploadError;
-                if (uploads.isEmpty()) throw unavailable;
+                if (!reportUploads) throw unavailable;
                 BiliChannels.check(space.owner);
                 java.util.logging.Logger.getLogger("BiliSpace").warning("無法載入合集與系列");
             }

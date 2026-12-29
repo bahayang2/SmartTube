@@ -41,6 +41,8 @@
             android:src="@drawable/phone_search" android:contentDescription="@string/channel_search_bar" />
     </LinearLayout>
 
+    <include layout="@layout/channel_search_empty" />
+
     <HorizontalScrollView android:id="@+id/phone_tab_scroll"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:scrollbars="none" android:visibility="gone" android:clipToPadding="false"

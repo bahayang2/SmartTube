@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.channel;
 
 import android.os.Bundle;
+import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -10,6 +11,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGrou
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter.ChannelHeaderCallback;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.MultipleRowsFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LoadStatus;
@@ -127,7 +129,9 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
 
     @Override
     public void showProgressBar(boolean show) {
-        mStatus.showProgressBar(show, isEmpty());
+        boolean noResults = !show && mChannelPresenter.hasEmptySearch();
+        requireActivity().findViewById(R.id.channel_search_empty).setVisibility(noResults ? View.VISIBLE : View.GONE);
+        mStatus.showProgressBar(show, isEmpty() && !noResults);
     }
 
     @Override

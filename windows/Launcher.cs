@@ -6,8 +6,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("SmartTube")]
 [assembly: AssemblyProduct("SmartTube Bilibili")]
-[assembly: AssemblyVersion("33.4.8.0")]
-[assembly: AssemblyInformationalVersion("33.4.8")]
+[assembly: AssemblyVersion("33.4.9.0")]
+[assembly: AssemblyInformationalVersion("33.4.9")]
 
 internal static class Launcher
 {

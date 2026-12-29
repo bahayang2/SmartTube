@@ -37,7 +37,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     private Disposable mScrollAction;
     private Disposable mUploadsAction;
     private boolean mReplacedUploads;
-    private boolean mHasUploads;
+    private VideoGroup mUploads;
     private UploadFilter mFilter = UploadFilter.DEFAULT;
     private UploadFilter mDisplayedFilter = UploadFilter.DEFAULT;
     private Video mChannel;
@@ -222,7 +222,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     private void disposeRows() {
         RxHelper.disposeActions(mUpdateAction, mScrollAction, mUploadsAction);
         mReplacedUploads = false;
-        mHasUploads = false;
+        mUploads = null;
     }
 
     private void resetFilter() {
@@ -240,6 +240,10 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
 
     public String getSearchQuery() {
         return mFilter.query;
+    }
+
+    public boolean hasEmptySearch() {
+        return mUploads != null && mUploads.isEmpty() && !mDisplayedFilter.query.isEmpty();
     }
 
     private void updateRows(Observable<List<MediaGroup>> group) {
@@ -282,13 +286,13 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         getViewManager().startView(ChannelView.class);
 
         for (MediaGroup mediaGroup : mediaGroups) {
-            if (mediaGroup.isEmpty()) continue;
+            if (mediaGroup.isEmpty() && (mediaGroup.getChannelId() == null || mDisplayedFilter.query.isEmpty())) continue;
 
             VideoGroup group = VideoGroup.from(mediaGroup);
             if (mediaGroup.getChannelId() != null) {
                 if (mReplacedUploads) continue;
                 group.setId(MediaGroup.TYPE_CHANNEL);
-                mHasUploads = true;
+                mUploads = group;
             }
             getView().update(group);
         }
@@ -314,6 +318,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         Log.d(TAG, "continueGroup: start continue group: " + group.getTitle());
 
         MediaGroup mediaGroup = group.getMediaGroup();
+        if (group.getId() == MediaGroup.TYPE_CHANNEL && group != mUploads) return;
         if (mediaGroup == null || mediaGroup.getNextPageKey() == null) {
             return;
         }
@@ -435,17 +440,11 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
 
                     VideoGroup update = VideoGroup.from(items);
 
-                    if (update.isEmpty()) {
-                        getView().showProgressBar(false);
-                        if (!getView().isEmpty()) MessageHelpers.showMessage(getContext(), R.string.nothing_found);
-                        return;
-                    }
-
                     // A position of -1 clears all rows, including the creator's collections.
                     update.setId(MediaGroup.TYPE_CHANNEL);
                     update.setPosition(0);
-                    if (mHasUploads) update.setAction(VideoGroup.ACTION_REPLACE);
-                    mHasUploads = true;
+                    if (mUploads != null) update.setAction(VideoGroup.ACTION_REPLACE);
+                    mUploads = update;
                     mReplacedUploads = true;
                     mDisplayedFilter = mFilter;
                     getView().update(update);
@@ -453,7 +452,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                 },
                 error -> {
                     Log.e(TAG, "replaceUploads error: %s", error.getMessage());
-                    if (mHasUploads) mFilter = mDisplayedFilter;
+                    if (mUploads != null) mFilter = mDisplayedFilter;
                     showLoadError();
                 }
         );

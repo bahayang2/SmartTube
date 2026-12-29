@@ -174,6 +174,8 @@ internal fun Browse(app: AppState) {
                 state.filteredEmpty -> "已載入的影片都被篩除。可在「設定 → 影片篩選」調整條件。"
                 page.section == Section.HISTORY && !signIn.isSigned -> "沒有訪客觀看紀錄。登入後可查看 Bilibili 帳號紀錄。"
                 page.section == Section.SEARCH -> "找不到符合條件的結果，請換個關鍵字或篩選條件。"
+                page.section == Section.CHANNEL && page.tab != page.tabs.lastIndex && page.filter.isNotEmpty() ->
+                    "找不到符合關鍵字的投稿，請換個關鍵字或清空搜尋欄。"
                 else -> "目前沒有內容"
             })
             else -> Box(Modifier.weight(1f)) {
