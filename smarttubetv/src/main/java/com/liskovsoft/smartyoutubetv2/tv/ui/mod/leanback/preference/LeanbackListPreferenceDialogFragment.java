@@ -22,6 +22,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Checkable;
@@ -159,6 +160,13 @@ public class LeanbackListPreferenceDialogFragment extends LeanbackPreferenceDial
 
         verticalGridView.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_BOTH_EDGE);
         verticalGridView.setFocusScrollStrategy(VerticalGridView.FOCUS_SCROLL_ALIGNED);
+        verticalGridView.setOnTouchInterceptListener(event -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_UP
+                    && verticalGridView.getFocusScrollStrategy() == VerticalGridView.FOCUS_SCROLL_ALIGNED) {
+                verticalGridView.setFocusScrollStrategy(VerticalGridView.FOCUS_SCROLL_ITEM);
+            }
+            return false;
+        });
         verticalGridView.setAdapter(onCreateAdapter());
         verticalGridView.requestFocus();
 
@@ -340,7 +348,7 @@ public class LeanbackListPreferenceDialogFragment extends LeanbackPreferenceDial
                 }
             }
 
-            notifyDataSetChanged();
+            notifyItemChanged(index);
         }
     }
 

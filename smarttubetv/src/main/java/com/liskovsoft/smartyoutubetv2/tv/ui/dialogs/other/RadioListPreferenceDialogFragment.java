@@ -85,17 +85,16 @@ public class RadioListPreferenceDialogFragment extends LeanbackListPreferenceDia
             if (index == RecyclerView.NO_POSITION) {
                 return;
             }
-            final CharSequence entry = mEntryValues[index];
             final ListPreference preference = (ListPreference) getPreference();
-            if (index >= 0 && preference != null) {
-                String value = mEntryValues[index].toString();
-                if (preference.callChangeListener(value)) {
-                    preference.setValue(value);
-                    mSelectedValue = entry;
-                }
+            String value = mEntryValues[index].toString();
+            if (preference != null && preference.callChangeListener(value)) {
+                int previous = mInitialSelection == null ? RecyclerView.NO_POSITION : findSelectedPosition();
+                preference.setValue(value);
+                mInitialSelection = value;
+                mSelectedValue = value;
+                if (previous != RecyclerView.NO_POSITION && previous != index) notifyItemChanged(previous);
             }
-
-            notifyDataSetChanged();
+            notifyItemChanged(index);
         }
     }
 }
