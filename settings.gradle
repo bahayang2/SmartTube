@@ -4,7 +4,11 @@ def rootDir = settingsDir
 
 // git submodule
 gradle.ext.sharedModulesRoot = new File(rootDir, '../SharedModules').exists() ? new File(rootDir, '../SharedModules') : new File(rootDir, './SharedModules')
-apply from: new File(gradle.ext.sharedModulesRoot, 'core_settings.gradle')
+// The shared settings also register an app updater. Keep it out of every variant.
+['sharedutils', 'sharedtests', 'commons-io-2.8.0', 'j2v8'].each { module ->
+    include ":$module"
+    project(":$module").projectDir = new File(gradle.ext.sharedModulesRoot, module)
+}
 
 gradle.ext.sharedModulesConstants = new File(gradle.ext.sharedModulesRoot, 'constants.gradle')
 

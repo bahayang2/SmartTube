@@ -49,7 +49,6 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     public static final long MENU_ITEM_PLAYLIST_ORDER = 1 << 20;
     public static final long MENU_ITEM_TOGGLE_HISTORY = 1 << 21;
     public static final long MENU_ITEM_CLEAR_HISTORY = 1 << 22;
-    public static final long MENU_ITEM_UPDATE_CHECK = 1 << 23;
     public static final long MENU_ITEM_OPEN_CHANNEL = 1 << 24;
     public static final long MENU_ITEM_REMOVE_FROM_SUBSCRIPTIONS = 1 << 25;
     public static final long MENU_ITEM_PLAY_VIDEO_INCOGNITO = 1 << 26;
