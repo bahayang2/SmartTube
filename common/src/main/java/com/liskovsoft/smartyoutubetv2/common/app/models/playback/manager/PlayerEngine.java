@@ -17,6 +17,7 @@ public interface PlayerEngine extends PlayerConstants {
     void setPositionMs(long positionMs);
     long getDurationMs();
     long getBufferedPositionMs();
+    int getSkippedVideoFrameCount();
     void setPlayWhenReady(boolean play);
     boolean getPlayWhenReady();
     boolean isPlaying();

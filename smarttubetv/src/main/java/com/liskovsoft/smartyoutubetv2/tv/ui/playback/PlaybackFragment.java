@@ -1119,6 +1119,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     @Override
+    public int getSkippedVideoFrameCount() {
+        return mExoPlayerController.getSkippedVideoFrameCount();
+    }
+
+    @Override
     public void setPlayWhenReady(boolean play) {
         mExoPlayerController.setPlayWhenReady(play);
     }

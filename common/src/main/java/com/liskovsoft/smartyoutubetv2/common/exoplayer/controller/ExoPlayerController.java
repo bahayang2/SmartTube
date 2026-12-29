@@ -12,6 +12,7 @@ import com.google.android.exoplayer2.Format;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.SimpleExoPlayer;
+import com.google.android.exoplayer2.decoder.DecoderCounters;
 import com.google.android.exoplayer2.source.MediaSource;
 import com.google.android.exoplayer2.source.MergingMediaSource;
 import com.google.android.exoplayer2.source.TrackGroupArray;
@@ -211,6 +212,13 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
 
     public long getBufferedPositionMs() {
         return mPlayer != null ? mPlayer.getBufferedPosition() : -1;
+    }
+
+    public int getSkippedVideoFrameCount() {
+        DecoderCounters counters = mPlayer != null ? mPlayer.getVideoDecoderCounters() : null;
+        if (counters == null) return 0;
+        counters.ensureUpdated();
+        return counters.skippedOutputBufferCount;
     }
 
     public void setPlayWhenReady(boolean play) {

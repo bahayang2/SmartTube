@@ -311,6 +311,11 @@ public class EmbedPlayerView extends PlayerView implements PlaybackView {
     }
 
     @Override
+    public int getSkippedVideoFrameCount() {
+        return mExoPlayerController.getSkippedVideoFrameCount();
+    }
+
+    @Override
     public void setPlayWhenReady(boolean play) {
         mExoPlayerController.setPlayWhenReady(play);
     }

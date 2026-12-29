@@ -23,8 +23,11 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private static final String TAG = ErrorFixerController.class.getSimpleName();
     private static final long STREAM_END_THRESHOLD_MS = 180_000;
     private static final long VIDEO_END_THRESHOLD_MS = 3_000;
+    private static final int MAX_DECODE_EXTENSIONS = 2;
     private final BufferingDetector mBufferingDetector = new BufferingDetector(this);
     private VideoLoaderController mVideoLoaderController;
+    private int mSkippedFrames;
+    private int mDecodeExtensions;
 
     @Override
     public void onInit() {
@@ -53,6 +56,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             // SABR may never deliver the tail of the last segment, so the engine never reaches STATE_ENDED.
             // Reloading here restarts the video from 0 (position near the end is treated as 'watched').
             getMainController().onPlayEnd();
+        } else if (extendForDecodeProgress()) {
+            return;
         } else if (isOfflineVideo() && isSubtitlesEnabled()) {
             // Long loading subtitles cause hangs
             disableSubtitles();
@@ -91,8 +96,22 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         }
     }
 
+    private boolean extendForDecodeProgress() {
+        if (!isOfflineVideo() || getPlayer().getPositionMs() <= 0 || mDecodeExtensions >= MAX_DECODE_EXTENSIONS) {
+            return false;
+        }
+        int skipped = getPlayer().getSkippedVideoFrameCount();
+        if (skipped <= mSkippedFrames) return false;
+        mSkippedFrames = skipped;
+        mDecodeExtensions++;
+        mBufferingDetector.onStartBuffering();
+        return true;
+    }
+
     @Override
     public void onBuffering() {
+        mSkippedFrames = getPlayer() != null ? getPlayer().getSkippedVideoFrameCount() : 0;
+        mDecodeExtensions = 0;
         mBufferingDetector.onStartBuffering();
     }
 
@@ -101,7 +120,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         mBufferingDetector.reset();
         // Needed to detect additional buffering (e.g. hanged clients).
         // Don't worry this event will be canceled by subsequent onPlay() or onPause() if everything is ok.
-        mBufferingDetector.onStartBuffering();
+        onBuffering();
     }
 
     @Override
