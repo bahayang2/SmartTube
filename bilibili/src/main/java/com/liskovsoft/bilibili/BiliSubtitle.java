@@ -19,23 +19,30 @@ final class BiliSubtitle implements MediaSubtitle {
     private static final Pattern LINE_BREAKS = Pattern.compile("[\\r\\n]+");
     private final String language, name, id, url;
 
-    static JSONArray forPart(JSONObject player, BiliVideoDetails video) {
-        JSONArray tracks = rows(player);
-        if (tracks != null && tracks.length() > 0) return tracks;
-        // The archive-level list describes the default part, not the whole series.
-        return video.index <= 0 ? rows(video.view) : null;
+    static List<MediaSubtitle> forPart(JSONObject player, BiliVideoDetails video, Function<String, String> download) {
+        JSONArray primary = rows(player);
+        // Only the default archive part can use archive-level captions.
+        JSONArray fallback = video.episode == null && video.index <= 0 ? rows(video.view) : null;
+        if (fallback == null || fallback.length() == 0) return convert(primary, download);
+
+        HashSet<String> seen = new HashSet<>();
+        List<MediaSubtitle> tracks = convert(primary, download, seen);
+        return tracks.isEmpty() ? convert(fallback, download, seen) : tracks;
     }
 
     private static JSONArray rows(JSONObject data) {
         JSONObject subtitle = data == null ? null : data.optJSONObject("subtitle");
         if (subtitle == null) return null;
         JSONArray rows = subtitle.optJSONArray("subtitles");
-        return rows == null ? subtitle.optJSONArray("list") : rows;
+        return rows == null || rows.length() == 0 ? subtitle.optJSONArray("list") : rows;
     }
 
     static List<MediaSubtitle> convert(JSONArray rows, Function<String, String> download) {
+        return convert(rows, download, new HashSet<>());
+    }
+
+    private static List<MediaSubtitle> convert(JSONArray rows, Function<String, String> download, HashSet<String> seen) {
         List<MediaSubtitle> result = new ArrayList<>();
-        HashSet<String> seen = new HashSet<>();
         for (int i = 0; rows != null && i < rows.length(); i++) {
             JSONObject row = rows.optJSONObject(i);
             if (row == null) continue;

@@ -93,7 +93,7 @@ public final class BiliPlayback implements MediaItemFormatInfo {
     }
 
     private BiliPlayback(BiliVideoDetails video, JSONObject play, JSONObject player, BiliSession session) {
-        this(video, play, BiliSubtitle.convert(BiliSubtitle.forPart(player, video), BiliHttp::text),
+        this(video, play, BiliSubtitle.forPart(player, video, BiliHttp::text),
                 video.lastPlayTime(player), session);
     }
 
