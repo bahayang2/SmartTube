@@ -122,6 +122,7 @@ public final class BiliSearch {
     static List<String> tags(String raw) {
         String query = raw == null ? "" : raw.trim();
         if (query.isEmpty()) return historyEnabled ? history(preferences(BiliSignInService.instance().mid())) : Collections.emptyList();
+        if (BiliLinks.isLinkInput(query)) return Collections.emptyList();
         JSONObject root = BiliHttp.get("https://s.search.bilibili.com/main/suggest?main_ver=v1&highlight=0&term="
                 + BiliHttp.encode(query));
         return suggestions(root.optJSONObject("result"));

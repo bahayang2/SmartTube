@@ -207,7 +207,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         String query = adapter.getAdapterOptions().get(PaginationAdapter.KEY_TAG);
         mSearchTagsProvider.search(query, results -> {
             adapter.addAllItems(results);
-            attachAdapter(0, adapter);
+            if (adapter.size() > 0) attachAdapter(0, adapter);
             // Same suggestions in the keyboard
             //displayCompletions(toCompletions(results));
         });

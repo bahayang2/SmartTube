@@ -12,6 +12,7 @@ import androidx.leanback.widget.ObjectAdapter;
 import androidx.leanback.widget.Presenter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.liskovsoft.bilibili.BiliLinks;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
@@ -21,6 +22,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.Tag;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ShortsCardPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.VideoCardPresenter;
@@ -63,6 +65,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         mSearchData = SearchData.instance(getContext());
 
         setupEventListeners();
+        setTitle(getString(R.string.phone_search_hint));
         setKeyboardAutoShowEnabled(mSearchData.isKeyboardAutoShowEnabled());
         setKeyboardFixEnabled(mSearchData.isKeyboardFixEnabled());
         setTypingCorrectionDisabled(mSearchData.isTypingCorrectionDisabled());
@@ -186,11 +189,14 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     public boolean onQueryTextChange(String newQuery) {
+        if (BiliLinks.isLinkInput(mNewQuery) && !mNewQuery.equals(newQuery)) {
+            mSearchPresenter.disposeActions();
+        }
         loadSearchTags(newQuery);
 
         // Commit on voice input.
         // Note, that voice detection is far from ideal and may results duplicate search loading.
-        if (isVoiceQuery(newQuery)) {
+        if (isVoiceQuery(newQuery) && !BiliLinks.isLinkInput(newQuery)) {
             loadSearchResult(newQuery);
         }
 

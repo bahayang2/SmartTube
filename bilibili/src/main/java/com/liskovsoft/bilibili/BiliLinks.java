@@ -8,8 +8,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class BiliLinks {
+    private static final Pattern BV = Pattern.compile("BV[0-9a-zA-Z]{10}");
     private static final Pattern LINK = Pattern.compile("https?://[^\\s<>\"，。】　]+", Pattern.CASE_INSENSITIVE);
     private static final Pattern HOST = Pattern.compile("(?:(?:www|m|space|live|search|t)\\.)?bilibili\\.com|b23\\.tv");
+
+    public static boolean isLinkInput(String text) {
+        return text != null && (text.contains("://") || BV.matcher(text.trim()).matches());
+    }
 
     public static URI find(CharSequence text) {
         if (text == null) return null;

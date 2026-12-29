@@ -395,7 +395,7 @@ internal class AppState {
                     }
                 }
             }
-            input.contains("://") || PlayRequest.parse(input) != null -> openLink(input)
+            BiliLinks.isLinkInput(input) -> openLink(input)
             else -> go(Page(Section.SEARCH, input, "搜尋「$input」"))
         }
     }

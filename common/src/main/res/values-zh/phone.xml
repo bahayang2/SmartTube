@@ -6,7 +6,7 @@
     <string name="phone_more">更多</string>
     <string name="phone_retry_page">点按重试加载下一页</string>
     <string name="phone_retry">重试</string>
-    <string name="phone_search_hint">搜索视频和 UP 主</string>
+    <string name="phone_search_hint">搜索、BV 号或链接</string>
     <string name="phone_fullscreen">全屏</string>
     <string name="phone_exit_fullscreen">退出全屏</string>
     <string name="phone_rewind">后退 10 秒</string>

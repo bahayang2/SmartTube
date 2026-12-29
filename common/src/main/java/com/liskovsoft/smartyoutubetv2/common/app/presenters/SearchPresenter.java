@@ -2,9 +2,13 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.SearchOptions;
+import com.liskovsoft.bilibili.BiliLinks;
+import com.liskovsoft.bilibili.BiliMediaItemService;
 import com.liskovsoft.bilibili.BiliSearch;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -25,8 +29,11 @@ import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.bilibili.VideoFilterPages;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
+import com.liskovsoft.smartyoutubetv2.common.utils.IntentExtractor;
 import io.reactivex.disposables.Disposable;
 
+import java.io.IOException;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -163,7 +170,47 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
             return;
         }
 
+        if (BiliLinks.isLinkInput(searchText)) {
+            mSearchText = null;
+            mStartPlay = false;
+            disposeActions();
+            getView().clearSearch();
+            getView().showProgressBar(true);
+            mLoadAction = RxHelper.execute(RxHelper.fromCallable(() -> resolveLink(searchText.trim())),
+                    open -> {
+                        getView().showProgressBar(false);
+                        open.run();
+                    }, error -> {
+                        getView().showProgressBar(false);
+                        MessageHelpers.showMessage(getContext(), R.string.bili_search_link_error);
+                    });
+            return;
+        }
+
         loadSearchResult(searchText);
+    }
+
+    private Runnable resolveLink(String text) throws IOException {
+        if (!text.contains("://")) return () -> PlaybackPresenter.instance(getContext()).openVideo(text);
+        URI link = BiliLinks.find(text);
+        if (link == null) throw new IllegalArgumentException();
+        String url = "b23.tv".equals(link.getHost()) ? BiliLinks.expandShortLink(link) : link.toString();
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        String videoId = IntentExtractor.extractVideoId(intent);
+        if (videoId != null) {
+            int page = videoId.startsWith("BV") ? IntentExtractor.extractVideoPage(intent) : 1;
+            long timeMs = IntentExtractor.extractVideoTimeMs(intent);
+            if (page < 1 || (timeMs < 0 && intent.getData().getQueryParameter("t") != null)) throw new IllegalArgumentException();
+            String id = page > 1 ? BiliMediaItemService.resolvePage(videoId, page) : videoId;
+            return () -> PlaybackPresenter.instance(getContext()).openVideo(id, false, timeMs, false);
+        }
+        String query = IntentExtractor.extractSearchText(intent);
+        if (query != null && !BiliLinks.isLinkInput(query)) return () -> startSearch(query);
+        if (IntentExtractor.extractChannelId(intent) != null || IntentExtractor.extractPlaylistId(intent) != null
+                || IntentExtractor.isATVChannelUrl(intent)) {
+            return () -> SplashPresenter.instance(getContext()).applyNewIntent(intent);
+        }
+        throw new IllegalArgumentException();
     }
 
     private void loadSearchResult(String searchText) {
@@ -393,7 +440,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
         String searchText = getView().getSearchText();
 
-        if (searchText != null && !searchText.isEmpty()) {
+        if (searchText != null && !searchText.isEmpty() && !BiliLinks.isLinkInput(searchText)) {
             loadSearchResult(searchText);
         }
     }
