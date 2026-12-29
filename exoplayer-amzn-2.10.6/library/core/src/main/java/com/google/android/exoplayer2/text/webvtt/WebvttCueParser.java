@@ -55,6 +55,8 @@ public final class WebvttCueParser {
 
   private static final Pattern CUE_SETTING_PATTERN = Pattern.compile("(\\S+?):(\\S+)");
 
+  private static final Pattern CHARACTER_REFERENCE = Pattern.compile("#?[a-zA-Z0-9]+");
+
   private static final char CHAR_LESS_THAN = '<';
   private static final char CHAR_GREATER_THAN = '>';
   private static final char CHAR_SLASH = '/';
@@ -159,9 +161,6 @@ public final class WebvttCueParser {
    */
   /* package */ static void parseCueText(String id, String markup, WebvttCue.Builder builder,
       List<WebvttCssStyle> styles) {
-    // MOD: Fix embedded styles by decoding html entities
-    markup = Html.fromHtml(markup).toString();
-
     SpannableStringBuilder spannedText = new SpannableStringBuilder();
     ArrayDeque<StartTag> startTagStack = new ArrayDeque<>();
     List<StyleMatch> scratchStyleMatches = new ArrayList<>();
@@ -178,8 +177,12 @@ public final class WebvttCueParser {
           boolean isClosingTag = markup.charAt(ltPos + 1) == CHAR_SLASH;
           pos = findEndOfTag(markup, ltPos + 1);
           boolean isVoidTag = markup.charAt(pos - 2) == CHAR_SLASH;
-          String fullTagExpression = markup.substring(ltPos + (isClosingTag ? 2 : 1),
-              isVoidTag ? pos - 2 : pos - 1);
+          int tagStart = ltPos + (isClosingTag ? 2 : 1);
+          int tagEnd = pos - (isVoidTag ? 2 : 1);
+          if (tagStart >= tagEnd) {
+            continue;
+          }
+          String fullTagExpression = markup.substring(tagStart, tagEnd);
           String tagName = getTagName(fullTagExpression);
           if (tagName == null || !isSupportedTag(tagName)) {
             continue;
@@ -350,6 +353,14 @@ public final class WebvttCueParser {
         spannedText.append('&');
         break;
       default:
+        if (CHARACTER_REFERENCE.matcher(entity).matches()) {
+          String reference = "&" + entity + ";";
+          String decoded = Html.fromHtml(reference).toString();
+          if (!reference.equals(decoded)) {
+            spannedText.append(decoded);
+            break;
+          }
+        }
         Log.w(TAG, "ignoring unsupported entity: '&" + entity + ";'");
         break;
     }
