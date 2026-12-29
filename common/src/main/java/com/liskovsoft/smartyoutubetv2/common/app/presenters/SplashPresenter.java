@@ -272,7 +272,6 @@ public class SplashPresenter extends BasePresenter<SplashView> {
             return false;
         });
 
-        // NOTE: doesn't work very well. E.g. there's problems with focus or conflicts with 'boot to' section option.
         mIntentChain.add(intent -> {
             if (!GeneralData.instance(getContext()).isSelectChannelSectionEnabled()) {
                 return false;
@@ -290,7 +289,6 @@ public class SplashPresenter extends BasePresenter<SplashView> {
             }
 
             if (sectionId != -1) {
-                getViewManager().startDefaultView(); // Nvidia Shield fix
                 BrowsePresenter.instance(getContext()).selectSection(sectionId);
 
                 return true;

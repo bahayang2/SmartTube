@@ -80,7 +80,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private Video mCurrentVideo;
     private final List<Video> mLayoutSamples = new ArrayList<>();
     private long mLastUpdateTimeMs = -1;
-    private int mBootSectionIndex;
     private int mBootstrapSectionId = -1;
 
     private BrowsePresenter(Context context) {
@@ -128,12 +127,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             initSectionMapping();
             updatePlaylistsStyle();
         }
-        updateSections();
-
-        // Move default focus
-        int selectedSectionIndex = findSectionIndex(mCurrentSection != null ? mCurrentSection.getId() : mBootstrapSectionId);
+        int requestedSectionId = mBootstrapSectionId;
         mBootstrapSectionId = -1;
-        getView().selectSection(selectedSectionIndex != -1 ? selectedSectionIndex : mBootSectionIndex, true);
+        updateSections(requestedSectionId, true);
     }
 
     @Override
@@ -310,19 +306,22 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     public void updateSections() {
-        if (getView() == null) {
-            return;
-        }
-
-        initPinnedData();
-
-        refreshSections();
+        updateSections(-1, false);
     }
 
-    private void refreshSections() {
+    private void updateSections(int requestedSectionId, boolean focusOnContent) {
         if (getView() == null) {
             return;
         }
+
+        initPinnedSections();
+        BrowseSection requested = mSectionsMapping.get(requestedSectionId);
+        if (requested != null && !mSections.contains(requested) && !getGeneralData().isChildModeEnabled()) {
+            // Show an unpinned destination for this visit without changing the profile.
+            mSections.add(requested);
+        }
+        getSidebarService().addSearchSections(mSections);
+        initPasswordSection();
 
         // clean up (profile changed etc)
         getView().removeAllSections();
@@ -330,7 +329,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         int bootSectionId = getSidebarService().getBootSectionId();
 
         // A saved section may no longer exist in this profile.
-        mBootSectionIndex = Math.max(0, findSectionIndex(MediaGroup.TYPE_HOME));
+        int bootSectionIndex = Math.max(0, findSectionIndex(MediaGroup.TYPE_HOME));
 
         int index = 0;
 
@@ -345,7 +344,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
             if (section.isEnabled()) {
                 if (section.getId() == bootSectionId) {
-                    mBootSectionIndex = index;
+                    bootSectionIndex = index;
                 }
                 getView().addSection(index++, section);
             } else {
@@ -353,15 +352,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             }
         }
 
-        // Refresh and restore last focus
-        int selectedSectionIndex = findSectionIndex(mCurrentSection != null ? mCurrentSection.getId() : -1);
-        getView().selectSection(selectedSectionIndex != -1 ? selectedSectionIndex : mBootSectionIndex, false);
-    }
-
-    private void initPinnedData() {
-        initPinnedSections();
-        getSidebarService().addSearchSections(mSections);
-        initPasswordSection();
+        // Phone selection updates mCurrentSection synchronously, so choose the target only once.
+        if (requestedSectionId == -1 && mCurrentSection != null) {
+            requestedSectionId = mCurrentSection.getId();
+        }
+        int selectedSectionIndex = findSectionIndex(requestedSectionId);
+        getView().selectSection(selectedSectionIndex != -1 ? selectedSectionIndex : bootSectionIndex, focusOnContent);
     }
 
     private void sortSections() {
@@ -1109,6 +1105,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     public void selectSection(int sectionId) {
+        getViewManager().enablePlayerOnlyMode(false);
         getViewManager().startView(BrowseView.class); // focus view
 
         if (getView() == null) {
@@ -1119,12 +1116,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         int sectionIndex = findSectionIndex(sectionId);
 
         if (sectionIndex == -1) {
-            enableSection(sectionId, true);
-            sectionIndex = findSectionIndex(sectionId);
-            getSidebarService().enableSection(sectionId, false); // enable temporally (till restart)
-        }
-
-        if (sectionIndex != -1) {
+            updateSections(sectionId, true);
+        } else {
             getView().selectSection(sectionIndex, true);
         }
     }

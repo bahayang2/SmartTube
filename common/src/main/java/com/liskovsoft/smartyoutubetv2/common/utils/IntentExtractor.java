@@ -14,9 +14,6 @@ public class IntentExtractor {
     public static final String RESTART_INTENT = "RESTART_INTENT";
     public static final String INCOGNITO_INTENT = "INCOGNITO_INTENT";
     public static final String ADD_TO_QUEUE_INTENT = "add_to_queue";
-    private static final String SUBSCRIPTIONS_URL = "https://t.bilibili.com/";
-    private static final String HISTORY_URL = "https://www.bilibili.com/account/history";
-    private static final String RECOMMENDED_URL = "https://www.bilibili.com/";
 
     public static String extractVideoId(Intent intent) {
         Uri uri = extractUri(intent);
@@ -90,27 +87,24 @@ public class IntentExtractor {
      * ATV: Subscriptions icon url
      */
     public static boolean isSubscriptionsUrl(Intent intent) {
-        return intent != null
-                && extractUri(intent) != null
-                && SUBSCRIPTIONS_URL.equals(extractUri(intent).toString());
+        Uri uri = extractUri(intent);
+        return uri != null && "t.bilibili.com".equals(uri.getHost()) && uri.getPathSegments().isEmpty();
     }
 
     /**
      * ATV: History icon url
      */
     public static boolean isHistoryUrl(Intent intent) {
-        return intent != null
-                && extractUri(intent) != null
-                && HISTORY_URL.equals(extractUri(intent).toString());
+        Uri uri = extractUri(intent);
+        return uri != null && isMainSite(uri) && ("/account/history".equals(uri.getPath()) || "/account/history/".equals(uri.getPath()));
     }
 
     /**
      * ATV: Recommended icon url
      */
     public static boolean isRecommendedUrl(Intent intent) {
-        return intent != null
-                && extractUri(intent) != null
-                && RECOMMENDED_URL.equals(extractUri(intent).toString());
+        Uri uri = extractUri(intent);
+        return uri != null && isMainSite(uri) && uri.getPathSegments().isEmpty();
     }
 
     public static boolean isRootUrl(Intent intent) {
