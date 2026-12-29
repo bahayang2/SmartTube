@@ -58,11 +58,8 @@ fun main(args: Array<String>) {
             JOptionPane.showMessageDialog(null, "無法讀取本機設定，請檢查資料夾和 desktop.properties。\n${BiliPlatform.DATA}")
             return
         }
-        args.firstOrNull()?.takeIf { it.length <= 2048 }?.let {
-            if (PlayRequest.parse(it) != null || it.contains("://")) {
-                app.search = it
-                app.search()
-            }
+        args.firstOrNull()?.takeIf { it.length <= 2048 && BiliLinks.isLinkInput(it) }?.let {
+            app.search(it)
         }
         application(exitProcessOnExit = false) {
             val available = remember { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }

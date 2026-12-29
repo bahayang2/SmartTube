@@ -216,13 +216,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         });
 
         mIntentChain.add(intent -> {
-            String channelId = null;
-
-            try {
-                channelId = IntentExtractor.extractChannelId(intent);
-            } catch (IllegalArgumentException e) {
-                MessageHelpers.showLongMessage(getContext(), e.getMessage());
-            }
+            String channelId = IntentExtractor.extractChannelId(intent);
 
             if (channelId != null) {
                 ChannelPresenter channelPresenter = ChannelPresenter.instance(getContext());
@@ -297,9 +291,8 @@ public class SplashPresenter extends BasePresenter<SplashView> {
             ViewManager viewManager = getViewManager();
             viewManager.startDefaultView();
 
-            // For debug purpose when using ATV bridge.
             if (IntentExtractor.hasData(intent) && !IntentExtractor.isATVChannelUrl(intent) && !IntentExtractor.isRootUrl(intent)) {
-                MessageHelpers.showLongMessage(getContext(), String.format("Can't process intent: %s", Helpers.toString(intent)));
+                MessageHelpers.showLongMessage(getContext(), R.string.bili_search_link_error);
             }
 
             return true;

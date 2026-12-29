@@ -420,17 +420,18 @@ internal class AppState {
         }
     }
 
-    fun search() {
+    fun search(value: String = search) {
         resolvingLink?.cancel()
-        val input = search.trim()
+        val input = value.trim()
         if (input.isEmpty()) return
         val uri = shareUri(input)
         when {
             uri?.host.equals("b23.tv", true) -> {
+                val originalQuery = search.trim()
                 resolvingLink = scope.launch {
                     try {
                         val location = withContext(Dispatchers.IO) { requireNotNull(uri).expandShortLink() }
-                        if (search.trim() == input) openLink(location)
+                        if (search.trim() == originalQuery) openLink(location)
                     } catch (failure: Exception) {
                         notify(failure.displayMessage())
                     }
