@@ -26,11 +26,4 @@ public class SignInActivity extends LeanbackActivity {
                 .addToBackStack(null)
                 .commit();
     }
-
-    @Override
-    public void finish() {
-        super.finish();
-
-        if (!isTouchUi()) finishReally();
-    }
 }

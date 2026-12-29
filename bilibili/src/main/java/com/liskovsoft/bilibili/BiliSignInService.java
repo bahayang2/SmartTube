@@ -142,10 +142,17 @@ public final class BiliSignInService implements SignInService {
 
     /** Accept only the isolated login WebView's cookies for WEB_SESSION_URL. */
     public Observable<String> signInFromWeb(List<String> cookies) {
+        Observable<String> login = prepareWebSignIn(cookies);
+        return login != null ? login : Observable.error(new IOException("網頁登入尚未完成"));
+    }
+
+    /** Returns null until the isolated browser has a complete session. Only subscribing contacts Bilibili. */
+    public Observable<String> prepareWebSignIn(List<String> cookies) {
+        if (cookies.stream().noneMatch(cookie -> cookie.startsWith("SESSDATA="))) return null;
         try {
             return signIn(BiliSession.Credentials.fromWeb(cookies));
         } catch (IOException | IllegalArgumentException invalid) {
-            return Observable.error(new IOException("網頁登入尚未完成"));
+            return null;
         }
     }
 

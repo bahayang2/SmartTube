@@ -33,10 +33,13 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import java.util.List;
 
+import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 
 public final class WebSignInFragment extends Fragment {
     private static final String PROFILE = "bilibili-login";
+    private static final long SESSION_CHECK_MS = 1200;
+    private final Runnable sessionCheck = () -> checkAccount(false);
     private FrameLayout container;
     private TextView status;
     private View verify;
@@ -47,6 +50,7 @@ public final class WebSignInFragment extends Fragment {
     private WebStorage storage;
     private boolean touch;
     private Disposable verification;
+    private boolean waitingForSession;
     private boolean failed;
 
     @Override
@@ -65,13 +69,14 @@ public final class WebSignInFragment extends Fragment {
         verify = root.findViewById(R.id.login_verify);
         reload = root.findViewById(R.id.login_reload);
         root.findViewById(R.id.login_back).setOnClickListener(v -> requireActivity().onBackPressed());
-        verify.setOnClickListener(v -> checkAccount());
+        verify.setOnClickListener(v -> checkAccount(true));
         reload.setOnClickListener(v -> start());
         start();
     }
 
     private void start() {
         if (verifying()) return;
+        stopSessionChecks();
         status.setText(R.string.bili_web_loading);
         verify.setEnabled(false);
         reload.setEnabled(false);
@@ -105,7 +110,9 @@ public final class WebSignInFragment extends Fragment {
                 if (web != current) return;
                 failed = false;
                 reload.setEnabled(true);
+                waitingForSession = true;
                 current.loadUrl(WebLoginPolicy.START);
+                scheduleSessionCheck();
             });
         } catch (RuntimeException unavailable) {
             unavailable();
@@ -172,8 +179,32 @@ public final class WebSignInFragment extends Fragment {
         return verification != null && !verification.isDisposed();
     }
 
-    private void checkAccount() {
-        if (web == null || verifying() || !isResumed()) return;
+    @Override
+    public void onResume() {
+        super.onResume();
+        scheduleSessionCheck();
+    }
+
+    @Override
+    public void onPause() {
+        if (web != null) web.removeCallbacks(sessionCheck);
+        super.onPause();
+    }
+
+    private void scheduleSessionCheck() {
+        if (web == null || !waitingForSession || !isResumed()) return;
+        web.removeCallbacks(sessionCheck);
+        web.postDelayed(sessionCheck, SESSION_CHECK_MS);
+    }
+
+    private void stopSessionChecks() {
+        waitingForSession = false;
+        if (web != null) web.removeCallbacks(sessionCheck);
+    }
+
+    private void checkAccount(boolean manual) {
+        if (web == null || !isResumed() || verifying() || !reload.isEnabled()) return;
+        if (!manual && !waitingForSession) return;
         final List<String> session;
         try {
             if (WebViewFeature.isFeatureSupported(WebViewFeature.GET_COOKIE_INFO)) {
@@ -186,10 +217,18 @@ public final class WebSignInFragment extends Fragment {
             unavailable();
             return;
         }
+        Observable<String> login = BiliSignInService.instance().prepareWebSignIn(session);
+        if (login == null) {
+            if (manual) status.setText(R.string.bili_web_incomplete);
+            scheduleSessionCheck();
+            return;
+        }
+        // A web login can set cookies without redirecting. Verify once, then leave retries to the user.
+        stopSessionChecks();
         verify.setEnabled(false);
         reload.setEnabled(false);
         status.setText(R.string.bili_web_checking);
-        verification = BiliSignInService.instance().signInFromWeb(session)
+        verification = login
                 .subscribe(ignored -> {}, error -> {
                     verification = null;
                     reload.setEnabled(true);
@@ -205,7 +244,7 @@ public final class WebSignInFragment extends Fragment {
             if (web != view) return true;
             switch (WebLoginPolicy.target(url)) {
                 case COMPLETE:
-                    checkAccount();
+                    checkAccount(false);
                     return true;
                 case LOGIN:
                     return false;
@@ -227,7 +266,7 @@ public final class WebSignInFragment extends Fragment {
 
         @Override
         public void onPageFinished(WebView view, String url) {
-            if (web != view || failed || verifying() ||
+            if (web != view || failed || !waitingForSession ||
                     WebLoginPolicy.target(url) != WebLoginPolicy.Target.LOGIN) return;
             status.setText(touch ? R.string.bili_web_hint : R.string.bili_web_hint_tv);
             verify.setEnabled(true);
@@ -236,12 +275,12 @@ public final class WebSignInFragment extends Fragment {
 
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (web == view && request.isForMainFrame()) networkError();
+            if (web == view && waitingForSession && request.isForMainFrame()) networkError();
         }
 
         @Override
         public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
-            if (web == view && request.isForMainFrame()) networkError();
+            if (web == view && waitingForSession && request.isForMainFrame()) networkError();
         }
 
         @Override
@@ -262,6 +301,7 @@ public final class WebSignInFragment extends Fragment {
     }
 
     private void releaseWebView() {
+        stopSessionChecks();
         if (verification != null) verification.dispose();
         verification = null;
         if (web != null) {
