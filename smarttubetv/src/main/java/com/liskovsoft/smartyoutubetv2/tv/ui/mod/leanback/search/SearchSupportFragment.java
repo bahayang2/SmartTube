@@ -20,6 +20,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.CompletionInfo;
 import android.widget.FrameLayout;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
 import androidx.leanback.R;
 import androidx.leanback.app.BrowseSupportFragment;
@@ -146,12 +147,11 @@ public class SearchSupportFragment extends Fragment {
                     mRowsSupportFragment.setSelectedPosition(0);
                 }
             }
-            updateSearchBarVisibility();
             mStatus |= RESULTS_CHANGED;
-            if ((mStatus & QUERY_COMPLETE) != 0) {
-                updateFocus();
+            VerticalGridView grid = mRowsSupportFragment != null ? mRowsSupportFragment.getVerticalGridView() : null;
+            if (grid != null) {
+                OneShotPreDrawListener.add(grid, SearchSupportFragment.this::resultsAvailable);
             }
-            updateSearchBarNextFocusId();
         }
     };
 
@@ -455,8 +455,9 @@ public class SearchSupportFragment extends Fragment {
 
     private void resultsAvailable() {
         if ((mStatus & QUERY_COMPLETE) != 0) {
-            focusOnResults();
+            updateFocus();
         }
+        updateSearchBarVisibility();
         updateSearchBarNextFocusId();
     }
 
@@ -863,7 +864,8 @@ public class SearchSupportFragment extends Fragment {
     }
 
     void updateSearchBarVisibility() {
-        int position = mRowsSupportFragment != null ? mRowsSupportFragment.getSelectedPosition() : -1;
+        VerticalGridView grid = mRowsSupportFragment != null ? mRowsSupportFragment.getVerticalGridView() : null;
+        int position = grid != null ? grid.getSelectedPosition() : -1;
         try {
             mSearchBar.setVisibility(position <=0 || mResultAdapter == null
                     || mResultAdapter.size() == 0 ? View.VISIBLE : View.GONE);

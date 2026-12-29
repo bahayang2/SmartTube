@@ -10,6 +10,7 @@ import androidx.leanback.widget.HeaderItem;
 import androidx.leanback.widget.ListRow;
 import androidx.leanback.widget.ObjectAdapter;
 import androidx.leanback.widget.Presenter;
+import androidx.leanback.widget.VerticalGridView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.bilibili.BiliLinks;
@@ -41,6 +42,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     private SearchPresenter mSearchPresenter;
     private Map<Integer, VideoGroupObjectAdapter> mSearchGroupAdapters;
     private String mNewQuery;
+    private boolean mFocusFirstResult;
     private VideoCardPresenter mCardPresenter;
     private ShortsCardPresenter mShortsPresenter;
     private SearchData mSearchData;
@@ -221,14 +223,17 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     protected void focusOnResults() {
-        if (mLoadStatus.isVisible()) return;
-        if (mSearchData.isFocusOnResultsEnabled() && !TextUtils.isEmpty(mNewQuery)) {
-            super.focusOnResults();
-            if (getRowsSupportFragment() != null) {
-                // Move selection to the videos (second row)
-                getRowsSupportFragment().setSelectedPosition(findResultsIndex());
-            }
-        }
+        if (!mFocusFirstResult || !mSearchData.isFocusOnResultsEnabled() || TextUtils.isEmpty(mNewQuery)
+                || getRowsSupportFragment() == null) return;
+        VerticalGridView grid = getRowsSupportFragment().getVerticalGridView();
+        if (grid == null) return;
+
+        mFocusFirstResult = false;
+        if (isStopping() || grid.hasFocus() || mLoadStatus.isVisible()) return;
+        int index = findResultsIndex();
+        if (index < 0) return;
+        grid.setSelectedPosition(index);
+        super.focusOnResults();
     }
 
     /**
@@ -373,6 +378,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         if (existingAdapter == null) {
             VideoGroupObjectAdapter mediaGroupAdapter = new VideoGroupObjectAdapter(group, group.isShorts() ? mShortsPresenter : mCardPresenter);
 
+            if (mSearchGroupAdapters.isEmpty()) mFocusFirstResult = true;
             mSearchGroupAdapters.put(mediaGroupId, mediaGroupAdapter);
             
             attachAdapter(getResultsAdapter().size(), rowHeader, mediaGroupAdapter);
