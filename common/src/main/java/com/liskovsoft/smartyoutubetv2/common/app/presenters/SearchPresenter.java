@@ -126,7 +126,10 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
         appendRemoveSearchTagButton(settingsPresenter, item);
-        appendClearSearchHistoryButton(settingsPresenter);
+        settingsPresenter.appendSingleButton(AppDialogUtil.createClearSearchHistoryOption(getContext(), () -> {
+            if (getView() != null) getView().clearSearchTags();
+            settingsPresenter.closeDialog();
+        }));
 
         settingsPresenter.showDialog(getContext().getString(R.string.settings_search));
     }
@@ -136,19 +139,6 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
             MediaServiceManager.instance().removeSearchTag(item.tag);
             getView().removeSearchTag(item);
             settingsPresenter.closeDialog();
-        }));
-    }
-
-    private void appendClearSearchHistoryButton(AppDialogPresenter settingsPresenter) {
-        settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.clear_search_history), option -> {
-            AppDialogUtil.showConfirmationDialog(
-                    getContext(),
-                    getContext().getString(R.string.clear_search_history),
-                    () -> {
-                        MediaServiceManager.instance().clearSearchHistory();
-                        getView().clearSearchTags();
-                        settingsPresenter.closeDialog();
-                    });
         }));
     }
 

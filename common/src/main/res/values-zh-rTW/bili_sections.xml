@@ -9,6 +9,7 @@
     <string name="bili_remove_history_confirm">要移除此影片在本機的觀看紀錄和播放進度嗎？\n%1$s</string>
     <string name="bili_guest_history">記住訪客觀看紀錄</string>
     <string name="bili_guest_history_desc">在本機儲存播放進度。關閉後保留既有紀錄，停止自動續播。</string>
+    <string name="bili_disable_search_history_desc">隱藏舊紀錄並停止記錄新搜尋。如要刪除，請選「清空搜尋紀錄」。</string>
     <string name="bili_account_history">嗶哩嗶哩帳號觀看紀錄</string>
     <string name="bili_guest_history_required">請先在「設定」的「一般」中啟用訪客觀看紀錄。</string>
 </resources>

@@ -13,6 +13,7 @@ import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.misc.BiliCompanion;
+import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
@@ -842,6 +843,16 @@ public class AppDialogUtil {
         }
 
         return OptionCategory.from(SLEEP_TIMER_ID, OptionCategory.TYPE_RADIO_LIST, title, options);
+    }
+
+    public static OptionItem createClearSearchHistoryOption(Context context, Runnable onCleared) {
+        String title = context.getString(R.string.clear_search_history);
+        String owner = BiliSignInService.instance().mid();
+        return UiOptionItem.from(title, option -> showConfirmationDialog(context, title, () -> {
+            if (!owner.equals(BiliSignInService.instance().mid())) return;
+            MediaServiceManager.instance().clearSearchHistory();
+            if (onCleared != null) onCleared.run();
+        }));
     }
 
     public static void showConfirmationDialog(Context context, String title, Runnable onConfirm) {

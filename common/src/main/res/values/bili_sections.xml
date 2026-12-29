@@ -9,6 +9,7 @@
     <string name="bili_remove_history_confirm">Remove this video and its progress from local history?\n%1$s</string>
     <string name="bili_guest_history">Remember guest watch history</string>
     <string name="bili_guest_history_desc">Save playback progress on this device. Turning this off keeps old entries but stops automatic resume.</string>
+    <string name="bili_disable_search_history_desc">Hide saved searches and stop saving new ones. Use Clear search history to delete them.</string>
     <string name="bili_account_history">Bilibili account history</string>
     <string name="bili_guest_history_required">Turn on guest watch history in Settings > General first.</string>
 </resources>

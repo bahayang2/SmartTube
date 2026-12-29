@@ -6,9 +6,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
-import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
+import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +32,7 @@ public class SearchSettingsPresenter extends BasePresenter<Void> {
 
         appendSpeechRecognizerCategory(settingsPresenter);
         appendMiscCategory(settingsPresenter);
+        settingsPresenter.appendSingleButton(AppDialogUtil.createClearSearchHistoryOption(getContext(), null));
 
         settingsPresenter.showDialog(getContext().getString(R.string.dialog_search));
     }
@@ -63,10 +64,8 @@ public class SearchSettingsPresenter extends BasePresenter<Void> {
                 mGeneralData.getSearchExitShortcut() == GeneralData.EXIT_DOUBLE_BACK));
 
         options.add(UiOptionItem.from(getContext().getString(R.string.disable_search_history),
-                option -> {
-                    mSearchData.setSearchHistoryDisabled(option.isSelected());
-                    if (option.isSelected()) MediaServiceManager.instance().clearSearchHistory();
-                },
+                getContext().getString(R.string.bili_disable_search_history_desc),
+                option -> mSearchData.setSearchHistoryDisabled(option.isSelected()),
                 mSearchData.isSearchHistoryDisabled()));
 
         options.add(UiOptionItem.from(getContext().getString(R.string.search_background_playback),
