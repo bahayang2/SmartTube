@@ -190,10 +190,12 @@ private fun VideoInfo(app: AppState, details: BiliMetadata, id: String, fallback
         Text(fallback.ifBlank { details.title.orEmpty() }, fontSize = 19.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
         val author = details.author.orEmpty()
         val mid = details.channelId
-        if (!mid.isNullOrEmpty()) {
+        if (mid.isNullOrEmpty() && BiliItem.isArchive(id)) {
+            TextButton(onClick = { app.openUploader(id) }) { Text("UP 主空間") }
+        } else if (!mid.isNullOrEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (BiliItem.numeric(mid)) {
-                    TextButton(onClick = { app.go(Page(Section.CHANNEL, mid, author.ifBlank { "UP 主空間" })) }) {
+                    TextButton(onClick = { app.go(Page(Section.CHANNEL, mid, author.ifBlank { "UP 主空間 · $mid" })) }) {
                         Text(author.ifBlank { "UP 主空間" })
                     }
                     FollowButton(app, mid, false)

@@ -86,6 +86,13 @@ final class BiliCommentPage implements CommentGroup {
         }
     }
 
+    static String uploader(long aid) {
+        Map<String, String> params = new Key(Long.toString(aid)).params();
+        params.put("ps", "1");
+        JSONObject data = BiliContentPages.data(BiliHttp.wbi(API + "v2/reply/wbi/main", params));
+        return BiliItem.text(data.optJSONObject("upper"), "mid");
+    }
+
     static BiliCommentPage load(String value) {
         Key key = new Key(value);
         JSONObject root = key.reply == null ? BiliHttp.wbi(API + "v2/reply/wbi/main", key.params())

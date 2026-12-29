@@ -294,7 +294,10 @@ private fun AppState.menu(item: MediaItem): List<ContextMenuItem> = buildList {
         }
     }
     if (BiliItem.numeric(mid)) option("開啟 UP 主空間") {
-        go(Page(Section.CHANNEL, mid, item.author?.takeIf { it.isNotBlank() } ?: item.title))
+        val name = item.author?.takeIf { it.isNotBlank() } ?: if (id == null) item.title else "UP 主空間 · $mid"
+        go(Page(Section.CHANNEL, mid, name))
+    } else if (id != null && BiliItem.isArchive(id)) option("開啟 UP 主空間") {
+        openUploader(id)
     }
 }
 

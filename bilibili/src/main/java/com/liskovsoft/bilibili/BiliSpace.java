@@ -40,6 +40,17 @@ public final class BiliSpace {
         id = parts.length == 4 ? parts[3] : null;
     }
 
+    public static String uploader(String videoId) {
+        if (!BiliItem.isArchive(videoId)) throw new IllegalArgumentException("影片編號無效");
+        BiliSession session = BiliSignInService.instance().currentSession();
+        BiliVideoDetails video = BiliVideoDetails.load(videoId);
+        String mid = text(video.view.optJSONObject("owner"), "mid");
+        if (!numeric(mid)) mid = BiliCommentPage.uploader(video.aid);
+        if (session != BiliSignInService.instance().currentSession()) throw new IllegalStateException("登入狀態已變更");
+        if (!numeric(mid)) throw new IllegalStateException("無法確認影片的 UP 主");
+        return mid;
+    }
+
     public static Observable<List<MediaGroup>> rows(String mid) {
         return RxHelper.create(emitter -> {
             if (!numeric(mid)) throw new IllegalArgumentException("無效的 UP 主編號");

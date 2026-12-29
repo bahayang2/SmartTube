@@ -31,7 +31,9 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.bilibili.BiliContentService;
+import com.liskovsoft.bilibili.BiliItem;
 import com.liskovsoft.bilibili.BiliServiceManager;
+import com.liskovsoft.bilibili.BiliSpace;
 
 import io.reactivex.Observable;
 import io.reactivex.Scheduler;
@@ -41,6 +43,7 @@ import io.reactivex.disposables.Disposable;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 public class MediaServiceManager implements OnAccountChange {
     private static final String TAG = MediaServiceManager.class.getSimpleName();
@@ -164,6 +167,18 @@ public class MediaServiceManager implements OnAccountChange {
                             }
                         }
                 );
+    }
+
+    public void loadChannelId(Video video, Consumer<String> result, OnError error, OnComplete complete) {
+        String id = video.videoId;
+        if (!BiliItem.isArchive(id)) {
+            loadMetadata(video, metadata -> result.accept(metadata.getChannelId()), error, complete);
+            return;
+        }
+
+        RxHelper.disposeActions(mMetadataAction);
+        mMetadataAction = RxHelper.execute(RxHelper.fromCallable(() -> BiliSpace.uploader(id)),
+                result::accept, error::onError, complete::onComplete);
     }
 
     public void loadChannelUploads(Video item, OnMediaGroup onMediaGroup) {

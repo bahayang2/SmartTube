@@ -158,6 +158,11 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         if (mChannel != null && !channelId.equals(mChannel.channelId)) {
             mChannel = null;
         }
+        if (mChannel != null && mChannel.hasVideo() && mChannel.getAuthor() == null && channelId.matches("[1-9][0-9]{0,19}")) {
+            mChannel = new Video();
+            mChannel.channelId = channelId;
+            mChannel.title = "UID " + channelId;
+        }
         mChannelId = channelId;
 
         if (getView() != null) {
@@ -303,9 +308,9 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                 callback.onChannelId(item.channelId);
             } else if (item.videoId != null) {
                 LoadingManager.showLoading(getContext(), true);
-                getServiceManager().loadMetadata(item, metadata -> {
+                getServiceManager().loadChannelId(item, channelId -> {
                     LoadingManager.showLoading(getContext(), false);
-                    item.channelId = metadata.getChannelId();
+                    item.channelId = channelId;
                     if (item.channelId != null) callback.onChannelId(item.channelId);
                     else MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
                 },

@@ -447,6 +447,19 @@ internal class AppState {
         notify("無法辨識此連結，請貼上 Bilibili 的影片或頁面網址。")
     }
 
+    fun openUploader(id: String) {
+        resolvingLink?.cancel()
+        val source = overlay
+        resolvingLink = scope.launch {
+            try {
+                val mid = withContext(Dispatchers.IO) { BiliSpace.uploader(id) }
+                if (overlay === source) go(Page(Section.CHANNEL, mid, "UP 主空間 · $mid"))
+            } catch (failure: Exception) {
+                if (isActive && overlay === source) notify(failure.displayMessage())
+            }
+        }
+    }
+
     fun open(item: MediaItem) {
         item.page()?.let { go(it); return }
         val id = item.videoId
