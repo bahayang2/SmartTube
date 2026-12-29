@@ -19,7 +19,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.CommentsController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
-import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
@@ -576,16 +575,17 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     }
 
     private void appendPlayFromStartButton() {
-        if (!mIsPlayFromStartButtonEnabled || !AppDialogUtil.isArchive(mVideo)) {
+        Video video = mVideo;
+        if (!mIsPlayFromStartButtonEnabled || video == null || video.isLive || video.isUpcoming || !BiliItem.isOnDemand(video.videoId)) {
             return;
         }
 
         mDialogPresenter.appendSingleButton(
                 UiOptionItem.from(getContext().getString(R.string.play_from_start),
                         optionItem -> {
-                            VideoStateService stateService = VideoStateService.instance(getContext());
-                            stateService.save(new State(mVideo, 0));
-                            PlaybackPresenter.instance(getContext()).openVideo(mVideo);
+                            Video request = video.copyForPlayback();
+                            request.pendingPosMs = 0;
+                            PlaybackPresenter.instance(getContext()).openVideo(request);
                             mDialogPresenter.closeDialog();
                         }
                 ));

@@ -395,6 +395,11 @@ public class VideoStateController extends BasePlayerController {
         }
     }
 
+    // The old position stays valid until restorePosition consumes the restart request.
+    private static boolean isRestartPending(Video video) {
+        return video != null && !video.isLive && video.pendingPosMs == 0;
+    }
+
     /**
      * Reset position of currently opened music and live videos.
      */
@@ -407,6 +412,7 @@ public class VideoStateController extends BasePlayerController {
             item.fromCrashRestorer = false;
             return;
         }
+        if (isRestartPending(item)) return;
 
         State state = getStateService().getByVideo(item);
 
@@ -508,7 +514,7 @@ public class VideoStateController extends BasePlayerController {
 
     private void saveState() {
         // Skip mini player, but don't save for the previews (mute enabled)
-        if (mIncognito || isMutedEmbed()) {
+        if (mIncognito || isRestartPending(getVideo()) || isMutedEmbed()) {
             return;
         }
 

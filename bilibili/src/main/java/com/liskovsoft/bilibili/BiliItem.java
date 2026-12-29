@@ -37,6 +37,10 @@ public final class BiliItem implements MediaItem {
         return id != null && ARCHIVE.matcher(id).matches();
     }
 
+    public static boolean isOnDemand(String id) {
+        return isArchive(id) || BiliSeries.isEpisode(id);
+    }
+
     static String text(JSONObject row, String... keys) {
         if (row != null) {
             for (String key : keys) {

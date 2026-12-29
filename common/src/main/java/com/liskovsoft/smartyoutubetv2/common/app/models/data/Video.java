@@ -878,15 +878,19 @@ public final class Video implements Cloneable {
         }
     }
 
-    // Metadata updates during private playback must not mutate a card held by the history service.
-    public Video forIncognitoPlayback() {
+    // Keep one-off playback requests separate from a card held by the history service.
+    public Video copyForPlayback() {
         try {
-            Video video = (Video) super.clone();
-            video.incognito = true;
-            return video;
+            return (Video) super.clone();
         } catch (CloneNotSupportedException impossible) {
             throw new AssertionError(impossible);
         }
+    }
+
+    public Video forIncognitoPlayback() {
+        Video video = copyForPlayback();
+        video.incognito = true;
+        return video;
     }
 
     /**

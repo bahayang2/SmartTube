@@ -233,6 +233,11 @@ private fun AppState.menu(item: MediaItem): List<ContextMenuItem> = buildList {
     fun option(title: String, action: () -> Unit) { add(ContextMenuItem(title, action)) }
     option(if (id == null) "開啟" else "播放") { open(item) }
     if (!id.isNullOrEmpty()) {
+        if (!item.isLive && !item.isUpcoming && BiliItem.isOnDemand(id)) {
+            option("從頭播放") {
+                play(PlayRequest(id, item.title, item, resume = 0.0, attempt = (playing?.attempt ?: -1) + 1))
+            }
+        }
         option("無痕播放") { play(PlayRequest(id, item.title, item, incognito = true)) }
         val current = playing
         if (current?.matches(id) != true && (current != null || queue.isNotEmpty()) &&
