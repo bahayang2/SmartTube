@@ -8,11 +8,13 @@ import org.json.JSONObject;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Locale;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class BiliItem implements MediaItem {
     private static final Pattern BV = Pattern.compile("BV[0-9A-Za-z]{10}");
     private static final Pattern ARCHIVE = Pattern.compile(BV.pattern() + "(:[1-9][0-9]*)?");
+    private static final Pattern PART_TITLE = Pattern.compile("(?:^| · )(P[1-9][0-9]{0,5})(?= |$)");
     private static final Pattern NUMBER = Pattern.compile("[1-9][0-9]{0,19}");
     private final int type;
     private final String title;
@@ -39,6 +41,15 @@ public final class BiliItem implements MediaItem {
 
     public static boolean isOnDemand(String id) {
         return isArchive(id) || BiliSeries.isEpisode(id);
+    }
+
+    public static String partLabel(String id, String title, String image) {
+        if (image != null && !image.trim().isEmpty() || title == null || !isArchive(id)) return null;
+        boolean first = id.indexOf(':') < 0;
+        if (first && !title.startsWith(id + " · ")) return null;
+        Matcher part = PART_TITLE.matcher(title);
+        if (!part.find() || first && !"P1".equals(part.group(1))) return null;
+        return part.group(1);
     }
 
     static String text(JSONObject row, String... keys) {

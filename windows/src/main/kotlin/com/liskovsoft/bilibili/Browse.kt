@@ -332,7 +332,12 @@ private fun VideoCard(app: AppState, item: MediaItem, preview: () -> Unit) {
             .actionSurface(shape = palette.corners) { app.open(item) }) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(palette.corners)) {
                 val zoom = if (active && !isCollection) app.settings.focusPercent / 100f else 1f
-                Artwork(item.cardImageUrl, Modifier.fillMaxSize().scale(zoom), icon = if (isCollection) 0xE8B7 else 0xE768)
+                val art = Modifier.fillMaxSize().scale(zoom)
+                val part = BiliItem.partLabel(item.videoId, item.title, item.cardImageUrl)
+                if (part == null) Artwork(item.cardImageUrl, art, icon = if (isCollection) 0xE8B7 else 0xE768)
+                else Box(art.background(palette.highlight), contentAlignment = Alignment.Center) {
+                    Text(part, color = palette.focus, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
                 val badge = when {
                     item.isLive -> "直播中"
                     item.durationMs > 0 -> clockText(item.durationMs / 1000)

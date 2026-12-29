@@ -74,7 +74,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         FocusHighlightHelper.setItemFocusScale(cardView, hasVideo ? ui.getFocusPercent() / 100f : 0f);
         cardView.setWatchedDimmed(hasVideo && ui.isWatchedDimEnabled() && video.percentWatched >= 90f);
 
-        DiscoveryCover cover = DiscoveryCover.forFolder(video);
+        Drawable cover = DiscoveryCover.forFolder(video);
         int lines = cover != null ? 1 : getTitleLines(ui, hasVideo);
         cardView.setTitleLinesNum(lines);
         cardView.setTitleText(video.getTitle());
@@ -106,6 +106,7 @@ public class VideoCardPresenter extends LongClickPresenter {
             return;
         }
 
+        if (cover == null) cover = PartCover.forVideo(context, video);
         if (cover != null) {
             // A pending video thumbnail must not replace a rebound folder.
             Glide.with(context).clear(cardView.getMainImageView());

@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.phone;
 
+import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.ImageView;
@@ -16,6 +17,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.TickleManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.DiscoveryCover;
+import com.liskovsoft.smartyoutubetv2.tv.presenter.PartCover;
 
 final class PhoneVideoCard extends RecyclerView.ViewHolder implements View.OnAttachStateChangeListener, TickleManager.TickleListener {
     private final ImageView image;
@@ -44,7 +46,7 @@ final class PhoneVideoCard extends RecyclerView.ViewHolder implements View.OnAtt
     }
 
     void bind(Video video, boolean featured, MainUIData ui) {
-        DiscoveryCover cover = DiscoveryCover.forFolder(video);
+        Drawable cover = DiscoveryCover.forFolder(video);
         boolean playable = video.hasVideo() && !video.isLive && !video.isUpcoming && !video.isLiveEnd;
         content = playable ? video : null;
         title.setText(video.getTitle());
@@ -86,6 +88,7 @@ final class PhoneVideoCard extends RecyclerView.ViewHolder implements View.OnAtt
         updateAlpha();
         watched.setVisibility(playable && video.percentWatched > 0 ? View.VISIBLE : View.GONE);
         watched.setProgress(Math.max(1, Math.round(video.percentWatched)));
+        if (cover == null) cover = PartCover.forVideo(itemView.getContext(), video);
         if (cover != null) {
             Glide.with(image).clear(image);
             image.setImageDrawable(cover);
