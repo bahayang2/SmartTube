@@ -145,7 +145,9 @@ internal class AppState {
     } ?: queue.firstOrNull()
     var shelf by mutableStateOf(Shelf(Page(), settings.videoFilters))
         private set
-    var canGoBack by mutableStateOf(false)
+    private var hasPreviousPage by mutableStateOf(false)
+    var socialDetail by mutableStateOf<SocialDetail?>(null)
+    val canGoBack get() = hasPreviousPage || socialDetail != null
     val searchField = TextFieldState()
     var search: String
         get() = searchField.text.toString()
@@ -357,7 +359,8 @@ internal class AppState {
         next.applyFilters(settings.videoFilters)
         shelf = next
         if (next.page.section == Section.HISTORY && account == null) next.started = false
-        canGoBack = backstack.isNotEmpty()
+        hasPreviousPage = backstack.isNotEmpty()
+        socialDetail = null
         overlay = null
         if (shelf.page.section == Section.SEARCH) search = shelf.page.key
     }
@@ -365,6 +368,7 @@ internal class AppState {
     fun back() {
         when {
             overlay != null -> dismiss()
+            socialDetail != null -> socialDetail = null
             backstack.isNotEmpty() -> switch(backstack.removeLast())
             shelf.page.section != Section.HOME -> switch(Shelf(Page()))
         }
@@ -378,6 +382,7 @@ internal class AppState {
     }
 
     fun refresh() {
+        socialDetail?.let { it.revision++; return }
         val current = shelf
         loading?.cancel()
         current.started = false
