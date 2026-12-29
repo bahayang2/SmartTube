@@ -61,9 +61,14 @@ public final class BiliContentService implements ContentService {
         return group instanceof BiliGroup ? visible(((BiliGroup) group).nextPage()) : null;
     }
 
+    MediaGroup nextDisplayPage(MediaGroup group) {
+        return group instanceof BiliGroup && group.getType() == TYPE_SEARCH
+                ? ((BiliGroup) group).nextPage() : continueGroup(group);
+    }
+
     @Override public Observable<MediaGroup> continueGroupObserve(MediaGroup group) {
         if (!(group instanceof BiliGroup) || group.getNextPageKey() == null) return Observable.empty();
-        return page(() -> continueGroup(group));
+        return page(() -> nextDisplayPage(group));
     }
 
     @Override public MediaGroup getGroup(MediaItem item) {

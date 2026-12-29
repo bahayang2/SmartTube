@@ -84,6 +84,8 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
     private static final class PageRequest {
         final String key;
         final int size;
+        int label = R.string.phone_retry_page;
+        Runnable resume;
 
         PageRequest(VideoGroup group) {
             key = group.getNextPageKey();
@@ -119,9 +121,18 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
     private void loadPage(VideoGroup group) {
         if (loading != null || group.isEmpty() || group.getNextPageKey() == null ||
                 !groups.contains(group) || !canLoad.getAsBoolean()) return;
-        requests.put(group, new PageRequest(group));
+        PageRequest previous = requests.put(group, new PageRequest(group));
         loading = group;
-        more.accept(group.getVideos().get(group.getSize() - 1));
+        if (previous != null && previous.resume != null) previous.resume.run();
+        else more.accept(group.getVideos().get(group.getSize() - 1));
+    }
+
+    void setPageAction(int label, Runnable action) {
+        PageRequest request = requests.get(loading);
+        if (request != null) {
+            request.label = label;
+            request.resume = action;
+        }
     }
 
     public boolean isLoadingPage() {
@@ -315,7 +326,8 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
                 requests.remove(group);
                 if (group == loading) loading = null;
             }
-            if (group.getNextPageKey() != null) next.add(group);
+            if (group.pageAction != null) next.add(group.pageAction);
+            else if (group.getNextPageKey() != null) next.add(group);
         }
         replace(next);
     }
@@ -390,8 +402,9 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         } else if (item instanceof VideoGroup) {
             VideoGroup group = (VideoGroup) item;
             TextView row = (TextView) view;
-            boolean retry = requests.containsKey(group) && group != loading;
-            row.setText(retry ? R.string.phone_retry_page : R.string.loading);
+            PageRequest request = requests.get(group);
+            boolean retry = request != null && group != loading;
+            row.setText(retry ? request.label : R.string.loading);
             row.setEnabled(retry);
             row.setOnClickListener(v -> {
                 loadPage(group);

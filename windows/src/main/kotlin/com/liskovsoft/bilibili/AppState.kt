@@ -120,12 +120,14 @@ internal class Shelf(val page: Page, initialFilters: DesktopVideoFilters = Deskt
         val group = blocks.singleOrNull()
         // Deduplicate and detect stuck cursors on raw pages, not on locally filtered results.
         val start = if (append) pages.items.size else 0
-        pages.accept(group?.mediaItems.orEmpty(), group?.nextPageKey, append)
+        val search = page.section == Section.SEARCH
+        pages.accept(group?.mediaItems.orEmpty(), group?.nextPageKey, append, allowEmpty = search)
         cursor = group?.takeIf { more }
-        if (!filters.enabled) return
+        if (!filters.enabled && !search) return
         if (!append) visible.clear()
-        val fresh = pages.items.subList(start, pages.items.size).filterNot(filters::hides)
-        visible.addAll(fresh)
+        val rows = pages.items.subList(start, pages.items.size)
+        val fresh = if (filters.enabled) rows.filterNot(filters::hides) else rows
+        if (filters.enabled) visible.addAll(fresh)
         // As on Android, try four more pages. Keep the cursor for an explicit continuation.
         filteredPages = if (fresh.isNotEmpty()) 0 else if (!append || filteredPages >= 5) 1 else filteredPages + 1
     }
@@ -404,7 +406,7 @@ internal class AppState {
             try {
                 val result = withContext(Dispatchers.IO) {
                     when {
-                        append -> listOfNotNull(content.continueGroup(last))
+                        append -> listOfNotNull(content.nextDisplayPage(last))
                         current.shortcut -> with(current.page) {
                             // Match Page.load's tabs and filters, without recording sidebar visits.
                             val options = if (tab != 0) searchKinds[tab].value

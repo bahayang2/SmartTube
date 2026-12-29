@@ -164,7 +164,8 @@ internal fun Browse(app: AppState) {
             state.groups.size > 1 -> Categories(app, state)
             entries.isEmpty() && !queued && (!state.started || pages.loading) -> Status("")
             entries.isEmpty() && pages.error.isNotEmpty() -> Status(pages.error, action = ::retry)
-            entries.isEmpty() && state.paused -> Status("已載入的影片都被篩除。", "繼續載入", ::retry)
+            entries.isEmpty() && state.paused -> Status(
+                if (state.filteredEmpty) "已載入的影片都被篩除。" else "這幾頁沒有可顯示的影片。", "繼續載入", ::retry)
             entries.isEmpty() && automatic != null -> {
                 LaunchedEffect(state, automatic) { app.load(state, true) }
                 Status("")
@@ -211,7 +212,8 @@ internal fun Browse(app: AppState) {
         }
         if (entries.isNotEmpty() && pages.error.isNotEmpty()) PageError(pages.error, ::retry)
         if (entries.isNotEmpty() && state.paused && pages.automatic != null) {
-            Chip("後續影片已被篩除，繼續載入", click = ::retry)
+            Chip(if (page.section == Section.SEARCH) "後續頁面沒有可顯示的影片，繼續載入" else "後續影片已被篩除，繼續載入",
+                click = ::retry)
         }
     }
 }

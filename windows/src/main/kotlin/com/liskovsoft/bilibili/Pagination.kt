@@ -35,7 +35,7 @@ internal class PageItems<T>(private val identity: (T) -> String?) {
         private set
     val automatic get() = next?.takeIf { !loading && error.isEmpty() }
 
-    fun accept(rows: List<T>, continuation: String?, append: Boolean) {
+    fun accept(rows: List<T>, continuation: String?, append: Boolean, allowEmpty: Boolean = false) {
         if (!append) {
             items.clear()
             seen.clear()
@@ -44,7 +44,7 @@ internal class PageItems<T>(private val identity: (T) -> String?) {
         }
         val fresh = rows.filter { identity(it)?.takeIf(String::isNotBlank)?.let(seen::add) ?: true }
         items.addAll(fresh)
-        stalled = if (fresh.isEmpty()) stalled + 1 else 0
+        stalled = if (fresh.isEmpty() && !(allowEmpty && rows.isEmpty())) stalled + 1 else 0
         next = continuation?.takeIf { it.isNotBlank() && stalled < 3 && cursors.add(it) }
         initialized = true
     }

@@ -1,4 +1,6 @@
 <resources>
+    <string name="bili_search_filtered">这几页没有可显示的视频。</string>
+    <string name="bili_search_continue">继续加载</string>
     <string name="bili_search_link_error">无法打开此哔哩哔哩链接，请检查网址后重试。</string>
     <string name="bili_search_clear">清除视频筛选</string>
     <string-array name="bili_search_order">

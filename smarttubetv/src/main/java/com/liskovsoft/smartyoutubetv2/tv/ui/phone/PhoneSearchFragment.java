@@ -137,6 +137,13 @@ public final class PhoneSearchFragment extends PhoneFeedFragment implements Sear
         }
     }
 
+    @Override public void showPageAction(int message, int label, Runnable action) {
+        if (!submitted) return;
+        if (message == 0) feed.setPageAction(label, action);
+        super.showProgressBar(false);
+        if (message != 0) showMessage(getString(message), getString(label), action);
+    }
+
     @Override public void clearSearchTags() { startSearch(null); }
 
     @Override public void removeSearchTag(Tag tag) {

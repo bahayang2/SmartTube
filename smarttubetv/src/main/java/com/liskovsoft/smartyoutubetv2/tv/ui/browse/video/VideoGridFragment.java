@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.browse.video;
 import android.os.Bundle;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
+import androidx.leanback.widget.ClassPresenterSelector;
 import androidx.leanback.widget.OnItemViewSelectedListener;
 import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.Row;
@@ -10,6 +11,7 @@ import androidx.leanback.widget.RowPresenter;
 import androidx.leanback.widget.VerticalGridPresenter;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
@@ -22,6 +24,7 @@ import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.CustomVerticalGridPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ShortsCardPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.VideoCardPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.presenter.vineyard.TagPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.base.OnItemLongPressedListener;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.interfaces.VideoSection;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity;
@@ -35,7 +38,7 @@ import java.util.List;
 public class VideoGridFragment extends GridFragment implements VideoSection {
     private static final String TAG = VideoGridFragment.class.getSimpleName();
     private static final int RESTORE_MAX_SIZE = 10_000;
-    private VideoGroupObjectAdapter mGridAdapter;
+    private GridAdapter mGridAdapter;
     private final List<VideoGroup> mPendingUpdates = new ArrayList<>();
     private UriBackgroundManager mBackgroundManager;
     private VideoGroupPresenter mMainPresenter;
@@ -97,8 +100,34 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         setGridPresenter(presenter);
 
         if (mGridAdapter == null) {
-            mGridAdapter = new VideoGroupObjectAdapter(mCardPresenter);
+            ClassPresenterSelector presenters = new ClassPresenterSelector();
+            presenters.addClassPresenter(Video.class, mCardPresenter);
+            presenters.addClassPresenter(SettingsItem.class, new TagPresenter());
+            mGridAdapter = new GridAdapter(presenters);
             setAdapter(mGridAdapter);
+        }
+    }
+
+    private static final class GridAdapter extends VideoGroupObjectAdapter {
+        private SettingsItem action;
+
+        GridAdapter(ClassPresenterSelector presenters) { super(presenters); }
+
+        @Override public int size() { return super.size() + (action == null ? 0 : 1); }
+        @Override public Object get(int index) { return index == super.size() ? action : super.get(index); }
+
+        void setAction(SettingsItem next) {
+            if (next == action) return;
+            SettingsItem previous = action;
+            action = next;
+            if (next == null) notifyItemRangeRemoved(super.size(), 1);
+            else if (previous == null) notifyItemRangeInserted(super.size(), 1);
+            else notifyItemRangeChanged(super.size(), 1);
+        }
+
+        @Override public void clear() {
+            setAction(null);
+            super.clear();
         }
     }
 
@@ -188,6 +217,7 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
             return;
         }
 
+        mGridAdapter.setAction(group.pageAction);
         mGridAdapter.add(group);
 
         restorePosition();
@@ -197,7 +227,8 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         setPosition(mSelectedItemIndex);
         selectItem(mSelectedItem);
 
-        if ((mSelectedItemIndex == -1 && mSelectedItem == null) || mGridAdapter == null || mGridAdapter.size() > RESTORE_MAX_SIZE) {
+        if ((mSelectedItemIndex == -1 && mSelectedItem == null) || mGridAdapter == null ||
+                mGridAdapter.action != null || mGridAdapter.size() > RESTORE_MAX_SIZE) {
             LoadingManager.showLoading(getContext(), false);
             return;
         }
@@ -268,6 +299,8 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
 
             if (item instanceof Video) {
                 mMainPresenter.onVideoItemClicked((Video) item);
+            } else if (item instanceof SettingsItem) {
+                ((SettingsItem) item).onClick.run();
             } else {
                 Toast.makeText(getActivity(), item.toString(), Toast.LENGTH_SHORT).show();
             }
@@ -288,6 +321,7 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         }
 
         private void checkScrollEnd(Video item) {
+            if (mGridAdapter.action != null) return;
             int size = mGridAdapter.size();
             int index = mGridAdapter.indexOf(item);
 

@@ -14,6 +14,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarServi
 import com.liskovsoft.smartyoutubetv2.common.misc.BiliCompanion;
 import com.liskovsoft.smartyoutubetv2.common.misc.SearchShortcutManager;
 import com.liskovsoft.bilibili.VideoFilterPages;
+import com.liskovsoft.bilibili.BiliGroup;
 import com.liskovsoft.smartyoutubetv2.common.misc.VideoFilters;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
@@ -76,6 +77,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final List<Disposable> mActions;
     private final Runnable mRefreshSection = this::refresh;
     private BrowseSection mCurrentSection;
+    private VideoFilterPages mShortcutPages;
+    private MediaGroup mLoadingShortcut;
     private LocaleList mSectionLocales;
     private Video mCurrentVideo;
     private final List<Video> mLayoutSamples = new ArrayList<>();
@@ -830,8 +833,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        VideoFilterPages pages = new VideoFilterPages(getContext(), getContentService()::continueGroupObserve);
+        if (section instanceof SidebarService.SearchSection) mShortcutPages = pages;
         Disposable updateAction = group
-                .concatMap(new VideoFilterPages(getContext(), getContentService()::continueGroupObserve)::page)
+                .concatMap(pages::page)
                 .subscribe(
                         mediaGroup -> {
                             if (getView() == null || section != mCurrentSection) {
@@ -840,6 +845,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             getView().showProgressBar(false);
 
                             VideoGroup videoGroup = VideoGroup.from(baseGroup, mediaGroup);
+                            if (section instanceof SidebarService.SearchSection && videoGroup.isEmpty() && videoGroup.getNextPageKey() != null) {
+                                pauseShortcut(videoGroup, false);
+                                return;
+                            }
                             appendLocalHistory(videoGroup);
                             getView().updateSection(videoGroup);
 
@@ -848,9 +857,34 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         error -> {
                             Log.e(TAG, "updateGridHeader error: %s", error.getMessage());
                             handleLoadError(error);
-                        }, () -> handleLoadError(null));
+                        }, () -> {
+                            if (baseGroup.pageAction == null) handleLoadError(null);
+                        });
 
         MediaServiceManager.trackAction(mActions, updateAction);
+    }
+
+    private void pauseShortcut(VideoGroup group, boolean failed) {
+        VideoFilterPages pages = mShortcutPages;
+        MediaGroup page = group.getMediaGroup();
+        int label = !failed ? R.string.bili_search_continue : group.isEmpty() ? R.string.phone_retry : R.string.phone_retry_page;
+        SettingsItem action = new SettingsItem(getContext().getString(label), () -> {
+            if (pages != mShortcutPages || group.getMediaGroup() != page || group.pageAction == null) return;
+            group.pageAction = null;
+            continueGroup(group);
+        });
+        group.pageAction = action;
+        if (group.isEmpty()) {
+            getView().showError(new ErrorFragmentData() {
+                @Override public void onAction() { action.onClick.run(); }
+                @Override public String getMessage() {
+                    return getContext().getString(failed ? R.string.msg_cant_load_content : R.string.bili_search_filtered);
+                }
+                @Override public String getActionText() { return action.title; }
+            });
+        } else {
+            getView().updateSection(group);
+        }
     }
 
     private void continueGroup(VideoGroup group) {
@@ -877,6 +911,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        boolean shortcut = group.getSection() instanceof SidebarService.SearchSection;
+        MediaGroup mediaGroup = group.getMediaGroup();
+        if (shortcut) {
+            if (mShortcutPages == null || group.pageAction != null || group.getNextPageKey() == null ||
+                    mLoadingShortcut == mediaGroup) return;
+            mLoadingShortcut = mediaGroup;
+        }
         Log.d(TAG, "continueGroup: start continue group: " + group.getTitle());
 
         // Small amount of items == small load time. Loading bar are useless?
@@ -884,17 +925,28 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             getView().showProgressBar(true);
         }
 
-        MediaGroup mediaGroup = group.getMediaGroup();
-
+        int before = group.getSize();
         Observable<MediaGroup> continuation = getContentService().continueGroupObserve(mediaGroup);
+        if (shortcut) continuation = continuation.defaultIfEmpty(new BiliGroup(MediaGroup.TYPE_SEARCH, group.getTitle(), null));
+        VideoFilterPages pages = shortcut ? mShortcutPages : new VideoFilterPages(getContext(), getContentService()::continueGroupObserve);
 
         Disposable continueAction = continuation
-                .concatMap(new VideoFilterPages(getContext(), getContentService()::continueGroupObserve)::page)
+                .concatMap(pages::page)
                 .subscribe(
                         continueGroup -> {
                             getView().showProgressBar(false);
 
                             VideoGroup videoGroup = VideoGroup.from(group, continueGroup);
+                            if (shortcut && group.getSize() == before) {
+                                if (group.getNextPageKey() != null) {
+                                    pauseShortcut(group, false);
+                                    return;
+                                }
+                                if (group.isEmpty()) {
+                                    handleLoadError(null);
+                                    return;
+                                }
+                            }
                             getView().updateSection(videoGroup);
 
                             continueGroupIfNeeded(videoGroup, showLoading);
@@ -903,6 +955,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             Log.e(TAG, "continueGroup error: %s", error.getMessage());
                             if (getView() != null) {
                                 getView().showProgressBar(false);
+                                if (shortcut) {
+                                    mLoadingShortcut = null;
+                                    pauseShortcut(group, true);
+                                }
                             }
                         },
                         () -> {
@@ -957,6 +1013,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     private void disposeActions() {
         RxHelper.disposeActions(mActions);
+        mShortcutPages = null;
+        mLoadingShortcut = null;
         Utils.removeCallbacks(mRefreshSection);
         mLastUpdateTimeMs = -1;
     }

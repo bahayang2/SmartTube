@@ -14,6 +14,7 @@ import io.reactivex.Observable;
 public final class VideoFilterPages {
     private final VideoFilters filters;
     private final Function<MediaGroup, Observable<MediaGroup>> next;
+    private final Set<String> searchCursors = new HashSet<>();
 
     public VideoFilterPages(Context context, Function<MediaGroup, Observable<MediaGroup>> next) {
         filters = new VideoFilters(context);
@@ -21,13 +22,19 @@ public final class VideoFilterPages {
     }
 
     public Observable<List<MediaGroup>> rows(List<MediaGroup> groups) {
-        if (!filters.enabled()) return Observable.just(groups);
         return Observable.fromIterable(groups).concatMap(this::page).toList().toObservable();
     }
 
     public Observable<MediaGroup> page(MediaGroup group) {
-        if (!filters.enabled()) return Observable.just(group);
-        return collect(group, new ArrayList<>(), new HashSet<>());
+        if (!filters.enabled() && group.getType() != MediaGroup.TYPE_SEARCH) return Observable.just(group);
+        Set<String> cursors = new HashSet<>();
+        Observable<MediaGroup> result = collect(group, new ArrayList<>(), cursors);
+        if (group.getType() != MediaGroup.TYPE_SEARCH) return result;
+        // Record only completed batches so a failed request can replay its intermediate pages.
+        return result.doOnNext(page -> {
+            searchCursors.addAll(cursors);
+            if (page.getNextPageKey() != null) searchCursors.add(page.getNextPageKey());
+        });
     }
 
     private Observable<MediaGroup> collect(MediaGroup group, List<MediaItem> visible, Set<String> cursors) {
@@ -36,18 +43,22 @@ public final class VideoFilterPages {
         for (MediaItem item : group.getMediaItems()) {
             if (!filters.hides(item)) visible.add(item);
         }
-        if (cursors.isEmpty() && visible.size() == group.getMediaItems().size()) return Observable.just(group);
+        String key = group.getNextPageKey();
+        boolean search = group.getType() == MediaGroup.TYPE_SEARCH;
+        boolean more = key != null && !cursors.contains(key)
+                && (!search || !key.trim().isEmpty() && !searchCursors.contains(key));
+        if ((cursors.isEmpty() || search && before == 0) && visible.size() == group.getMediaItems().size()
+                && (key == null || more && (!search || !visible.isEmpty())))
+            return Observable.just(group);
 
         // Browse already fills short rows. Search needs enough cards to trigger scrolling.
-        String key = group.getNextPageKey();
-        boolean more = key != null && !cursors.contains(key);
-        boolean shortPage = visible.size() == before || group.getType() == MediaGroup.TYPE_SEARCH && visible.size() < 13;
+        boolean shortPage = visible.size() == before || search && filters.enabled() && visible.size() < 13;
         if (more && shortPage && cursors.size() < 4) {
             cursors.add(key);
             return next.apply(group).concatMap(page -> collect(page, visible, cursors))
                     .defaultIfEmpty(copy((BiliGroup) group, visible, false));
         }
-        return Observable.just(copy((BiliGroup) group, visible, more && !visible.isEmpty()));
+        return Observable.just(copy((BiliGroup) group, visible, more && (search || !visible.isEmpty())));
     }
 
     private static BiliGroup copy(BiliGroup source, List<MediaItem> visible, boolean keepNext) {

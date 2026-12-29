@@ -53,7 +53,7 @@ public final class BiliSearch {
             folders.removeIf(item -> !item.getTitle().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)));
             result = new BiliGroup(MediaGroup.TYPE_SEARCH, "我的收藏夾", folders);
         } else {
-            result = BiliContentService.visible(page(1));
+            result = page(1);
         }
         BiliChannels.check(owner);
         if (remember) {

@@ -44,6 +44,7 @@ public class VideoGroup {
     private int mType = -1;
     private int mAutoPageSize = -1;
     private String mAutoPageKey;
+    public SettingsItem pageAction;
     public boolean isQueue;
 
     public static VideoGroup from(BrowseSection section) {

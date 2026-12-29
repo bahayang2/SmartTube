@@ -127,11 +127,19 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     }
 
     @Override
-    public void showPageError(Runnable retry) {
+    public void showPageAction(int message, int label, Runnable action) {
+        if (message != 0) {
+            mLoadStatus.showAction(message, label, action);
+            return;
+        }
         showProgressBar(false);
-        if (mPageRetry != null) return;
+        SettingsItem item = new SettingsItem(getString(label), action);
+        if (mPageRetry != null) {
+            ((ArrayObjectAdapter) mPageRetry.getAdapter()).replace(0, item);
+            return;
+        }
         ArrayObjectAdapter actions = new ArrayObjectAdapter(new TagPresenter());
-        actions.add(new SettingsItem(getString(R.string.phone_retry_page), retry));
+        actions.add(item);
         mPageRetry = new ListRow(actions);
         mResultsAdapter.add(mPageRetry);
     }

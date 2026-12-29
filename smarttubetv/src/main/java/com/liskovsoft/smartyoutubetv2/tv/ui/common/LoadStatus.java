@@ -13,6 +13,8 @@ public final class LoadStatus {
     private final TextView message;
     private final TextView retry;
     private final int emptyMessage;
+    private final int defaultAction;
+    private final Runnable refresh;
 
     public LoadStatus(ViewGroup root, Runnable refresh) {
         this(root, R.string.section_is_empty, R.string.refresh_section, refresh);
@@ -20,6 +22,8 @@ public final class LoadStatus {
 
     public LoadStatus(ViewGroup root, int emptyMessage, int action, Runnable refresh) {
         this.emptyMessage = emptyMessage;
+        defaultAction = action;
+        this.refresh = refresh;
         progress.setRootView(root);
         if (root.findViewById(R.id.load_status) == null) {
             LayoutInflater.from(root.getContext()).inflate(R.layout.tv_load_status, root);
@@ -27,9 +31,7 @@ public final class LoadStatus {
         panel = root.findViewById(R.id.load_status);
         message = panel.findViewById(R.id.load_message);
         retry = panel.findViewById(R.id.load_retry);
-        retry.setText(action);
         retry.setActivated(true);
-        retry.setOnClickListener(v -> refresh.run());
     }
 
     public boolean isVisible() {
@@ -50,13 +52,22 @@ public final class LoadStatus {
     }
 
     private void finish(boolean empty, int text) {
-        progress.hide();
-        panel.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (empty) {
-            message.setText(text);
-            retry.post(() -> {
-                if (retry.isShown()) retry.requestFocus();
-            });
+            showAction(text, defaultAction, refresh);
+        } else {
+            progress.hide();
+            panel.setVisibility(View.GONE);
         }
+    }
+
+    public void showAction(int text, int label, Runnable action) {
+        progress.hide();
+        panel.setVisibility(View.VISIBLE);
+        message.setText(text);
+        retry.setText(label);
+        retry.setOnClickListener(v -> action.run());
+        retry.post(() -> {
+            if (retry.isShown()) retry.requestFocus();
+        });
     }
 }

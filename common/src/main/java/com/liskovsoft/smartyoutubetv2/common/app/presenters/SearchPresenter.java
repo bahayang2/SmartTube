@@ -7,6 +7,7 @@ import android.net.Uri;
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.SearchOptions;
+import com.liskovsoft.bilibili.BiliGroup;
 import com.liskovsoft.bilibili.BiliLinks;
 import com.liskovsoft.bilibili.BiliMediaItemService;
 import com.liskovsoft.bilibili.BiliSearch;
@@ -44,6 +45,8 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private static SearchPresenter sInstance;
     private Disposable mScrollAction;
     private Disposable mLoadAction;
+    private VideoFilterPages mFilterPages;
+    private VideoGroup mPausedGroup;
     private String mSearchText;
     private boolean mIsVoice;
     private boolean mStartPlay;
@@ -225,14 +228,18 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
         getView().clearSearch();
 
+        mFilterPages = new VideoFilterPages(getContext(), contentService::continueGroupObserve);
         mLoadAction = contentService.getSearchObserve(searchText, searchOptions())
-                .concatMap(new VideoFilterPages(getContext(), contentService::continueGroupObserve)::rows)
+                .concatMap(mFilterPages::rows)
                 .subscribe(
                         mediaGroups -> {
                             boolean playNext = autoPlay;
                             for (MediaGroup mediaGroup : mediaGroups) {
                                 VideoGroup group = VideoGroup.from(mediaGroup);
-                                if (group.isEmpty()) continue;
+                                if (group.isEmpty()) {
+                                    if (group.getNextPageKey() != null) mPausedGroup = group;
+                                    continue;
+                                }
                                 if (playNext) {
                                     playNext = false;
                                     startPlayFirstVideo(group);
@@ -246,16 +253,29 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                                 getView().showLoadError();
                             }
                         },
-                        () -> {
-                            if (getView() != null) {
-                                getView().onSearchCompleted();
-                            }
-                        }
+                        this::finishSearch
                 );
     }
 
+    private void finishSearch() {
+        if (getView() == null) return;
+        if (mPausedGroup == null) {
+            getView().onSearchCompleted();
+        } else {
+            getView().showPageAction(mPausedGroup.isEmpty() ? R.string.bili_search_filtered : 0,
+                    R.string.bili_search_continue, resumePage(mPausedGroup));
+        }
+    }
+
+    private Runnable resumePage(VideoGroup group) {
+        MediaGroup page = group.getMediaGroup();
+        return () -> {
+            if (group == mPausedGroup && page == group.getMediaGroup()) continueGroup(group);
+        };
+    }
+
     private void continueGroup(VideoGroup group) {
-        if (RxHelper.isAnyActionRunning(mScrollAction)) {
+        if (mFilterPages == null || group.getNextPageKey() == null || RxHelper.isAnyActionRunning(mScrollAction)) {
             return;
         }
 
@@ -268,27 +288,32 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         getView().showProgressBar(true);
 
         MediaGroup mediaGroup = group.getMediaGroup();
+        int before = group.getSize();
+        mPausedGroup = null;
 
         ContentService contentService = getContentService();
 
         mScrollAction = contentService.continueGroupObserve(mediaGroup)
-                .concatMap(new VideoFilterPages(getContext(), contentService::continueGroupObserve)::page)
+                .concatMap(mFilterPages::page)
+                .defaultIfEmpty(new BiliGroup(group.getType(), group.getTitle(), null))
                 .subscribe(
                         continueMediaGroup -> {
-                            VideoGroup newGroup = VideoGroup.from(group, continueMediaGroup);
-                            getView().updateSearch(newGroup);
+                            VideoGroup.from(group, continueMediaGroup);
+                            if (group.getSize() == before && group.getNextPageKey() != null) mPausedGroup = group;
+                            if (!group.isEmpty()) getView().updateSearch(group);
                         },
                         error -> {
                             Log.e(TAG, "continueGroup error: %s", error.getMessage());
                             if (getView() != null) {
-                                getView().showPageError(() -> continueGroup(group));
+                                mPausedGroup = group;
+                                if (group.isEmpty()) {
+                                    getView().showPageAction(R.string.msg_cant_load_content, R.string.phone_retry, resumePage(group));
+                                } else {
+                                    getView().showPageError(resumePage(group));
+                                }
                             }
                         },
-                        () -> {
-                            if (getView() != null) {
-                                getView().onSearchCompleted();
-                            }
-                        }
+                        this::finishSearch
                 );
     }
 
@@ -308,7 +333,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
         Log.d(TAG, "onScrollEnd: Group title: " + group.getTitle());
 
-        continueGroup(group);
+        if (mPausedGroup == null) continueGroup(group);
     }
 
     public void startVoice() {
@@ -361,6 +386,8 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
     public void disposeActions() {
         RxHelper.disposeActions(mLoadAction, mScrollAction);
+        mFilterPages = null;
+        mPausedGroup = null;
         if (getView() != null) {
             getView().showProgressBar(false);
         }
