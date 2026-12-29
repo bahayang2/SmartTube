@@ -288,6 +288,11 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
         if (ready) enqueue { it.command("cycle", "pause") }
     }
 
+    fun retryRequest() = request.copy(
+        resume = if (hasPlayed && !live && request.handoff == null) position else request.resume,
+        attempt = request.attempt + 1
+    )
+
     fun seek(seconds: Double) {
         if (live || !ready || !seconds.isFinite() || length <= 0.0) return
         val target = seconds.coerceIn(0.0, (length - 0.1).coerceAtLeast(0.0))

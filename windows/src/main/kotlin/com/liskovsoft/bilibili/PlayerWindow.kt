@@ -210,7 +210,7 @@ internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSessi
             Column(Modifier.fillMaxSize().background(palette.canvas)) {
                 if (session.error.isNotBlank()) {
                     Status(session.error, "重新播放") {
-                        app.play(request.copy(resume = session.position, attempt = request.attempt + 1))
+                        app.play(session.retryRequest())
                     }
                 } else {
                     Row(Modifier.fillMaxWidth().weight(1f)) {

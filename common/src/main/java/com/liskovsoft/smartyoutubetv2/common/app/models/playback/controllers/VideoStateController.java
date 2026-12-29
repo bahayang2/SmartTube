@@ -37,7 +37,9 @@ public class VideoStateController extends BasePlayerController {
     private boolean mIsPlayBlocked;
     private int mTickleCount;
     private boolean mIncognito;
-    private long mIncognitoPositionMs = -1;
+    private long mEnginePositionMs = -1;
+    private long mStartPositionMs = -1;
+    private boolean mHasPlayed;
     private Boolean mSameBvOnOpen;
     private String mResumeAccount;
     private BiliPlayback mResumeSource;
@@ -75,11 +77,16 @@ public class VideoStateController extends BasePlayerController {
         }
 
         boolean sameVideo = item.equals(getVideo());
+        mStartPositionMs = -1;
+        mHasPlayed = false;
         mResumeSource = null;
-        mResumeAccount = !sameVideo && !item.fromCrashRestorer && !item.isRemote && item.pendingPosMs < 0
-                ? BiliSignInService.instance().mid() : null;
+        if (item.fromCrashRestorer || item.isRemote || item.pendingPosMs >= 0) {
+            mResumeAccount = null;
+        } else if (!sameVideo) {
+            mResumeAccount = BiliSignInService.instance().mid();
+        }
         if (!sameVideo) {
-            mIncognitoPositionMs = -1;
+            mEnginePositionMs = -1;
             mNewVideoTimeMs = System.currentTimeMillis();
         }
 
@@ -145,14 +152,18 @@ public class VideoStateController extends BasePlayerController {
         }
 
         // Save previous state
-        if (getPlayer().containsMedia()) {
-            setPlayEnabled(getPlayer().getPlayWhenReady());
+        boolean hasMedia = getPlayer().containsMedia();
+        if (hasMedia) setPlayEnabled(getPlayer().getPlayWhenReady());
+        if (!mHasPlayed && mStartPositionMs >= 0 && (!hasMedia || getPlayer().getPositionMs() == 0)) {
+            mEnginePositionMs = mStartPositionMs;
+        } else if (hasMedia) {
             if (isIncognito()) {
-                mIncognitoPositionMs = getPlayer().getPositionMs();
+                mEnginePositionMs = getPlayer().getPositionMs();
             } else {
                 saveState();
             }
         }
+        mHasPlayed = false;
 
         // The process may stop before the delayed write, even while the next video is loading.
         if (!isIncognito()) getStateService().flushPending();
@@ -224,6 +235,7 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onSeekPositionChanged(long positionMs) {
+        if (!mHasPlayed) mStartPositionMs = positionMs;
         // Need a delay while player internal state changed
         Utils.post(mUpdateHistory);
         mRestoreLiveEdge = false;
@@ -236,6 +248,10 @@ public class VideoStateController extends BasePlayerController {
         }
 
         // Oops. Error happens while playing (network lost etc).
+        if (mHasPlayed) {
+            mStartPositionMs = getPlayer().getPositionMs();
+            mHasPlayed = false;
+        }
         if (getPlayer().getPositionMs() > 1_000) {
             saveState();
         }
@@ -258,6 +274,7 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onPlay() {
+        mHasPlayed = true;
         setPlayEnabled(true);
         showHideScreensaver(false);
         // throttle seeking calls
@@ -396,14 +413,28 @@ public class VideoStateController extends BasePlayerController {
     @Override
     public void onFinish() {
         Utils.removeCallbacks(mUpdateHistory);
+        mStartPositionMs = -1;
+        mHasPlayed = false;
         mResumeAccount = null;
         mResumeSource = null;
-        mIncognitoPositionMs = -1;
+        mEnginePositionMs = -1;
         mIncognito = false;
     }
 
     public boolean isIncognito() {
         return mIncognito || AppPrefs.instance(getContext()).isGuestHistoryPaused();
+    }
+
+    Video videoForReload() {
+        Video video = getVideo();
+        if (video == null || video.isLive || video.pendingPosMs >= 0) return video;
+
+        // Before playback starts, the decoder may still report zero for a pending seek.
+        long position = mHasPlayed && getPlayer() != null ? getPlayer().getPositionMs() : mStartPositionMs;
+        if (position < 0) return video;
+        Video retry = video.copyForPlayback();
+        retry.pendingPosMs = position;
+        return retry;
     }
 
     // The old position stays valid until restorePosition consumes the restart request.
@@ -443,7 +474,7 @@ public class VideoStateController extends BasePlayerController {
 
         if (isVideoEnded || isLive) {
             if (isIncognito()) {
-                mIncognitoPositionMs = 0;
+                mEnginePositionMs = 0;
             } else {
                 resetPosition(item);
             }
@@ -616,13 +647,15 @@ public class VideoStateController extends BasePlayerController {
 
         long requested = item.pendingPosMs;
         item.pendingPosMs = -1;
-        if (isIncognito() && requested < 0 && !item.isLive) requested = mIncognitoPositionMs;
+        if (requested < 0 && !item.isLive) requested = mEnginePositionMs;
+        mEnginePositionMs = -1;
+        long target = state != null ? state.positionMs : -1;
         if (requested > 0 || (requested == 0 && !item.isLive)) {
             long duration = getPlayer().getDurationMs();
-            getPlayer().setPositionMs(!item.isLive && duration > 0 && requested >= duration ? 0 : requested);
-        } else if (state != null) {
-            getPlayer().setPositionMs(state.positionMs);
+            target = !item.isLive && duration > 0 && requested >= duration ? 0 : requested;
         }
+        mStartPositionMs = target;
+        if (target >= 0) getPlayer().setPositionMs(target);
 
         if (!mIsPlayBlocked) {
             boolean playEnabled = isPlayEnabled();

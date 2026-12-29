@@ -36,7 +36,7 @@ public class VideoLoaderController extends BasePlayerController {
     private ErrorFixerController mErrorFixerController;
     private Disposable mFormatInfoAction;
     private final Runnable mReloadVideo = () -> {
-        getMainController().onNewVideo(getVideo());
+        getMainController().onNewVideo(getController(VideoStateController.class).videoForReload());
     };
     private final Runnable mLoadNext = this::loadNext;
     private final Runnable mMetadataSync = () -> {
