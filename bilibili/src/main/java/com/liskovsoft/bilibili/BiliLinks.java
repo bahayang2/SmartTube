@@ -11,7 +11,9 @@ public final class BiliLinks {
     private static final String AV = "[aA][vV]([1-9][0-9]{0,17})";
     private static final Pattern VIDEO_ID = Pattern.compile("BV[0-9a-zA-Z]{10}|" + AV);
     private static final Pattern AV_PATH = Pattern.compile("/video/" + AV + "/?");
-    private static final Pattern LINK = Pattern.compile("https?://[^\\s<>\"，。】　]+", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LINK = Pattern.compile("https?://[^\\s<>\"　]+", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PROSE = Pattern.compile("[，。】]");
+    private static final Pattern USER_INFO = Pattern.compile("^[^:]+://[^/?#]*@");
     private static final Pattern HOST = Pattern.compile("(?:(?:www|m|space|live|search|t)\\.)?bilibili\\.com|b23\\.tv");
 
     public static boolean isLinkInput(String text) {
@@ -20,14 +22,39 @@ public final class BiliLinks {
 
     public static URI find(CharSequence text) {
         if (text == null) return null;
-        String id = text.toString().trim();
-        if (VIDEO_ID.matcher(id).matches()) return URI.create("https://www.bilibili.com/video/" + id);
-        Matcher match = LINK.matcher(text);
+        String input = text.toString().trim();
+        if (VIDEO_ID.matcher(input).matches()) return URI.create("https://www.bilibili.com/video/" + input);
+        Matcher match = LINK.matcher(input);
         if (!match.find()) return null;
         String url = match.group();
-        int end = url.length();
-        while (end > 0 && ")）]！、.,!".indexOf(url.charAt(end - 1)) >= 0) end--;
-        return parse(url.substring(0, end));
+        if (USER_INFO.matcher(url).find()) return null;
+        int close = match.start() == 0 ? -1 : closingDelimiter(url, input.charAt(match.start() - 1));
+        if (close >= 0) url = url.substring(0, close);
+
+        // Punctuation inside a search keyword is data, including paired brackets.
+        URI link = parse(url);
+        boolean search = link != null && "search.bilibili.com".equals(link.getHost());
+        if (search && (close >= 0 || url.equals(input))) return link;
+
+        Matcher prose = PROSE.matcher(url);
+        int end = !search && prose.find(url.lastIndexOf('&') + 1) ? prose.start() : url.length();
+        String trailing = search ? "，。！、.,!" : ")）]！、.,!";
+        while (end > 0 && trailing.indexOf(url.charAt(end - 1)) >= 0) end--;
+        return end == url.length() ? link : parse(url.substring(0, end));
+    }
+
+    private static int closingDelimiter(String url, char opener) {
+        int pair = "「『“‘《〈【（(['".indexOf(opener);
+        if (pair < 0) return -1;
+        char closer = "」』”’》〉】）)]'".charAt(pair);
+        if (opener == closer) return url.lastIndexOf(closer);
+        int depth = 1;
+        for (int i = 0; i < url.length(); i++) {
+            char c = url.charAt(i);
+            if (c == closer && --depth == 0) return i;
+            if (c == opener) depth++;
+        }
+        return -1;
     }
 
     public static URI parse(String url) {
