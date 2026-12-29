@@ -6,4 +6,5 @@
     <string name="bili_rankings">Rankings</string>
     <string name="bili_series">Series &amp; movies</string>
     <string name="bili_services">Bilibili services</string>
+    <string name="bili_remove_history_confirm">Remove this video and its progress from local history?\n%1$s</string>
 </resources>

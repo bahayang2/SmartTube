@@ -160,6 +160,10 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
         mProfileId = BiliSignInService.instance().mid();
     }
 
+    public boolean isGuestProfile() {
+        return mProfileId.isEmpty() && !BiliSignInService.instance().isSigned();
+    }
+
     private void onProfileChanged() {
         mListeners.forEach(ProfileChangeListener::onProfileChanged);
     }

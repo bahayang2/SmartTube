@@ -30,6 +30,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.BiliCompanion;
 import com.liskovsoft.smartyoutubetv2.common.misc.StreamReminderService;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
@@ -426,25 +427,25 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     }
 
     private void appendRemoveFromHistoryButton() {
-        if (mVideo == null || isEpisode() || !mVideo.belongsToHistory() || !mIsRemoveFromHistoryButtonEnabled) {
+        if (!mIsRemoveFromHistoryButtonEnabled || mVideo == null || !mVideo.hasVideo() ||
+                !mVideo.belongsToHistory() || getGeneralData().isChildModeEnabled() || !AppPrefs.instance(getContext()).isGuestProfile()) {
             return;
         }
 
-        mDialogPresenter.appendSingleButton(
-                UiOptionItem.from(getContext().getString(R.string.remove_from_history), optionItem -> {
-                    onRemoveFromHistoryDone();
-                    mDialogPresenter.closeDialog();
-                }));
+        String title = mVideo.getTitle() != null ? mVideo.getTitle() : mVideo.videoId;
+        mDialogPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.remove_from_history),
+                option -> AppDialogUtil.showConfirmationDialog(getContext(),
+                        getContext().getString(R.string.bili_remove_history_confirm, title), this::removeFromHistory)));
     }
 
-    private void onRemoveFromHistoryDone() {
+    private void removeFromHistory() {
+        mDialogPresenter.closeDialog();
+        if (getGeneralData().isChildModeEnabled() || !VideoStateService.instance(getContext()).removeGuestEntry(mVideo.videoId)) return;
         if (mCallback != null) {
             mCallback.onItemAction(mVideo, VideoMenuCallback.ACTION_REMOVE);
         } else {
             MessageHelpers.showMessage(getContext(), R.string.removed_from_history);
         }
-        VideoStateService stateService = VideoStateService.instance(getContext());
-        stateService.removeByVideoId(mVideo.videoId);
     }
 
     private void appendMarkAsWatchedButton() {

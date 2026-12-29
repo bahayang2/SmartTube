@@ -6,4 +6,5 @@
     <string name="bili_rankings">排行榜</string>
     <string name="bili_series">番劇與影視</string>
     <string name="bili_services">嗶哩嗶哩服務</string>
+    <string name="bili_remove_history_confirm">要移除此影片在本機的觀看紀錄和播放進度嗎？\n%1$s</string>
 </resources>

@@ -92,6 +92,13 @@ public class VideoStateService implements ProfileChangeListener {
         persistState();
     }
 
+    public boolean removeGuestEntry(String videoId) {
+        if (!mPrefs.isGuestProfile() || videoId == null || videoId.isEmpty()) return false;
+        if (Helpers.removeIf(mStates, state -> videoId.equals(state.video.videoId)) == null) return false;
+        persistRemoval();
+        return true;
+    }
+
     public boolean isEmpty() {
         return mStates.isEmpty();
     }
@@ -106,8 +113,12 @@ public class VideoStateService implements ProfileChangeListener {
 
     public void clear() {
         mStates.clear();
+        persistRemoval();
+    }
+
+    private void persistRemoval() {
         Utils.removeCallbacks(mPersistStateInt);
-        persistStateInt(); // A profile switch must not restore the cleared progress.
+        persistStateInt(); // A restart or profile switch must not restore deleted progress.
     }
 
     public void setHistoryBroken(boolean isBroken) {

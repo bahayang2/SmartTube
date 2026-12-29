@@ -6,4 +6,5 @@
     <string name="bili_rankings">排行榜</string>
     <string name="bili_series">番剧与影视</string>
     <string name="bili_services">哔哩哔哩服务</string>
+    <string name="bili_remove_history_confirm">要移除此视频在本机的观看记录和播放进度吗？\n%1$s</string>
 </resources>
