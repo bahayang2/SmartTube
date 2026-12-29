@@ -255,7 +255,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
                             if (error instanceof IllegalStateException && error.getMessage() != null &&
                                     error.getMessage().startsWith("Bilibili 暫時限制")) {
                                 MessageHelpers.showMessage(getContext(), error.getMessage());
-                            } else {
+                            } else if (!getView().isEmpty()) {
                                 MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
                             }
                         },
@@ -286,9 +286,6 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
 
         getView().update(group);
         getView().showProgressBar(false);
-        if (group.isEmpty()) {
-            MessageHelpers.showMessage(getContext(), R.string.section_is_empty);
-        }
     }
 
     public void clear() {
@@ -308,8 +305,10 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
 
         mBaseGroup = null;
         if (mPendingGroup != null) {
+            MediaGroup pending = mPendingGroup;
+            if (mChannel != null && pending.isEmpty()) mPendingGroup = null;
             getView().clear();
-            update(mPendingGroup);
+            update(pending);
         } else if (mChannel != null) {
             getView().clear();
             update(mChannel);

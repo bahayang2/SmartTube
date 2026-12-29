@@ -27,7 +27,7 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
             ChannelPresenter source = ChannelPresenter.instance(requireContext());
             bind(source, this);
             channel = source.getChannel();
-            reload = source::onViewInitialized;
+            reload = source::refresh;
             String mid = source.getChannelId();
             if (mid != null && mid.matches("[1-9][0-9]{0,19}")) {
                 filter(source::onSearchSettingsClicked);
@@ -100,8 +100,12 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
         showPlaceholder(R.string.msg_cant_load_content);
     }
 
+    @Override public boolean isEmpty() {
+        return feed.getItemCount() == 0;
+    }
+
     private void showPlaceholder(int message) {
-        if (feed.getItemCount() == 0) {
+        if (isEmpty()) {
             showMessage(getString(message), getString(R.string.refresh_section), reload);
         }
     }

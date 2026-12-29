@@ -1,7 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.channel;
 
 import android.os.Bundle;
-import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -13,13 +12,12 @@ import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter.ChannelHeaderCallback;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.MultipleRowsFragment;
-import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
 import com.liskovsoft.bilibili.ServiceHelper;
 
 public class ChannelFragment extends MultipleRowsFragment implements ChannelView {
     private static final String TAG = ChannelFragment.class.getSimpleName();
     private ChannelPresenter mChannelPresenter;
-    private ProgressBarManager mProgressBarManager;
+    private ChannelStatus mStatus;
     private boolean mIsFragmentCreated;
     private CrashRestorer mCrashRestorer;
 
@@ -34,9 +32,7 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
         mCrashRestorer = new CrashRestorer(getContext(), savedInstanceState);
         mIsFragmentCreated = true;
         mChannelPresenter = ChannelPresenter.instance(getContext());
-        mChannelPresenter.setView(this);
 
-        mProgressBarManager = new ProgressBarManager();
         if (MainUIData.instance(getContext()).isChannelSearchBarEnabled()) {
             addHeader(new ChannelHeaderCallback() {
                 @Override
@@ -81,9 +77,8 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
             return;
         }
 
-        // Don't move to onCreateView
-        mProgressBarManager.setRootView((ViewGroup) getActivity().findViewById(android.R.id.content).getRootView());
-
+        mStatus = new ChannelStatus(getActivity().findViewById(android.R.id.content), mChannelPresenter::refresh);
+        mChannelPresenter.setView(this);
         mChannelPresenter.onViewInitialized();
         
         // Restore state after crash
@@ -121,10 +116,11 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
 
     @Override
     public void showProgressBar(boolean show) {
-        if (show) {
-            mProgressBarManager.show();
-        } else {
-            mProgressBarManager.hide();
-        }
+        mStatus.showProgressBar(show, isEmpty());
+    }
+
+    @Override
+    public void showLoadError() {
+        mStatus.showLoadError(isEmpty());
     }
 }

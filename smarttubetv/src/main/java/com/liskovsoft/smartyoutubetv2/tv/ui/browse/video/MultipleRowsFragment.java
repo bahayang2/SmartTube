@@ -200,7 +200,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
             return mPendingUpdates.isEmpty();
         }
 
-        return mRowsAdapter.size() == 0;
+        return mVideoGroupAdapters.isEmpty();
     }
 
     @Override

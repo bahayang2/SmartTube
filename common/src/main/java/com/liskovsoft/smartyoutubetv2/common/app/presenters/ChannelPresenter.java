@@ -66,15 +66,22 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     public void onViewInitialized() {
         super.onViewInitialized();
 
-        if (mChannelId != null) {
-            getView().clear();
-            updateRows(obtainChannelObservable(mChannelId));
-        } else if (!mPendingGroups.isEmpty()) {
+        if (mChannelId == null && !mPendingGroups.isEmpty()) {
             getView().clear();
             for (List<MediaGroup> group : mPendingGroups) {
                 updateRows(group);
             }
             mPendingGroups.clear();
+        } else {
+            refresh();
+        }
+    }
+
+    public void refresh() {
+        String channelId = getChannelId();
+        if (getView() != null && channelId != null) {
+            getView().clear();
+            updateRows(obtainChannelObservable(channelId));
         }
     }
 
@@ -211,11 +218,15 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                         this::updateRows,
                         error -> {
                             Log.e(TAG, "updateRows error: %s", error.getMessage());
-                            if (getView() == null) return;
-                            getView().showLoadError();
-                            MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
+                            showLoadError();
                         }
                  );
+    }
+
+    private void showLoadError() {
+        if (getView() == null) return;
+        getView().showLoadError();
+        if (!getView().isEmpty()) MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
     }
 
     public Observable<List<MediaGroup>> obtainChannelObservable(String channelId) {
@@ -234,10 +245,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         getViewManager().startView(ChannelView.class);
 
         for (MediaGroup mediaGroup : mediaGroups) {
-            if (mediaGroup.isEmpty()) {
-                MessageHelpers.showMessage(getContext(), R.string.section_is_empty);
-                continue;
-            }
+            if (mediaGroup.isEmpty()) continue;
 
             VideoGroup group = VideoGroup.from(mediaGroup);
             if (mediaGroup.getChannelId() != null) {
@@ -392,11 +400,11 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                         return;
                     }
 
-                    getView().showProgressBar(false);
                     VideoGroup update = VideoGroup.from(items);
 
                     if (update.isEmpty()) {
-                        MessageHelpers.showMessage(getContext(), R.string.nothing_found);
+                        getView().showProgressBar(false);
+                        if (!getView().isEmpty()) MessageHelpers.showMessage(getContext(), R.string.nothing_found);
                         return;
                     }
 
@@ -407,14 +415,12 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                     mHasUploads = true;
                     mReplacedUploads = true;
                     getView().update(update);
+                    getView().showProgressBar(false);
                     mSortIdx = sortIndex;
                 },
                 error -> {
                     Log.e(TAG, "replaceUploads error: %s", error.getMessage());
-                    if (getView() != null) {
-                        getView().showLoadError();
-                        MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
-                    }
+                    showLoadError();
                 }
         );
     }
