@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu;
 
 import android.content.Context;
+import com.liskovsoft.bilibili.BiliMediaItemService;
 import com.liskovsoft.bilibili.BiliSeries;
 import com.liskovsoft.bilibili.BiliSignInService;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
@@ -449,16 +450,24 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     }
 
     private void appendMarkAsWatchedButton() {
-        if (!AppDialogUtil.isArchive(mVideo) || !mIsMarkAsWatchedButtonEnabled) {
+        if (!AppDialogUtil.isArchive(mVideo) || mVideo.isLive || !mIsMarkAsWatchedButtonEnabled) {
             return;
         }
 
+        Video video = mVideo;
+        String owner = BiliSignInService.instance().mid();
         mDialogPresenter.appendSingleButton(
                 UiOptionItem.from(getContext().getString(R.string.mark_as_watched), optionItem -> {
-                    MediaServiceManager.instance().updateHistory(mVideo, mVideo.getDurationMs());
-                    mVideo.markFullyViewed();
-                    VideoStateService.instance(getContext()).save(new State(mVideo, mVideo.getDurationMs()));
-                    Playlist.instance().sync(mVideo);
+                    if (!owner.equals(BiliSignInService.instance().mid())) {
+                        MessageHelpers.showMessage(getContext(), "帳號已變更，請重新開啟選單");
+                        return;
+                    }
+                    if (!owner.isEmpty() && getGeneralData().getHistoryState() != GeneralData.HISTORY_DISABLED) {
+                        RxHelper.execute(BiliMediaItemService.instance().markWatchedObserve(video.videoId),
+                                error -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()));
+                    }
+                    VideoStateService.instance(getContext()).markWatched(video);
+                    Playlist.instance().sync(video);
                     mDialogPresenter.closeDialog();
                 }));
     }

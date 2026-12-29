@@ -111,6 +111,15 @@ public class VideoStateService implements ProfileChangeListener {
         persistState();
     }
 
+    public void markWatched(Video video) {
+        State previous = getByVideo(video);
+        long duration = previous != null && previous.durationMs > 0 ? previous.durationMs : video.getDurationMs();
+        video.restoreDuration(duration);
+        video.markFullyViewed();
+        save(new State(video, Math.max(0, duration), duration, previous != null ? previous.speed : 1.0f));
+        flushPending();
+    }
+
     public void clear() {
         mStates.clear();
         persistRemoval();

@@ -20,7 +20,7 @@ final class BiliVideoDetails {
     final int seconds;
 
     static String bvid(String id) {
-        if (id == null || !id.matches("BV[a-zA-Z0-9]{10}(:[1-9][0-9]*)?")) {
+        if (!BiliItem.isArchive(id)) {
             throw new IllegalArgumentException("影片編號無效");
         }
         return id.substring(0, 12);

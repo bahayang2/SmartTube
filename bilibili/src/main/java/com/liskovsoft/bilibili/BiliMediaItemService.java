@@ -25,6 +25,10 @@ public final class BiliMediaItemService implements MediaItemService {
     public BiliMediaItemService() {}
     public static BiliMediaItemService instance() { return INSTANCE; }
 
+    public Observable<Void> markWatchedObserve(String id) {
+        return BiliActions.observe(action -> action.markWatched(id));
+    }
+
     public static String resolvePage(String bv, int number) {
         BiliVideoDetails video = BiliVideoDetails.load(bv);
         if (number <= 0 || video.pages == null || number > video.pages.length())

@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 
 public final class BiliItem implements MediaItem {
     private static final Pattern BV = Pattern.compile("BV[0-9A-Za-z]{10}");
+    private static final Pattern ARCHIVE = Pattern.compile(BV.pattern() + "(:[1-9][0-9]*)?");
     private static final Pattern NUMBER = Pattern.compile("[1-9][0-9]{0,19}");
     private final int type;
     private final String title;
@@ -30,6 +31,10 @@ public final class BiliItem implements MediaItem {
 
     static boolean numeric(String id) {
         return id != null && NUMBER.matcher(id).matches();
+    }
+
+    public static boolean isArchive(String id) {
+        return id != null && ARCHIVE.matcher(id).matches();
     }
 
     static String text(JSONObject row, String... keys) {

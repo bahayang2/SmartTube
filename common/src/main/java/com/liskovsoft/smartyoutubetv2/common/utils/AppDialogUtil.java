@@ -30,6 +30,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
+import com.liskovsoft.bilibili.BiliItem;
 import com.liskovsoft.bilibili.BiliMediaItemService;
 import com.liskovsoft.bilibili.BiliSignInService;
 
@@ -890,7 +891,7 @@ public class AppDialogUtil {
     }
 
     public static boolean isArchive(Video video) {
-        return video != null && video.videoId != null && video.videoId.matches("BV[a-zA-Z0-9]{10}(:[1-9][0-9]*)?");
+        return video != null && BiliItem.isArchive(video.videoId);
     }
 
     public static boolean isBiliNumber(String id) {

@@ -104,6 +104,16 @@ internal class Shelf(val page: Page, initialFilters: DesktopVideoFilters = Deskt
         visible.removeAll { it.videoId == id }
     }
 
+    fun markWatched(id: String) {
+        for (rows in listOf(pages.items, visible)) {
+            val index = rows.indexOfFirst { it.videoId == id && it.percentWatched != 100 }
+            if (index >= 0) rows[index] = object : MediaItem by rows[index] {
+                override fun getPercentWatched() = 100
+                override fun getStartTimeSeconds() = 0
+            }
+        }
+    }
+
     fun accept(blocks: List<MediaGroup>, append: Boolean) {
         if (!append) groups = blocks
         val group = blocks.singleOrNull()
@@ -250,6 +260,31 @@ internal class AppState {
                 if (shelf.page.section == Section.HISTORY && account == null) refresh()
                 notify("已清除訪客觀看紀錄")
             }, GuestHistory::clear)
+        }
+    }
+
+    fun markWatched(item: MediaItem) {
+        val id = item.videoId ?: return
+        if (item.isLive || !BiliItem.isArchive(id)) return
+        val owner = signIn.currentSession()
+        if (owner != null) {
+            if (!settings.reportProgress) return notify("請先在設定中開啟播放進度同步")
+            confirm("標記為已觀看", item.title, "標記", true) {
+                check(settings.reportProgress && owner === signIn.currentSession()) { "登入狀態或同步設定已變更" }
+                BiliActions(owner).markWatched(id)
+                "已標記為已觀看"
+            }
+        } else {
+            if (!settings.localProgress) return notify("請先在設定中開啟訪客觀看紀錄")
+            writeLocal({
+                if (signIn.currentSession() == null) {
+                    shelf.markWatched(id)
+                    notify("已在本機標記為已觀看")
+                }
+            }) {
+                check(settings.localProgress && signIn.currentSession() == null) { "登入狀態或紀錄設定已變更" }
+                GuestHistory.markWatched(item)
+            }
         }
     }
 

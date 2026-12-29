@@ -246,6 +246,7 @@ private fun AppState.menu(item: MediaItem): List<ContextMenuItem> = buildList {
             option("移除這筆訪客紀錄") { removeGuestHistory(item) }
         }
         if (!item.isLive) {
+            if (BiliItem.isArchive(id)) option("標記為已觀看") { markWatched(item) }
             option("影片詳情與留言") { overlay = Overlay.Detail(id, item.title) }
             option("收藏與稍後再看") { if (signIn.isSigned) overlay = Overlay.Save(id) else login() }
             if (folder != null && (folder == BiliLibrary.LATER || BiliItem.numeric(folder))) {

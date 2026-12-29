@@ -32,13 +32,27 @@ internal object GuestHistory {
         records().firstOrNull { it.optString("key").let { key -> key == id || key == alias } }
             ?.optInt("progress")?.toDouble() ?: 0.0
 
+    @Synchronized fun markWatched(item: MediaItem) {
+        val id = requireNotNull(item.videoId)
+        require(!item.isLive && BiliItem.isArchive(id))
+        val row = records().firstOrNull { it.optString("key") == id } ?: JSONObject()
+            .put("key", id).put("bvid", BiliVideoDetails.bvid(id))
+            .put("title", item.title.orEmpty().ifBlank { id }.take(300))
+            .put("cover", coverUrl(item.cardImageUrl)).put("author", item.author?.take(100))
+            .put("mid", item.channelId).put("pubdate", item.publishedDate / 1000)
+        if (row.optInt("duration") <= 0 && item.durationMs > 0) row.put("duration", item.durationMs / 1000)
+        save(row, row.optInt("duration").takeIf { it > 0 } ?: -1)
+    }
+
+    private fun coverUrl(value: String?) = value.orEmpty().substringBefore('?').substringBefore('#').take(1024)
+
     fun entry(id: String, info: StreamPlan, item: MediaItem?): JSONObject {
         val data = BiliVideoDetails.load(id)
         val cover = item?.cardImageUrl?.takeIf { it.isNotBlank() }
             ?: data.episode?.let { BiliItem.firstImage(it, "cover") }
             ?: data.pages?.optJSONObject(data.index)?.let { BiliItem.firstImage(it, "first_frame") }
             ?: BiliItem.firstImage(data.view, "pic", "cover")
-        val photo = cover.orEmpty().substringBefore('?').substringBefore('#').take(1024)
+        val photo = coverUrl(cover)
         val row = JSONObject().put("key", id).put("title", (item?.title ?: info.info.title ?: id).take(300))
             .put("cover", photo).put("author", info.info.author?.take(100)).put("mid", info.info.channelId)
         if (data.episode != null) {

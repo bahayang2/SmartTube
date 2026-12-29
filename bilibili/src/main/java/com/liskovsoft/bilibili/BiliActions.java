@@ -17,7 +17,7 @@ final class BiliActions {
         this(BiliSignInService.instance().currentSession());
     }
 
-    private BiliActions(BiliSession login) {
+    BiliActions(BiliSession login) {
         this.login = login;
         if (login == null || !BiliItem.numeric(login.mid) || login.cookie.isEmpty())
             throw new IllegalStateException("請先登入 Bilibili");
@@ -64,6 +64,12 @@ final class BiliActions {
         post("v2/history/report", historyForm(BiliVideoDetails.load(id), seconds));
     }
 
+    void markWatched(String id) {
+        if (!BiliItem.isArchive(id)) throw new IllegalArgumentException("僅限一般影片");
+        checkSession();
+        post("v2/history/report", progressForm(BiliVideoDetails.load(id), -1));
+    }
+
     void enableHistory(boolean enable) {
         post("v2/history/shadow/set", "switch=" + !enable);
     }
@@ -75,6 +81,10 @@ final class BiliActions {
     static String historyForm(BiliVideoDetails video, float seconds) {
         if (!Float.isFinite(seconds) || seconds < 0) throw new IllegalArgumentException("播放進度無效");
         int progress = video.seconds > 0 && seconds >= video.seconds ? -1 : (int) seconds;
+        return progressForm(video, progress);
+    }
+
+    static String progressForm(BiliVideoDetails video, int progress) {
         return "aid=" + video.aid + "&cid=" + video.cid + "&progress=" + progress + "&platform=android";
     }
 
