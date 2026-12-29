@@ -1496,7 +1496,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             return;
         }
 
-        if (mPhoneControls != null) mPhoneControls.suggestions.update(group);
+        if (mPhoneControls != null) mPhoneControls.suggestions.update(group, getVideo());
         if (group.getAction() == VideoGroup.ACTION_SYNC) {
             VideoGroupObjectAdapter adapter = mVideoGroupAdapters.get(group.getId());
             if (adapter != null) {

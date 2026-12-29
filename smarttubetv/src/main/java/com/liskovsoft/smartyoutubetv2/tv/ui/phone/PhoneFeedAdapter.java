@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
@@ -49,6 +50,7 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
     Consumer<SettingsItem> optionMenu;
     private boolean featured;
     private View header;
+    private Video firstSuggestion;
 
     public PhoneFeedAdapter(RecyclerView list, Consumer<Video> click, Consumer<Video> menu, Consumer<Video> more) {
         this.list = list;
@@ -187,6 +189,7 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
 
     public void clear() {
         groups.clear();
+        firstSuggestion = null;
         rebuild();
         if (header != null) scrollTo(0);
     }
@@ -213,6 +216,16 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         return groups.contains(group);
     }
 
+    private List<?> updateTargets() {
+        if (firstSuggestion == null) return entries;
+        VideoGroup group = firstSuggestion.getGroup();
+        int index = firstSuggestion.getPositionInsideGroup();
+        if (index <= 0 || !groups.contains(group)) return entries;
+        List<Object> all = new ArrayList<>(entries);
+        all.addAll(group.getVideos().subList(0, index));
+        return all;
+    }
+
     private void syncProgress(List<Video> changes) {
         if (changes.isEmpty()) return;
         Map<Video, Video> byVideo = null;
@@ -220,9 +233,10 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
             byVideo = new HashMap<>();
             for (Video change : changes) byVideo.put(change, change);
         }
-        for (int i = 0; i < entries.size(); i++) {
-            if (!(entries.get(i) instanceof Video)) continue;
-            Video card = (Video) entries.get(i);
+        List<?> targets = updateTargets();
+        for (int i = 0; i < targets.size(); i++) {
+            if (!(targets.get(i) instanceof Video)) continue;
+            Video card = (Video) targets.get(i);
             Video update;
             if (byVideo != null) {
                 update = byVideo.get(card);
@@ -232,12 +246,16 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
             }
             if (update != null) {
                 card.sync(update);
-                notifyItemChanged(i);
+                if (i < entries.size()) notifyItemChanged(i);
             }
         }
     }
 
     public void update(VideoGroup group) {
+        update(group, null);
+    }
+
+    public void update(VideoGroup group, Video playing) {
         int action = group.getAction();
         if (action == VideoGroup.ACTION_SYNC) {
             if (!groups.isEmpty() && group.getVideos() != null) syncProgress(group.getVideos());
@@ -245,10 +263,11 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         }
         if (action == VideoGroup.ACTION_REMOVE || action == VideoGroup.ACTION_REMOVE_AUTHOR) {
             if (groups.isEmpty() || group.getVideos() == null) return;
+            List<?> targets = updateTargets();
             for (Video changed : group.getVideos()) {
-                for (int i = 0; i < entries.size(); i++) {
-                    if (!(entries.get(i) instanceof Video)) continue;
-                    Video video = (Video) entries.get(i);
+                for (Object target : targets) {
+                    if (!(target instanceof Video)) continue;
+                    Video video = (Video) target;
                     if (action == VideoGroup.ACTION_REMOVE_AUTHOR ?
                             changed.channelId == null || !changed.channelId.equals(video.channelId) : !video.equals(changed)) continue;
                     if (video.getGroup() != null) video.getGroup().remove(video);
@@ -266,6 +285,11 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         for (int i = 0; i < groups.size(); i++) {
             if (groups.get(i).getId() == group.getId()) index = i;
         }
+        if (playing != null && group.getType() == MediaGroup.TYPE_SUGGESTIONS && group.getNextPageKey() == null
+                && !groups.contains(group)) {
+            int current = group.indexOf(playing);
+            if (current > 0) firstSuggestion = group.get(current);
+        }
         if (index >= 0) groups.set(index, group);
         else if (action == VideoGroup.ACTION_PREPEND) groups.add(0, group);
         else if (group.getPosition() >= 0 && group.getPosition() < groups.size()) groups.add(group.getPosition(), group);
@@ -281,7 +305,11 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         for (VideoGroup group : groups) {
             if (group.isEmpty()) continue;
             if (!TextUtils.isEmpty(group.getTitle())) next.add(group.getTitle());
-            next.addAll(group.getVideos());
+            int first = firstSuggestion != null && firstSuggestion.getGroup() == group ? group.indexOf(firstSuggestion) : -1;
+            if (first > 0) {
+                next.add(first);
+                next.addAll(group.getVideos().subList(first, group.getSize()));
+            } else next.addAll(group.getVideos());
             PageRequest request = requests.get(group);
             if (request != null && request.advanced(group)) {
                 requests.remove(group);
@@ -311,7 +339,7 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         Object item = entries.get(position);
         if (item instanceof View) return HEADER;
         if (item instanceof Video) return VIDEO;
-        if (item instanceof VideoGroup) return MORE;
+        if (item instanceof VideoGroup || item instanceof Integer) return MORE;
         if (item instanceof SettingsItem) return OPTION;
         return HEADING;
     }
@@ -347,6 +375,18 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
             ((PhoneVideoCard) holder).bind(video, isFeatured(position), ui);
             view.setOnClickListener(v -> click.accept(video));
             view.setOnLongClickListener(v -> { menu.accept(video); return true; });
+        } else if (item instanceof Integer) {
+            TextView row = (TextView) view;
+            int hidden = (Integer) item;
+            row.setEnabled(true);
+            row.setText(view.getContext().getString(R.string.phone_show_previous, hidden));
+            row.setOnClickListener(v -> {
+                int button = entries.indexOf(item);
+                if (button < 0) return;
+                firstSuggestion = null;
+                rebuild();
+                scrollTo(Math.max(0, button + hidden - layout.getSpanCount()));
+            });
         } else if (item instanceof VideoGroup) {
             VideoGroup group = (VideoGroup) item;
             TextView row = (TextView) view;
