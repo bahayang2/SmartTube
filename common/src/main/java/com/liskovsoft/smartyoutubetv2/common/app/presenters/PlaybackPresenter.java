@@ -197,7 +197,7 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
         // E.g. when the user pressed back on the Channel content screen
         if (view != null && view.getVideo() != null && mIsEmbedPlayerStarted) {
             mVideo = new WeakReference<>(view.getVideo());
-            Playlist.instance().add(view.getVideo()); // don't show queue
+            Playlist.forPlayback().add(view.getVideo()); // don't show queue
         }
     }
 
@@ -226,6 +226,9 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
     public void onNewVideo(Video item) {
         Video video = item != null && !item.incognito && getController(VideoStateController.class).isIncognito()
                 ? item.forIncognitoPlayback() : item;
+        if (video != null && video.incognito) {
+            Playlist.instance().setIncognito(true);
+        }
         process(listener -> listener.onNewVideo(video));
         mVideo = new WeakReference<>(video);
         mIsEmbedPlayerStarted = true;
@@ -234,6 +237,7 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
     @Override
     public void onFinish() {
         process(PlayerEventListener::onFinish);
+        Playlist.instance().setIncognito(false);
     }
 
     @Override

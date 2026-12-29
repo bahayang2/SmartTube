@@ -286,7 +286,7 @@ public class SuggestionsController extends BasePlayerController {
         }
 
         Video result = null;
-        Video next = Playlist.instance().getNext();
+        Video next = Playlist.forPlayback().getNext();
 
         if (next != null) {
             next.fromQueue = true;
@@ -312,7 +312,7 @@ public class SuggestionsController extends BasePlayerController {
         Video result = getPreviousFromGroup(getVideo());
 
         if (result == null) {
-            Video previous = Playlist.instance().getPrevious();
+            Video previous = Playlist.forPlayback().getPrevious();
 
             if (previous != null) {
                 previous.fromQueue = true;
@@ -464,8 +464,8 @@ public class SuggestionsController extends BasePlayerController {
 
         Video video = getVideo();
         if (videoGroup.isQueue) {
-            Playlist.instance().addAll(videoGroup.getVideos());
-            Playlist.instance().setCurrent(video);
+            Playlist.forPlayback().addAll(videoGroup.getVideos());
+            Playlist.forPlayback().setCurrent(video);
         }
     }
 
@@ -473,7 +473,7 @@ public class SuggestionsController extends BasePlayerController {
         if (getPlayer() == null)
             return;
 
-        Playlist playlist = Playlist.instance();
+        Playlist playlist = Playlist.forPlayback();
 
         if (playlist.hasNext()) {
             List<Video> queue = playlist.getAllAfterCurrent();
@@ -495,7 +495,7 @@ public class SuggestionsController extends BasePlayerController {
         remoteGroup.stripPlaylistInfo(); // prefer user queue even when a phone disconnected
 
         if (remoteGroup.contains(video)) {
-            Playlist playlist = Playlist.instance();
+            Playlist playlist = Playlist.forPlayback();
             playlist.removeAllAfterCurrent();
             playlist.addAll(remoteGroup.getVideos());
             playlist.setCurrent(video);
@@ -592,7 +592,7 @@ public class SuggestionsController extends BasePlayerController {
     }
 
     private void markAsQueueIfNeeded(Video item) {
-        List<Video> afterCurrent = Playlist.instance().getAllAfterCurrent();
+        List<Video> afterCurrent = Playlist.forPlayback().getAllAfterCurrent();
 
         if (afterCurrent != null && afterCurrent.contains(item)) {
             item.fromQueue = true;

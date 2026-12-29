@@ -16,6 +16,7 @@ public class Playlist {
     private final List<Video> mPlaylist;
     private final List<Video> mSyncedItems;
     private int mCurrentIndex;
+    private Playlist mPrivatePlayback;
     private static Playlist sInstance;
 
     private Playlist() {
@@ -31,6 +32,24 @@ public class Playlist {
         }
 
         return sInstance;
+    }
+
+    public static Playlist forPlayback() {
+        Playlist queue = instance();
+        return queue.mPrivatePlayback != null ? queue.mPrivatePlayback : queue;
+    }
+
+    public void setIncognito(boolean incognito) {
+        if (!incognito) {
+            mPrivatePlayback = null;
+        } else if (mPrivatePlayback == null) {
+            // Navigation can change item flags and metadata. Only explicit queue edits go back to the shared list.
+            mPrivatePlayback = new Playlist();
+            for (Video video : mPlaylist) {
+                mPrivatePlayback.mPlaylist.add(video.copyForPlayback());
+            }
+            mPrivatePlayback.mCurrentIndex = mCurrentIndex;
+        }
     }
 
     /**
@@ -63,6 +82,10 @@ public class Playlist {
             return;
         }
 
+        if (mPrivatePlayback != null) {
+            mPrivatePlayback.add(video.copyForPlayback());
+        }
+
         Video current = getCurrent();
 
         // Skip add currently playing item
@@ -74,7 +97,7 @@ public class Playlist {
 
         boolean isLastElement = !mPlaylist.isEmpty() && video.equals(mPlaylist.get(mPlaylist.size() - 1));
 
-        remove(video);
+        removeEntry(video);
 
         mPlaylist.add(video);
 
@@ -94,7 +117,10 @@ public class Playlist {
             return;
         }
 
-        remove(video);
+        if (mPrivatePlayback != null) {
+            mPrivatePlayback.next(video.copyForPlayback());
+        }
+        removeEntry(video);
 
         int nextIdx = mPlaylist.size() > mCurrentIndex ? mCurrentIndex + 1 : mPlaylist.size() - 1;
 
@@ -116,11 +142,13 @@ public class Playlist {
             return;
         }
 
-        // Skip remove currently playing item
-        //if (video.equals(getCurrent())) {
-        //    return;
-        //}
+        if (mPrivatePlayback != null) {
+            mPrivatePlayback.remove(video);
+        }
+        removeEntry(video);
+    }
 
+    private void removeEntry(Video video) {
         int index = mPlaylist.indexOf(video);
 
         // If contains

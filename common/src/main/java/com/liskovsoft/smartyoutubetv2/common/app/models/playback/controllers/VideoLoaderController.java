@@ -31,7 +31,6 @@ import io.reactivex.disposables.Disposable;
 public class VideoLoaderController extends BasePlayerController {
     private static final String TAG = VideoLoaderController.class.getSimpleName();
     private static final int MIN_SHUFFLE_SIZE = 30;
-    private final Playlist mPlaylist;
     private Video mPendingVideo;
     private SuggestionsController mSuggestionsController;
     private ErrorFixerController mErrorFixerController;
@@ -61,10 +60,6 @@ public class VideoLoaderController extends BasePlayerController {
         }
     };
 
-    public VideoLoaderController() {
-        mPlaylist = Playlist.instance();
-    }
-
     @Override
     public void onInit() {
         mSuggestionsController = getController(SuggestionsController.class);
@@ -80,7 +75,7 @@ public class VideoLoaderController extends BasePlayerController {
         item.isShuffled = false;
 
         if (!item.fromQueue && !item.belongsToPlaybackQueue()) {
-            mPlaylist.add(item);
+            Playlist.forPlayback().add(item);
         } else {
             item.fromQueue = false;
         }
@@ -203,7 +198,7 @@ public class VideoLoaderController extends BasePlayerController {
      */
     private void loadVideo(Video item) {
         if (getPlayer() != null && item != null) {
-            mPlaylist.setCurrent(item);
+            Playlist.forPlayback().setCurrent(item);
             getPlayer().setVideo(item);
             getPlayer().resetPlayerState();
             loadFormatInfo(item);
@@ -219,7 +214,7 @@ public class VideoLoaderController extends BasePlayerController {
         }
 
         if (item != null) {
-            mPlaylist.setCurrent(item);
+            Playlist.forPlayback().setCurrent(item);
             getPlayer().setVideo(item);
             mSuggestionsController.loadSuggestions(item);
         }
@@ -432,7 +427,7 @@ public class VideoLoaderController extends BasePlayerController {
             case PlayerConstants.PLAYBACK_MODE_CLOSE:
                 // Close player if suggestions not shown
                 // Except when playing from queue
-                if (mPlaylist.getNext() != null && !getPlayerTweaksData().isQueueRespectsPlaybackMode()) {
+                if (Playlist.forPlayback().hasNext() && !getPlayerTweaksData().isQueueRespectsPlaybackMode()) {
                     loadNext();
                 } else {
                     AppDialogPresenter dialog = getAppDialogPresenter();
@@ -445,7 +440,7 @@ public class VideoLoaderController extends BasePlayerController {
             case PlayerConstants.PLAYBACK_MODE_PAUSE:
                 // Stop player after each video.
                 // Except when playing from queue
-                if (mPlaylist.getNext() != null && !getPlayerTweaksData().isQueueRespectsPlaybackMode()) {
+                if (Playlist.forPlayback().hasNext() && !getPlayerTweaksData().isQueueRespectsPlaybackMode()) {
                     loadNext();
                 } else {
                     stopPlayback();
@@ -453,7 +448,7 @@ public class VideoLoaderController extends BasePlayerController {
                 break;
             case PlayerConstants.PLAYBACK_MODE_LIST:
                 // if video has a playlist load next or restart playlist
-                if (video.hasNextPlaylist() || mPlaylist.getNext() != null) {
+                if (video.hasNextPlaylist() || Playlist.forPlayback().hasNext()) {
                     loadNext();
                 } else {
                     //restartPlaylistIfNeeded();
