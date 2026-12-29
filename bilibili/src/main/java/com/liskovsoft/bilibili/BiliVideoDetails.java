@@ -26,11 +26,9 @@ final class BiliVideoDetails {
         return id.substring(0, 12);
     }
 
-    // The player and suggestions panel open the same archive concurrently.
-    private static volatile BiliVideoDetails last;
-    private static long loadedAt;
-    private static String owner;
     private static final LinkedHashMap<String, JSONObject> archives = new LinkedHashMap<>();
+    private static final Map<String, Lookup> pending = new HashMap<>();
+    private static Lookup last;
 
     // Home recommendations identify one part but do not say whether there are others.
     private static long recommendationAid(JSONObject row) {
@@ -55,8 +53,11 @@ final class BiliVideoDetails {
     }
 
     static void clear() {
-        last = null;
-        synchronized (archives) { archives.clear(); }
+        synchronized (archives) {
+            archives.clear();
+            pending.clear();
+            last = null;
+        }
     }
 
     static final class PlayerRequest {
@@ -89,16 +90,57 @@ final class BiliVideoDetails {
         return load(id, null);
     }
 
-    private static synchronized BiliVideoDetails load(String id, PlayerRequest request) {
-        boolean pgc = BiliSeries.isEpisode(id);
-        String key = pgc ? id : bvid(id);
-        String mid = BiliSignInService.instance().mid();
-        BiliVideoDetails cached = last;
-        if (cached != null && key.equals(cached.episode == null ? cached.bvid : cached.id) && mid.equals(owner)
-                && (id.equals(key) || cached.multiple() || id.equals(key + ":" + cached.cid))
-                && System.nanoTime() - loadedAt < 30_000_000_000L) {
-            return id.equals(cached.id) ? cached : new BiliVideoDetails(id, cached.view);
+    private static BiliVideoDetails load(String id, PlayerRequest request) {
+        String key = BiliSeries.isEpisode(id) ? id : bvid(id);
+        BiliSession session = request == null ? BiliSignInService.instance().currentSession() : request.session;
+        Lookup lookup;
+        synchronized (archives) {
+            lookup = pending.get(key);
+            if (lookup == null && last != null && key.equals(last.key)) lookup = last;
+            if (lookup == null || lookup.session != session) lookup = new Lookup(key, session);
+            pending.put(key, lookup);
+            lookup.users++;
         }
+        try {
+            return lookup.load(id, request);
+        } finally {
+            synchronized (archives) {
+                if (--lookup.users == 0 && pending.get(key) == lookup) {
+                    pending.remove(key);
+                    if (lookup.video != null) last = lookup;
+                }
+            }
+        }
+    }
+
+    private static final class Lookup {
+        final String key;
+        final BiliSession session;
+        int users;
+        BiliVideoDetails video;
+        long loadedAt;
+
+        Lookup(String key, BiliSession session) {
+            this.key = key;
+            this.session = session;
+        }
+
+        synchronized BiliVideoDetails load(String id, PlayerRequest request) {
+            if (session != BiliSignInService.instance().currentSession()) {
+                throw new IllegalStateException("登入狀態已變更");
+            }
+            if (video != null && (id.equals(key) || video.multiple() || id.equals(key + ":" + video.cid))
+                    && System.nanoTime() - loadedAt < 30_000_000_000L) {
+                return id.equals(video.id) ? video : new BiliVideoDetails(id, video.view);
+            }
+            video = fetch(id, key, request);
+            loadedAt = System.nanoTime();
+            return video;
+        }
+    }
+
+    private static BiliVideoDetails fetch(String id, String key, PlayerRequest request) {
+        boolean pgc = BiliSeries.isEpisode(id);
         JSONObject archive;
         if (pgc) archive = BiliSeries.season("ep_id=" + id.substring(3));
         else synchronized (archives) {
@@ -115,11 +157,7 @@ final class BiliVideoDetails {
                 if (archive == null) archive = playerArchive(id, key, request);
             }
         }
-        BiliVideoDetails result = new BiliVideoDetails(id, archive);
-        owner = mid;
-        loadedAt = System.nanoTime();
-        last = result;
-        return result;
+        return new BiliVideoDetails(id, archive);
     }
 
     // A page list alone has no archive ID. Cross-check the selected part with the player.
