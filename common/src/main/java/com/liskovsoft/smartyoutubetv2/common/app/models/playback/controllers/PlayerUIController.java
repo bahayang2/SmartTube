@@ -143,12 +143,15 @@ public class PlayerUIController extends BasePlayerController {
         return false;
     }
 
-    private void onSubtitleClicked(int buttonState) {
+    private void onSubtitleClicked() {
         if (getPlayer() == null) {
             return;
         }
 
-        boolean enabled = buttonState == PlayerUI.BUTTON_ON;
+        if (isSubtitleSelected()) {
+            selectSubtitle(FormatItem.SUBTITLE_NONE);
+            return;
+        }
 
         // First run
         if (FormatItem.SUBTITLE_NONE.equals(getPlayerData().getLastSubtitleFormat())) {
@@ -157,30 +160,25 @@ public class PlayerUIController extends BasePlayerController {
         }
 
         // Only default in the list
-        if (getPlayer().getSubtitleFormats() == null || getPlayer().getSubtitleFormats().size() == 1) {
+        List<FormatItem> formats = getPlayer().getSubtitleFormats();
+        if (formats == null || formats.size() == 1) {
             return;
         }
 
-        FormatItem matchedFormat = null;
-
         for (FormatItem item : getPlayerData().getLastSubtitleFormats()) {
-            if (getPlayer().getSubtitleFormats().contains(item)) {
-                matchedFormat = item;
-                break;
+            if (formats.contains(item)) {
+                selectSubtitle(item);
+                return;
             }
         }
 
-        // Match found
-        if (matchedFormat != null) {
-            FormatItem format = enabled ? FormatItem.SUBTITLE_NONE : matchedFormat;
-            getPlayer().setFormat(format);
-            getPlayerData().setFormat(format);
-            getPlayer().setButtonState(R.id.lb_control_closed_captioning, !FormatItem.SUBTITLE_NONE.equals(matchedFormat) && !enabled ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
-            enableSubtitleForChannel(!enabled);
-        } else {
-            // Match not found
-            onSubtitleLongClicked();
-        }
+        onSubtitleLongClicked();
+    }
+
+    private void selectSubtitle(FormatItem format) {
+        enableSubtitleForChannel(!format.isDefault());
+        getPlayer().setFormat(format);
+        getPlayerData().setFormat(format);
     }
 
     private void onSubtitleLongClicked() {
@@ -202,12 +200,7 @@ public class PlayerUIController extends BasePlayerController {
             reorderSubtitles(subtitleOrigFormats);
             settingsPresenter.appendRadioCategory(subtitlesOrigCategoryTitle,
                     UiOptionItem.from(subtitleOrigFormats,
-                            option -> {
-                                FormatItem format = UiOptionItem.toFormat(option);
-                                enableSubtitleForChannel(!format.isDefault());
-                                getPlayer().setFormat(format);
-                                getPlayerData().setFormat(format);
-                            },
+                            option -> selectSubtitle(UiOptionItem.toFormat(option)),
                             getContext().getString(R.string.subtitles_disabled)));
             settingsPresenter.showDialog();
         }));
@@ -219,12 +212,7 @@ public class PlayerUIController extends BasePlayerController {
             reorderSubtitles(subtitleAutoFormats);
             settingsPresenter.appendRadioCategory(subtitlesAutoCategoryTitle,
                     UiOptionItem.from(subtitleAutoFormats,
-                            option -> {
-                                FormatItem format = UiOptionItem.toFormat(option);
-                                enableSubtitleForChannel(!format.isDefault());
-                                getPlayer().setFormat(format);
-                                getPlayerData().setFormat(format);
-                            },
+                            option -> selectSubtitle(UiOptionItem.toFormat(option)),
                             getContext().getString(R.string.subtitles_disabled)));
             settingsPresenter.showDialog();
         }));
@@ -293,6 +281,14 @@ public class PlayerUIController extends BasePlayerController {
 
         getPlayer().updateEndingTime();
         applySoundOffButtonState();
+        setSubtitleButtonState();
+    }
+
+    @Override
+    public void onTrackSelected(FormatItem track) {
+        if (track.getType() == FormatItem.TYPE_SUBTITLE) {
+            setSubtitleButtonState();
+        }
     }
 
     @Override
@@ -565,7 +561,7 @@ public class PlayerUIController extends BasePlayerController {
         } else if (buttonId == R.id.action_playlist_add) {
             onPlaylistAddClicked();
         } else if (buttonId == R.id.lb_control_closed_captioning) {
-            onSubtitleClicked(buttonState);
+            onSubtitleClicked();
         } else if (buttonId == R.id.action_thumbs_up) {
             onLikeClicked(buttonState);
         }
@@ -801,7 +797,7 @@ public class PlayerUIController extends BasePlayerController {
             return;
         }
 
-        getPlayer().setButtonState(R.id.lb_control_closed_captioning, isSubtitleEnabled() && isSubtitleSelected() ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
+        getPlayer().setButtonState(R.id.lb_control_closed_captioning, isSubtitleSelected() ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
     }
 
     private void startTempBackgroundMode(Class<?> clazz) {
@@ -813,30 +809,8 @@ public class PlayerUIController extends BasePlayerController {
     }
 
     private boolean isSubtitleSelected() {
-        if (getPlayer() == null) {
-            return false;
-        }
-
-        List<FormatItem> subtitleFormats = getPlayer().getSubtitleFormats();
-
-        if (subtitleFormats == null) {
-            return false;
-        }
-
-        boolean isSelected = false;
-
-        for (FormatItem subtitle : subtitleFormats) {
-            if (subtitle.isSelected() && !subtitle.isDefault()) {
-                isSelected = true;
-                break;
-            }
-        }
-
-        return isSelected;
-    }
-
-    private boolean isSubtitleEnabled() {
-        return !getPlayerData().isSubtitlesPerChannelEnabled() || getPlayerData().isSubtitlesPerChannelEnabled(getChannelId());
+        FormatItem track = getPlayer().getSubtitleFormat();
+        return track != null && !track.isDefault();
     }
 
     private void enableSubtitleForChannel(boolean enable) {

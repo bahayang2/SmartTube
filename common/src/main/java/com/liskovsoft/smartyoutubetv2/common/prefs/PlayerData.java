@@ -22,6 +22,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListene
 import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -429,13 +430,16 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     }
 
     public void enableSubtitlesPerChannel(String channelId) {
-        mEnabledSubtitlesPerChannel.add(channelId);
-        persistState();
+        if (channelId != null && !mEnabledSubtitlesPerChannel.contains(channelId)) {
+            mEnabledSubtitlesPerChannel.add(channelId);
+            persistState();
+        }
     }
 
     public void disableSubtitlesPerChannel(String channelId) {
-        mEnabledSubtitlesPerChannel.remove(channelId);
-        persistState();
+        if (channelId != null && mEnabledSubtitlesPerChannel.removeAll(Collections.singleton(channelId))) {
+            persistState();
+        }
     }
 
     public boolean isSubtitlesPerChannelEnabled(String channelId) {
