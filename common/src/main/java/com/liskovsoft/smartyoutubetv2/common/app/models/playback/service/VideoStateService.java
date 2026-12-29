@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.liskovsoft.bilibili.BiliHistoryKey;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
@@ -75,26 +76,32 @@ public class VideoStateService implements ProfileChangeListener {
     }
 
     public State getByVideo(Video video) {
-        if (video == null) return null;
-        if (video.firstPartAlias == null) return getByVideoId(video.videoId);
+        if (video == null || video.videoId == null) return null;
 
         // Older installations can have both keys. The most recent entry is last.
+        BiliHistoryKey key = new BiliHistoryKey(video.videoId, video.firstPartAlias);
         State newest = null;
         for (State state : mStates) {
-            String id = state.video.videoId;
-            if (video.videoId.equals(id) || video.firstPartAlias.equals(id)) newest = state;
+            if (key.matches(state.key)) newest = state;
         }
         return newest;
     }
 
     public void removeByVideoId(String videoId) {
-        Helpers.removeIf(mStates, state -> Helpers.equals(state.video.videoId, videoId));
+        removeByVideoId(videoId, null);
+    }
+
+    public void removeByVideoId(String videoId, String firstPartAlias) {
+        if (videoId == null) return;
+        BiliHistoryKey key = new BiliHistoryKey(videoId, firstPartAlias);
+        Helpers.removeIf(mStates, state -> key.matches(state.key));
         persistState();
     }
 
     public boolean removeGuestEntry(String videoId) {
         if (!mPrefs.isGuestProfile() || videoId == null || videoId.isEmpty()) return false;
-        if (Helpers.removeIf(mStates, state -> videoId.equals(state.video.videoId)) == null) return false;
+        BiliHistoryKey key = BiliHistoryKey.forCard(videoId);
+        if (Helpers.removeIf(mStates, state -> key.matchesRemoval(state.key)) == null) return false;
         persistRemoval();
         return true;
     }
@@ -104,19 +111,36 @@ public class VideoStateService implements ProfileChangeListener {
     }
 
     public void save(State state) {
-        if (state.video.firstPartAlias != null) {
-            Helpers.removeIf(mStates, old -> state.video.firstPartAlias.equals(old.video.videoId));
+        for (int i = 0; i < mStates.size(); i++) {
+            State old = mStates.get(i);
+            BiliHistoryKey updated = old.key.updatedFor(state.key);
+            if (updated != old.key) {
+                Video part = old.video.copyForPlayback();
+                part.videoId = updated.id;
+                part.firstPartAlias = null;
+                mStates.set(i, new State(part, old.positionMs, old.durationMs, old.speed));
+            }
+        }
+        if (state.key.alias != null) {
+            Helpers.removeIf(mStates, old -> state.key.alias.equals(old.video.videoId));
         }
         mStates.add(state);
         persistState();
     }
 
     public void markWatched(Video video) {
-        State previous = getByVideo(video);
+        BiliHistoryKey key = video.firstPartAlias == null ? BiliHistoryKey.forCard(video.videoId)
+                : new BiliHistoryKey(video.videoId, video.firstPartAlias);
+        State previous = null;
+        for (State state : mStates) {
+            if (key.matchesCard(state.key)) previous = state;
+        }
         long duration = previous != null && previous.durationMs > 0 ? previous.durationMs : video.getDurationMs();
         video.restoreDuration(duration);
         video.markFullyViewed();
-        save(new State(video, Math.max(0, duration), duration, previous != null ? previous.speed : 1.0f));
+        State watched = new State(video, Math.max(0, duration), duration, previous != null ? previous.speed : 1.0f);
+        watched.key = key.afterMark(previous == null ? null : previous.key);
+        save(watched);
         flushPending();
     }
 
@@ -180,6 +204,7 @@ public class VideoStateService implements ProfileChangeListener {
         public final long positionMs;
         public final long durationMs;
         public final float speed;
+        private BiliHistoryKey key;
         public final long timestamp = System.currentTimeMillis();
 
         public State(Video video, long positionMs) {
@@ -198,6 +223,7 @@ public class VideoStateService implements ProfileChangeListener {
             }
             video.restoreDuration(durationMs);
             this.video = video;
+            key = new BiliHistoryKey(video.videoId, video.firstPartAlias);
             this.positionMs = positionMs;
             this.durationMs = durationMs;
             this.speed = speed;
@@ -231,13 +257,16 @@ public class VideoStateService implements ProfileChangeListener {
                 video.percentWatched = (positionMs * 100f) / durationMs;
             }
 
-            return new State(video, positionMs, durationMs, speed);
+            State state = new State(video, positionMs, durationMs, speed);
+            state.key = new BiliHistoryKey(video.videoId, Helpers.parseStr(split, 4));
+            return state;
         }
 
         @NonNull
         @Override
         public String toString() {
-            return Helpers.merge(DELIM, video, positionMs, durationMs, speed);
+            return key.alias == null ? Helpers.merge(DELIM, video, positionMs, durationMs, speed)
+                    : Helpers.merge(DELIM, video, positionMs, durationMs, speed, key.alias);
         }
 
         @Override

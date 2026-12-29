@@ -468,8 +468,7 @@ public class VideoStateController extends BasePlayerController {
             if (getPlayerData().isSpeedPerVideoEnabled()) {
                 getStateService().save(new State(video, 0, state.durationMs, state.speed));
             } else {
-                getStateService().removeByVideoId(video.videoId);
-                if (video.firstPartAlias != null) getStateService().removeByVideoId(video.firstPartAlias);
+                getStateService().removeByVideoId(video.videoId, video.firstPartAlias);
             }
         }
     }

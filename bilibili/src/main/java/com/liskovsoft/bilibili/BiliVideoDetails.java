@@ -94,6 +94,17 @@ final class BiliVideoDetails {
         return load(id, null);
     }
 
+    static String cachedFirstPart(String bvid) {
+        synchronized (archives) {
+            if (last == null || !bvid.equals(last.key) || pending.containsKey(bvid)
+                    || last.session != BiliSignInService.instance().currentSession()) return null;
+            JSONArray pages = last.video.pages;
+            JSONObject first = pages == null ? null : pages.optJSONObject(0);
+            long cid = first == null ? 0 : first.optLong("cid");
+            return cid > 0 ? bvid + ":" + cid : null;
+        }
+    }
+
     static String resolveAid(String aid) {
         if (aid == null || !aid.matches("[1-9][0-9]{0,17}")) throw new IllegalArgumentException("影片編號無效");
         BiliSession session = BiliSignInService.instance().currentSession();

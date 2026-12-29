@@ -18,30 +18,37 @@ internal object GuestHistory {
 
     @Synchronized fun clear() = storage.putString("recent", null)
 
+    private fun JSONObject.historyKey() = BiliHistoryKey(optString("key"), optString("firstPartAlias"))
+
     @Synchronized fun remove(id: String) {
         require(id.isNotBlank())
+        val key = BiliHistoryKey.forCard(id)
         val rows = recent()
         val kept = JSONArray()
         for (i in 0 until rows.length()) {
-            if (rows.optJSONObject(i)?.optString("key") != id) kept.put(rows.get(i))
+            val item = rows.optJSONObject(i)
+            if (item == null || !key.matchesRemoval(item.historyKey())) kept.put(rows.get(i))
         }
         if (kept.length() != rows.length()) storage.putString("recent", kept.toString())
     }
 
-    @Synchronized fun position(id: String, alias: String? = null): Double =
-        records().firstOrNull { it.optString("key").let { key -> key == id || key == alias } }
+    @Synchronized fun position(id: String, alias: String? = null): Double {
+        val key = BiliHistoryKey(id, alias)
+        return records().firstOrNull { key.matches(it.historyKey()) }
             ?.optInt("progress")?.toDouble() ?: 0.0
+    }
 
     @Synchronized fun markWatched(item: MediaItem) {
         val id = requireNotNull(item.videoId)
         require(!item.isLive && BiliItem.isArchive(id))
-        val row = records().firstOrNull { it.optString("key") == id } ?: JSONObject()
+        val key = BiliHistoryKey.forCard(id)
+        val row = records().firstOrNull { key.matchesCard(it.historyKey()) } ?: JSONObject()
             .put("key", id).put("bvid", BiliVideoDetails.bvid(id))
             .put("title", item.title.orEmpty().ifBlank { id }.take(300))
             .put("cover", coverUrl(item.cardImageUrl)).put("author", item.author?.take(100))
             .put("mid", item.channelId).put("pubdate", item.publishedDate / 1000)
         if (row.optInt("duration") <= 0 && item.durationMs > 0) row.put("duration", item.durationMs / 1000)
-        save(row, row.optInt("duration").takeIf { it > 0 } ?: -1)
+        store(row, row.optInt("duration").takeIf { it > 0 } ?: -1, key.afterMark(row.historyKey()))
     }
 
     private fun coverUrl(value: String?) = value.orEmpty().substringBefore('?').substringBefore('#').take(1024)
@@ -66,14 +73,22 @@ internal object GuestHistory {
     }
 
     @Synchronized fun save(entry: JSONObject, seconds: Int, alias: String? = null) {
-        val key = entry.getString("key")
+        store(entry, seconds, BiliHistoryKey(entry.getString("key"), alias))
+    }
+
+    private fun store(entry: JSONObject, seconds: Int, key: BiliHistoryKey) {
         val latest = JSONObject(entry.toString()).put("progress", seconds)
+            .put("key", key.id).put("firstPartAlias", key.alias)
         val rows = JSONArray().put(latest)
         for (item in records()) {
-            val previous = item.optString("key")
-            if (previous == key || previous == alias) {
+            val previous = item.historyKey()
+            val updated = previous.updatedFor(key)
+            if (updated.id == key.id || updated.id == key.alias) {
                 if (latest.optString("cover").isBlank()) latest.put("cover", item.optString("cover"))
-            } else if (rows.length() < LIMIT) rows.put(item)
+            } else if (rows.length() < LIMIT) {
+                if (updated !== previous) item.put("key", updated.id).remove("firstPartAlias")
+                rows.put(item)
+            }
         }
         storage.putString("recent", rows.toString())
     }
