@@ -191,10 +191,9 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private Runnable resolveLink(String text) throws IOException {
-        if (!text.contains("://")) return () -> PlaybackPresenter.instance(getContext()).openVideo(text);
         URI link = BiliLinks.find(text);
         if (link == null) throw new IllegalArgumentException();
-        String url = "b23.tv".equals(link.getHost()) ? BiliLinks.expandShortLink(link) : link.toString();
+        String url = BiliLinks.needsResolution(link) ? BiliLinks.resolve(link) : link.toString();
         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
         String videoId = IntentExtractor.extractVideoId(intent);
         if (videoId != null) {

@@ -78,9 +78,13 @@ final class BiliVideoDetails {
         }
     }
 
-    private static JSONObject requestPlayer(String bv, String cid, String episode) {
+    private static String idField(String key) {
+        return BiliItem.numeric(key) ? "aid" : "bvid";
+    }
+
+    private static JSONObject requestPlayer(String key, String cid, String episode) {
         Map<String, String> params = new HashMap<>();
-        params.put("bvid", bv);
+        params.put(idField(key), key);
         params.put("cid", cid);
         if (episode != null) params.put("ep_id", episode);
         return BiliHttp.wbi(API + "player/wbi/v2", params).optJSONObject("data");
@@ -88,6 +92,23 @@ final class BiliVideoDetails {
 
     static BiliVideoDetails load(String id) {
         return load(id, null);
+    }
+
+    static String resolveAid(String aid) {
+        if (aid == null || !aid.matches("[1-9][0-9]{0,17}")) throw new IllegalArgumentException("影片編號無效");
+        BiliSession session = BiliSignInService.instance().currentSession();
+        JSONObject archive = fetch(aid, aid, null);
+        if (archive == null || !aid.equals(archive.optString("aid"))) throw new IllegalStateException("無法確認影片資料");
+        String bv = archive.optString("bvid");
+        if (bv.length() != 12 || !BiliItem.isArchive(bv)) throw new IllegalStateException("無法確認影片資料");
+        Lookup lookup = new Lookup(bv, session);
+        lookup.video = new BiliVideoDetails(bv, archive);
+        lookup.loadedAt = System.nanoTime();
+        synchronized (archives) {
+            if (session != BiliSignInService.instance().currentSession()) throw new IllegalStateException("登入狀態已變更");
+            last = lookup;
+        }
+        return bv;
     }
 
     private static BiliVideoDetails load(String id, PlayerRequest request) {
@@ -133,13 +154,13 @@ final class BiliVideoDetails {
                     && System.nanoTime() - loadedAt < 30_000_000_000L) {
                 return id.equals(video.id) ? video : new BiliVideoDetails(id, video.view);
             }
-            video = fetch(id, key, request);
+            video = new BiliVideoDetails(id, fetch(id, key, request));
             loadedAt = System.nanoTime();
             return video;
         }
     }
 
-    private static BiliVideoDetails fetch(String id, String key, PlayerRequest request) {
+    private static JSONObject fetch(String id, String key, PlayerRequest request) {
         boolean pgc = BiliSeries.isEpisode(id);
         JSONObject archive;
         if (pgc) archive = BiliSeries.season("ep_id=" + id.substring(3));
@@ -151,35 +172,37 @@ final class BiliVideoDetails {
         }
         if (!pgc && (archive == null || archive.optInt("videos") != 1)) {
             try {
-                archive = BiliHttp.get(API + "web-interface/view?bvid=" + key).optJSONObject("data");
+                archive = BiliHttp.get(API + "web-interface/view?" + idField(key) + "=" + key).optJSONObject("data");
             } catch (IllegalStateException unavailable) {
                 if (!"Bilibili HTTP 412".equals(unavailable.getMessage())) throw unavailable;
                 if (archive == null) archive = playerArchive(id, key, request);
             }
         }
-        return new BiliVideoDetails(id, archive);
+        return archive;
     }
 
     // A page list alone has no archive ID. Cross-check the selected part with the player.
-    private static JSONObject playerArchive(String id, String bv, PlayerRequest request) {
-        JSONArray pages = BiliHttp.get(API + "player/pagelist?bvid=" + bv).optJSONArray("data");
-        String wanted = id.equals(bv) ? null : id.substring(bv.length() + 1);
+    private static JSONObject playerArchive(String id, String key, PlayerRequest request) {
+        JSONArray pages = BiliHttp.get(API + "player/pagelist?" + idField(key) + "=" + key).optJSONArray("data");
+        String wanted = id.equals(key) ? null : id.substring(key.length() + 1);
         for (int i = 0; pages != null && i < pages.length(); i++) {
             JSONObject page = pages.optJSONObject(i);
             if (page == null || page.optInt("page") != i + 1 || page.optLong("cid") <= 0) continue;
             String cid = page.optString("cid");
             if (wanted == null ? i != 0 : !wanted.equals(cid)) continue;
-            JSONObject player = requestPlayer(bv, cid, null);
-            JSONObject archive = verifiedArchive(bv, pages, i, player);
+            JSONObject player = requestPlayer(key, cid, null);
+            JSONObject archive = verifiedArchive(key, pages, i, player);
             if (request != null) request.verifiedPlayer = player;
             return archive;
         }
         throw new IllegalStateException("找不到指定的分 P");
     }
 
-    static JSONObject verifiedArchive(String bv, JSONArray pages, int index, JSONObject player) {
+    static JSONObject verifiedArchive(String key, JSONArray pages, int index, JSONObject player) {
         JSONObject page = pages.optJSONObject(index);
-        if (page == null || player == null || !bv.equals(player.optString("bvid"))
+        String bv = player != null ? player.optString("bvid") : "";
+        if (page == null || player == null || !key.equals(player.optString(idField(key)))
+                || bv.length() != 12 || !BiliItem.isArchive(bv)
                 || player.optLong("aid") <= 0 || player.optLong("cid") <= 0
                 || page.optLong("cid") != player.optLong("cid") || player.optInt("page_no") != index + 1
                 || BiliContentPages.flag(player, "is_ugc_pay_preview")

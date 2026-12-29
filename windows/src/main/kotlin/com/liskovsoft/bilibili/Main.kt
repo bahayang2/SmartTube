@@ -265,7 +265,7 @@ private fun Toolbar(app: AppState, requester: FocusRequester) {
             val hint = when {
                 maxWidth < 260.dp -> "搜尋"
                 maxWidth < 400.dp -> "搜尋或貼上連結"
-                else -> "搜尋影片、UP 主或貼上 Bilibili 連結"
+                else -> "搜尋影片、UP 主、BV／AV 號或貼上連結"
             }
             OutlinedTextField(app.searchField, Modifier.fillMaxWidth().height(54.dp)
                 .focusRequester(requester).onFocusChanged { focused = it.isFocused }.onPreviewKeyEvent {

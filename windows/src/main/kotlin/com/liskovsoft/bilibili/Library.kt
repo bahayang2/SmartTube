@@ -138,7 +138,6 @@ internal data class PlayRequest(val id: String, val title: String = "", val item
         private val bv = Regex("BV[A-Za-z0-9]{10}")
         private val number = Regex("[1-9][0-9]{0,17}")
         fun parse(text: String): PlayRequest? {
-            if (bv.matches(text)) return PlayRequest(text)
             val uri = shareUri(text) ?: return null
             val path = uri.path.trim('/').split('/')
             val id = path.last()
@@ -196,8 +195,6 @@ internal fun URI.page(): Page? {
         else -> null
     }
 }
-
-internal fun URI.expandShortLink(): String = BiliLinks.expandShortLink(this)
 
 internal fun clockText(seconds: Long): String {
     val s = seconds.coerceAtLeast(0)

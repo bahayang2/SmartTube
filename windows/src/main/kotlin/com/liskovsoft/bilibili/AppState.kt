@@ -426,11 +426,11 @@ internal class AppState {
         if (input.isEmpty()) return
         val uri = shareUri(input)
         when {
-            uri?.host.equals("b23.tv", true) -> {
+            uri != null && BiliLinks.needsResolution(uri) -> {
                 val originalQuery = search.trim()
                 resolvingLink = scope.launch {
                     try {
-                        val location = withContext(Dispatchers.IO) { requireNotNull(uri).expandShortLink() }
+                        val location = withContext(Dispatchers.IO) { BiliLinks.resolve(uri) }
                         if (search.trim() == originalQuery) openLink(location)
                     } catch (failure: Exception) {
                         notify(failure.displayMessage())

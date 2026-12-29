@@ -302,11 +302,11 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     public void applyNewIntent(Intent intent) {
         RxHelper.disposeActions(mPageLookup);
         URI link = IntentExtractor.extractLink(intent);
-        if (link != null && "b23.tv".equals(link.getHost())) {
-            mPageLookup = RxHelper.execute(RxHelper.fromCallable(() -> BiliLinks.expandShortLink(link)),
+        if (BiliLinks.needsResolution(link)) {
+            mPageLookup = RxHelper.execute(RxHelper.fromCallable(() -> BiliLinks.resolve(link)),
                     url -> applyNewIntent(new Intent(intent).setData(Uri.parse(url))),
                     error -> {
-                        MessageHelpers.showLongMessage(getContext(), "無法開啟短連結，請確認網址或稍後再試");
+                        MessageHelpers.showLongMessage(getContext(), R.string.bili_search_link_error);
                         if (getViewManager().getTopView() == null) getViewManager().startDefaultView();
                     });
             return;

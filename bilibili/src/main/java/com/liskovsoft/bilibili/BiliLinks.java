@@ -8,16 +8,20 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class BiliLinks {
-    private static final Pattern BV = Pattern.compile("BV[0-9a-zA-Z]{10}");
+    private static final String AV = "[aA][vV]([1-9][0-9]{0,17})";
+    private static final Pattern VIDEO_ID = Pattern.compile("BV[0-9a-zA-Z]{10}|" + AV);
+    private static final Pattern AV_PATH = Pattern.compile("/video/" + AV + "/?");
     private static final Pattern LINK = Pattern.compile("https?://[^\\s<>\"，。】　]+", Pattern.CASE_INSENSITIVE);
     private static final Pattern HOST = Pattern.compile("(?:(?:www|m|space|live|search|t)\\.)?bilibili\\.com|b23\\.tv");
 
     public static boolean isLinkInput(String text) {
-        return text != null && (text.contains("://") || BV.matcher(text.trim()).matches());
+        return text != null && (text.contains("://") || VIDEO_ID.matcher(text.trim()).matches());
     }
 
     public static URI find(CharSequence text) {
         if (text == null) return null;
+        String id = text.toString().trim();
+        if (VIDEO_ID.matcher(id).matches()) return URI.create("https://www.bilibili.com/video/" + id);
         Matcher match = LINK.matcher(text);
         if (!match.find()) return null;
         String url = match.group();
@@ -51,6 +55,27 @@ public final class BiliLinks {
         int index = "space.bilibili.com".equals(host) ? 1 : 2;
         if (path.length <= index || (index == 2 && !"space".equals(path[1]))) return null;
         return BiliItem.numeric(path[index]) ? path[index] : null;
+    }
+
+    private static String legacyAid(URI link) {
+        String host = link.getRawAuthority();
+        if (!"www.bilibili.com".equals(host) && !"m.bilibili.com".equals(host) && !"bilibili.com".equals(host)) return null;
+        Matcher match = AV_PATH.matcher(link.getRawPath());
+        return match.matches() ? match.group(1) : null;
+    }
+
+    public static boolean needsResolution(URI link) {
+        return link != null && ("https".equals(link.getScheme()) || "http".equals(link.getScheme()))
+                && ("b23.tv".equals(link.getRawAuthority()) || legacyAid(link) != null);
+    }
+
+    public static String resolve(URI link) throws IOException {
+        if (!needsResolution(link)) throw new IllegalArgumentException("連結格式有誤");
+        if ("b23.tv".equals(link.getHost())) link = URI.create(expandShortLink(link));
+        String aid = legacyAid(link);
+        if (aid == null) return link.toString();
+        String query = link.getRawQuery();
+        return "https://www.bilibili.com/video/" + BiliVideoDetails.resolveAid(aid) + (query == null ? "" : "?" + query);
     }
 
     public static String expandShortLink(URI uri) throws IOException {
