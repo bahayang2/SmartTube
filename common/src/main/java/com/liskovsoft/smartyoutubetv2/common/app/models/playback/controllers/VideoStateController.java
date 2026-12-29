@@ -112,8 +112,6 @@ public class VideoStateController extends BasePlayerController {
 
         saveState();
 
-        if (!isIncognito()) clearStateOfNextVideo();
-
         return false;
     }
 
@@ -387,12 +385,6 @@ public class VideoStateController extends BasePlayerController {
 
     public boolean isIncognito() {
         return mIncognito || AppPrefs.instance(getContext()).isGuestHistoryPaused();
-    }
-
-    private void clearStateOfNextVideo() {
-        if (getVideo() != null && getVideo().nextMediaItem != null) {
-            resetPosition(Video.from(getVideo().nextMediaItem));
-        }
     }
 
     // The old position stays valid until restorePosition consumes the restart request.
