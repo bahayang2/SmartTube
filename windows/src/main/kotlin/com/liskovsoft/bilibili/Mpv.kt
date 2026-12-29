@@ -150,7 +150,7 @@ internal class Mpv(canvas: Canvas, hardware: Boolean) : AutoCloseable {
         val data = track.baseUrl
         val prefix = "data:text/vtt;base64,"
         require(data.startsWith(prefix) && data.length < 12_000_000) { "字幕格式無效" }
-        val file = captionFiles.getOrPut(data) {
+        val file = captionFiles[data]?.takeUnless { Files.notExists(it) } ?: run {
             val bytes = Base64.getDecoder().decode(data.substring(prefix.length))
             require(bytes.decodeToString(0, minOf(6, bytes.size)) == "WEBVTT") { "字幕格式無效" }
             val directory = Files.createDirectories(BiliPlatform.DATA.resolve("captions"))
@@ -161,8 +161,14 @@ internal class Mpv(canvas: Canvas, hardware: Boolean) : AutoCloseable {
                 Files.deleteIfExists(path)
                 throw error
             }
+        }.also { captionFiles[data] = it }
+        try {
+            command("sub-add", file.toString(), "cached", track.name, track.languageCode)
+        } catch (failure: IllegalStateException) {
+            Files.deleteIfExists(file)
+            captionFiles.remove(data)
+            throw failure
         }
-        command("sub-add", file.toString(), "cached", track.name, track.languageCode)
     }
 
     fun overlay(events: String) {

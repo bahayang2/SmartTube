@@ -50,7 +50,6 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
     private var advancing = false
     private var lastReport = -1.0
     private var hasPlayed = false
-    private var caption = -1
     var plan by mutableStateOf<StreamPlan?>(null)
     var id by request::resolvedId
     var position by mutableDoubleStateOf(0.0)
@@ -189,7 +188,7 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
                         fileReady = true
                         playing = false
                         finished = false
-                        if (caption >= 0) mpv.caption(plan?.captions?.getOrNull(caption))
+                        if (subtitle >= 0) applyCaption(mpv, subtitle, restoring = true)
                         audioSampled = 0L
                     }
                     Mpv.Event.PLAYING -> if (fileReady) { playing = true; hasPlayed = true }
@@ -349,11 +348,17 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
     fun captions(index: Int) {
         val source = plan ?: return
         if (!ready || index !in -1..source.captions.lastIndex) return
-        val accepted = enqueue {
-            it.caption(source.captions.getOrNull(index))
-            caption = index
+        enqueue { applyCaption(it, index) }
+    }
+
+    private fun applyCaption(mpv: Mpv, index: Int, restoring: Boolean = false) {
+        try {
+            mpv.caption(if (index < 0) null else checkNotNull(plan).captions[index])
+            subtitle = index
+        } catch (_: Exception) {
+            if (restoring) subtitle = -1
+            message = if (index < 0) "無法關閉字幕，請再試一次" else "字幕載入失敗，請重新選擇字幕"
         }
-        if (accepted) subtitle = index
     }
 
     fun toggleDanmaku() {
