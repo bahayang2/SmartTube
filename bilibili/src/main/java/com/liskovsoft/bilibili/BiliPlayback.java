@@ -36,12 +36,19 @@ public final class BiliPlayback implements MediaItemFormatInfo {
     private final String hls;
     private final String title, author, channel, description, views;
     private final long startMs;
+    private final BiliSession resumeSession;
     final long resumeMs;
     final long publishedMs;
     public final String firstPartAlias;
 
     public static boolean canResumePosition(long durationMs, boolean rememberShortVideos) {
         return durationMs > 0 && (rememberShortVideos || durationMs >= 5 * 60_000);
+    }
+
+    // Zero restarts a finished part. Only null permits falling back to older card progress.
+    public Long getAccountResumeMs() {
+        if (resumeSession == null || resumeSession != BiliSignInService.instance().currentSession()) return null;
+        return resumeMs >= 1_000 && durationMs - resumeMs >= 4_000 ? resumeMs : 0L;
     }
 
     public static MediaItemFormatInfo resolve(String videoId) {
@@ -71,24 +78,30 @@ public final class BiliPlayback implements MediaItemFormatInfo {
     }
 
     private static BiliPlayback onDemand(BiliVideoDetails.PlayerRequest request, JSONObject play) {
+        BiliSession session = BiliSignInService.instance().currentSession();
         JSONObject player = null;
         try {
             player = request.player();
         } catch (IllegalStateException unavailable) {
             // Some guest responses only list captions in the archive metadata.
         }
-        return new BiliPlayback(request.video, play, player);
+        return new BiliPlayback(request.video, play, player, session);
     }
 
     BiliPlayback(BiliVideoDetails video, JSONObject play, JSONObject player) {
-        this(video, play, BiliSubtitle.convert(BiliSubtitle.forPart(player, video), BiliHttp::text), video.lastPlayTime(player));
+        this(video, play, player, BiliSignInService.instance().currentSession());
+    }
+
+    private BiliPlayback(BiliVideoDetails video, JSONObject play, JSONObject player, BiliSession session) {
+        this(video, play, BiliSubtitle.convert(BiliSubtitle.forPart(player, video), BiliHttp::text),
+                video.lastPlayTime(player), session);
     }
 
     BiliPlayback(BiliVideoDetails video, JSONObject play, List<MediaSubtitle> subtitles) {
-        this(video, play, subtitles, 0);
+        this(video, play, subtitles, 0, null);
     }
 
-    private BiliPlayback(BiliVideoDetails video, JSONObject play, List<MediaSubtitle> subtitles, long progress) {
+    private BiliPlayback(BiliVideoDetails video, JSONObject play, List<MediaSubtitle> subtitles, long progress, BiliSession session) {
         id = video.id;
         long published = video.episode != null ? video.episode.optLong("pub_time") : video.view.optLong("pubdate");
         publishedMs = published > 0 && published < 10000000000L ? published * 1000 : 0;
@@ -105,6 +118,7 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         if (length <= 0 || length > Integer.MAX_VALUE) throw new IllegalStateException("影片長度無效");
         durationMs = (int) length;
         resumeMs = progress > 0 && progress < length ? progress : 0;
+        resumeSession = resumeMs > 0 || progress == -1 || progress == length ? session : null;
         formats = BiliDashFormat.tracks(dash, durationMs);
         this.subtitles = Collections.unmodifiableList(subtitles);
         mpd = BiliDashFormat.manifest(formats, subtitles, durationMs);
@@ -144,6 +158,7 @@ public final class BiliPlayback implements MediaItemFormatInfo {
         author = description = views = null;
         durationMs = -1;
         resumeMs = 0;
+        resumeSession = null;
         publishedMs = 0;
         formats = Collections.emptyList();
         subtitles = Collections.emptyList();

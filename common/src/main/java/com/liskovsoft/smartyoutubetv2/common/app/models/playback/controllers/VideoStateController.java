@@ -1,6 +1,8 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
 import com.liskovsoft.bilibili.BiliPlayback;
+import com.liskovsoft.bilibili.BiliSignInService;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -37,6 +39,8 @@ public class VideoStateController extends BasePlayerController {
     private boolean mIncognito;
     private long mIncognitoPositionMs = -1;
     private Boolean mSameBvOnOpen;
+    private String mResumeAccount;
+    private BiliPlayback mResumeSource;
     private final Runnable mUpdateHistory = this::saveState;
     private long mNewVideoTimeMs;
     @Nullable
@@ -71,6 +75,9 @@ public class VideoStateController extends BasePlayerController {
         }
 
         boolean sameVideo = item.equals(getVideo());
+        mResumeSource = null;
+        mResumeAccount = !sameVideo && !item.fromCrashRestorer && !item.isRemote && item.pendingPosMs < 0
+                ? BiliSignInService.instance().mid() : null;
         if (!sameVideo) {
             mIncognitoPositionMs = -1;
             mNewVideoTimeMs = System.currentTimeMillis();
@@ -189,6 +196,15 @@ public class VideoStateController extends BasePlayerController {
                     + " (" + getContext().getResources().getQuantityString(R.plurals.hours, (int) sleepHours, Helpers.toString(sleepHours)) + ")");
             getPlayer().showOverlay(true);
             Helpers.enableScreensaver(getActivity());
+        }
+    }
+
+    @Override
+    public void onFormatInfo(MediaItemFormatInfo info) {
+        if (mResumeAccount != null && !mResumeAccount.isEmpty() && info instanceof BiliPlayback
+                && getVideo() != null && info.getVideoId().equals(getVideo().videoId)
+                && mResumeAccount.equals(BiliSignInService.instance().mid()) && ((BiliPlayback) info).getAccountResumeMs() != null) {
+            mResumeSource = (BiliPlayback) info;
         }
     }
 
@@ -380,6 +396,8 @@ public class VideoStateController extends BasePlayerController {
     @Override
     public void onFinish() {
         Utils.removeCallbacks(mUpdateHistory);
+        mResumeAccount = null;
+        mResumeSource = null;
         mIncognitoPositionMs = -1;
         mIncognito = false;
     }
@@ -409,6 +427,7 @@ public class VideoStateController extends BasePlayerController {
         if (isRestartPending(item)) return;
 
         State state = getStateService().getByVideo(item);
+        if (state != null) mResumeAccount = null;
 
         if (!sameVideo && !item.isLive && state != null && !canResumePosition(state.durationMs)) {
             if (item.pendingPosMs < 0) item.pendingPosMs = 0;
@@ -505,7 +524,7 @@ public class VideoStateController extends BasePlayerController {
 
     private void saveState() {
         // Skip mini player, but don't save for the previews (mute enabled)
-        if (isIncognito() || isRestartPending(getVideo()) || isMutedEmbed()) {
+        if (isIncognito() || mResumeSource != null || isRestartPending(getVideo()) || isMutedEmbed()) {
             return;
         }
 
@@ -577,10 +596,14 @@ public class VideoStateController extends BasePlayerController {
 
         boolean guestHistoryPaused = AppPrefs.instance(getContext()).isGuestHistoryPaused();
         State state = guestHistoryPaused ? null : getStateService().getByVideo(item);
+        Long accountPosition = mResumeSource != null && mResumeSource.getVideoId().equals(item.videoId)
+                ? mResumeSource.getAccountResumeMs() : null;
+        mResumeAccount = null;
+        mResumeSource = null;
 
         if (!guestHistoryPaused && !item.isLive && isStateOutdated(state, item)) {
             long duration = getPlayer().getDurationMs();
-            long position = item.getPositionMs();
+            long position = state == null && accountPosition != null ? accountPosition : item.getPositionMs();
             if (canResumePosition(duration) && position > 0 && duration - position >= END_THRESHOLD_MS) {
                 state = new State(item, position);
             }

@@ -106,8 +106,8 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
                     0.0
                 }
             } else if (account != null && request.handoff == null) {
-                val server = (source.info as? BiliPlayback)?.resumeMs ?: 0L
-                if (server > 0) server / 1000.0 else request.item?.startTimeSeconds?.toDouble() ?: 0.0
+                val server = (source.info as? BiliPlayback)?.accountResumeMs
+                if (server != null) server / 1000.0 else request.item?.startTimeSeconds?.toDouble() ?: 0.0
             } else 0.0
             position = request.startPosition(length, saved, settings.rememberShortVideos)
             withContext(Dispatchers.IO) {

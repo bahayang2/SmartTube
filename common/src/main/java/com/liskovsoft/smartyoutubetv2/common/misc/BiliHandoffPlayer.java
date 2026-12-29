@@ -17,7 +17,7 @@ final class BiliHandoffPlayer {
     void open(Activity screen, String bvid) {
         Video video = Video.from(bvid);
         video.incognito = true;
-        video.pendingPosMs = -1;
+        video.pendingPosMs = 0;
         PlaybackPresenter.instance(screen).openVideo(video);
         selection = video;
         pendingUntil = SystemClock.elapsedRealtime() + 30_000;
