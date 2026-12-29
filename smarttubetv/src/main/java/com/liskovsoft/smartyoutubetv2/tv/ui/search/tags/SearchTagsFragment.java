@@ -43,6 +43,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     private Map<Integer, VideoGroupObjectAdapter> mSearchGroupAdapters;
     private String mNewQuery;
     private boolean mFocusFirstResult;
+    private Tag mSubmittedTag;
     private VideoCardPresenter mCardPresenter;
     private ShortsCardPresenter mShortsPresenter;
     private SearchData mSearchData;
@@ -229,7 +230,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         if (grid == null) return;
 
         mFocusFirstResult = false;
-        if (isStopping() || grid.hasFocus() || mLoadStatus.isVisible()) return;
+        if (isStopping() || mLoadStatus.isVisible() || (grid.hasFocus() && mSubmittedTag == null)) return;
         int index = findResultsIndex();
         if (index < 0) return;
         grid.setSelectedPosition(index);
@@ -261,7 +262,8 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         if (item instanceof Video) {
             mSearchPresenter.onVideoItemClicked((Video) item);
         } else if (item instanceof Tag) {
-            startSearch(((Tag) item).tag, false);
+            mSubmittedTag = (Tag) item;
+            startSearch(mSubmittedTag.tag, false);
         } else if (item instanceof SettingsItem) {
             ((SettingsItem) item).onClick.run();
         }
@@ -269,6 +271,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     protected void onItemViewSelected(Object item) {
+        if (item != mSubmittedTag) mSubmittedTag = null;
         if (item instanceof Video) {
             mSearchPresenter.onVideoItemSelected((Video) item);
             checkScrollEnd((Video) item);
