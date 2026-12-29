@@ -10,6 +10,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.SearchOptions;
 import com.liskovsoft.bilibili.BiliLinks;
 import com.liskovsoft.bilibili.BiliMediaItemService;
 import com.liskovsoft.bilibili.BiliSearch;
+import com.liskovsoft.bilibili.BiliSignInService;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
@@ -119,7 +120,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     public void onTagLongClicked(Tag item) {
-        if (getView() == null) {
+        if (getHistoryView() == null) {
             return;
         }
 
@@ -127,17 +128,29 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
         appendRemoveSearchTagButton(settingsPresenter, item);
         settingsPresenter.appendSingleButton(AppDialogUtil.createClearSearchHistoryOption(getContext(), () -> {
-            if (getView() != null) getView().clearSearchTags();
+            SearchView view = getHistoryView();
+            if (view != null) view.clearSearchTags();
             settingsPresenter.closeDialog();
         }));
 
         settingsPresenter.showDialog(getContext().getString(R.string.settings_search));
     }
 
+    private SearchView getHistoryView() {
+        SearchView view = getView();
+        if (view == null || getSearchData().isSearchHistoryDisabled()) return null;
+        String query = view.getSearchText();
+        return query == null || query.trim().isEmpty() ? view : null;
+    }
+
     private void appendRemoveSearchTagButton(AppDialogPresenter settingsPresenter, Tag item) {
+        String owner = BiliSignInService.instance().mid();
         settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.remove_from_search_history), option -> {
-            MediaServiceManager.instance().removeSearchTag(item.tag);
-            getView().removeSearchTag(item);
+            SearchView view = getHistoryView();
+            if (view != null && owner.equals(BiliSignInService.instance().mid())) {
+                MediaServiceManager.instance().removeSearchTag(item.tag);
+                view.removeSearchTag(item);
+            }
             settingsPresenter.closeDialog();
         }));
     }
