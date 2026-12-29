@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
 import com.liskovsoft.mediaserviceinterfaces.data.SearchOptions.*
-import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLDecoder
 import java.util.concurrent.CancellationException
@@ -168,13 +167,7 @@ internal data class PlayRequest(val id: String, val title: String = "", val item
     }
 }
 
-private val sharePattern = Regex("""https?://[^\s<>"，。】]+""", RegexOption.IGNORE_CASE)
-
-internal fun shareUri(text: String): URI? {
-    val url = sharePattern.find(text)?.value?.trimEnd(')', '）', ']', '！', '、') ?: return null
-    val uri = runCatching { URI(url) }.getOrNull() ?: return null
-    return uri.takeIf { it.host != null && it.rawUserInfo == null && it.port == -1 }
-}
+internal fun shareUri(text: String): URI? = BiliLinks.find(text)
 private fun URI.parameter(key: String): String? {
     val value = rawQuery?.split('&')?.firstOrNull { it.substringBefore('=') == key } ?: return null
     return URLDecoder.decode(value.substringAfter('=', ""), Charsets.UTF_8)
@@ -204,22 +197,7 @@ internal fun URI.page(): Page? {
     }
 }
 
-internal fun URI.expandShortLink(): String {
-    require(host.equals("b23.tv", true) && rawPath.matches(Regex("/[a-zA-Z0-9]{3,32}/?"))) { "短連結格式有誤" }
-    val connection = URI("https://b23.tv$rawPath").toURL().openConnection() as HttpURLConnection
-    return try {
-        connection.instanceFollowRedirects = false
-        connection.connectTimeout = 8000
-        connection.readTimeout = 8000
-        connection.setRequestProperty("User-Agent", BiliHttp.USER_AGENT)
-        check(connection.responseCode in setOf(301, 302, 303, 307, 308)) { "無法開啟此短連結" }
-        val location = connection.getHeaderField("Location").orEmpty()
-        check(location.length in 1..4096 && location.startsWith("https://")) { "短連結目的地無效" }
-        location
-    } finally {
-        connection.disconnect()
-    }
-}
+internal fun URI.expandShortLink(): String = BiliLinks.expandShortLink(this)
 
 internal fun clockText(seconds: Long): String {
     val s = seconds.coerceAtLeast(0)

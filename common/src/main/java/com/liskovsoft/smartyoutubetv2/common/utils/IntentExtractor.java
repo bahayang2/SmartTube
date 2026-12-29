@@ -3,9 +3,11 @@ package com.liskovsoft.smartyoutubetv2.common.utils;
 import android.content.Intent;
 import android.net.Uri;
 
+import com.liskovsoft.bilibili.BiliLinks;
 import com.liskovsoft.sharedutils.helpers.GlobalConstants;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 
+import java.net.URI;
 import java.util.List;
 
 public class IntentExtractor {
@@ -21,10 +23,10 @@ public class IntentExtractor {
         if (uri == null) return null;
         List<String> path = uri.getPathSegments();
         if (isSeriesLink(uri, "ep")) return "ep:" + uri.getLastPathSegment().substring(2);
-        if ("live.bilibili.com".equals(uri.getHost()) && path.size() == 1 && path.get(0).matches("[0-9]+")) {
+        if ("live.bilibili.com".equals(uri.getHost()) && path.size() == 1 && path.get(0).matches("[1-9][0-9]{0,17}")) {
             return "live:" + path.get(0);
         }
-        if (path.size() != 2 || !"video".equals(path.get(0)) || !path.get(1).matches("BV[0-9a-zA-Z]{10}")) return null;
+        if (!isMainSite(uri) || path.size() != 2 || !"video".equals(path.get(0)) || !path.get(1).matches("BV[0-9a-zA-Z]{10}")) return null;
         String cid = uri.getQueryParameter("cid");
         if (cid != null && !cid.matches("[1-9][0-9]{0,17}")) return null;
         return path.get(1) + (cid != null ? ":" + cid : "");
@@ -57,14 +59,19 @@ public class IntentExtractor {
 
     public static String extractPlaylistId(Intent intent) {
         Uri uri = extractUri(intent);
-        if (uri == null || uri.getPath() == null) return null;
+        if (uri == null || !isMainSite(uri) || uri.getPath() == null) return null;
         if (isSeriesLink(uri, "ss")) return "pgc:" + uri.getLastPathSegment().substring(2);
-        if (uri.getPath().matches("/watchlater/?")) return "watchlater";
+        if (uri.getPath().matches("/(list/)?watchlater/?")) return "watchlater";
         return uri.getPath().matches("/list/ml[0-9]+/?") ? uri.getLastPathSegment().substring(2) : null;
     }
 
+    private static boolean isMainSite(Uri uri) {
+        return "www.bilibili.com".equals(uri.getHost()) || "m.bilibili.com".equals(uri.getHost())
+                || "bilibili.com".equals(uri.getHost());
+    }
+
     private static boolean isSeriesLink(Uri uri, String prefix) {
-        return ("www.bilibili.com".equals(uri.getHost()) || "m.bilibili.com".equals(uri.getHost()))
+        return isMainSite(uri)
                 && uri.getPath() != null && uri.getPath().matches("/bangumi/play/" + prefix + "[1-9][0-9]{0,17}/?");
     }
 
@@ -149,16 +156,15 @@ public class IntentExtractor {
         return intent.getStringExtra("account_name");
     }
 
-    private static Uri extractUri(Intent intent) {
+    public static URI extractLink(Intent intent) {
         if (intent == null) return null;
-        Uri uri = intent.getData();
-        if (uri == null && Intent.ACTION_SEND.equals(intent.getAction())) {
-            String text = intent.getStringExtra(Intent.EXTRA_TEXT);
-            if (text != null) uri = Uri.parse(text);
-        }
-        if (uri == null || !("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) ||
-                uri.getHost() == null || !uri.getHost().endsWith(".bilibili.com") || uri.getUserInfo() != null) return null;
-        return uri;
+        if (intent.getData() != null) return BiliLinks.parse(intent.getData().toString());
+        return Intent.ACTION_SEND.equals(intent.getAction()) ? BiliLinks.find(intent.getCharSequenceExtra(Intent.EXTRA_TEXT)) : null;
+    }
+
+    private static Uri extractUri(Intent intent) {
+        URI link = extractLink(intent);
+        return link == null || "b23.tv".equals(link.getHost()) ? null : Uri.parse(link.toString());
     }
 
     public static boolean isRestartIntent(Intent intent) {

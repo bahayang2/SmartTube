@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
@@ -30,9 +31,11 @@ import com.liskovsoft.smartyoutubetv2.common.utils.IntentExtractor;
 import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.bilibili.BiliServiceManager;
+import com.liskovsoft.bilibili.BiliLinks;
 import com.liskovsoft.bilibili.BiliMediaItemService;
 import io.reactivex.disposables.Disposable;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -312,6 +315,16 @@ public class SplashPresenter extends BasePresenter<SplashView> {
 
     public void applyNewIntent(Intent intent) {
         RxHelper.disposeActions(mPageLookup);
+        URI link = IntentExtractor.extractLink(intent);
+        if (link != null && "b23.tv".equals(link.getHost())) {
+            mPageLookup = RxHelper.execute(RxHelper.fromCallable(() -> BiliLinks.expandShortLink(link)),
+                    url -> applyNewIntent(new Intent(intent).setData(Uri.parse(url))),
+                    error -> {
+                        MessageHelpers.showLongMessage(getContext(), "無法開啟短連結，請確認網址或稍後再試");
+                        if (getViewManager().getTopView() == null) getViewManager().startDefaultView();
+                    });
+            return;
+        }
         if (intent != null) {
             String oldBridgeName = mBridgePackageName;
             mBridgePackageName = intent.getStringExtra("bridge_package_name");
