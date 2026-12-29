@@ -5,7 +5,7 @@
     <string name="phone_back">返回</string>
     <string name="phone_more">更多</string>
     <string name="phone_show_previous">顯示先前的 %1$d 部影片</string>
-    <string name="phone_retry_page">點此重試載入下一頁</string>
+    <string name="phone_retry_page">重試載入下一頁</string>
     <string name="phone_retry">重試</string>
     <string name="phone_search_hint">搜尋、BV／AV 號或連結</string>
     <string name="phone_fullscreen">全螢幕</string>

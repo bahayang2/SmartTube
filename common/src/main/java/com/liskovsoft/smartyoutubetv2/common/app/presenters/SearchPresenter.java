@@ -278,12 +278,12 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                         error -> {
                             Log.e(TAG, "continueGroup error: %s", error.getMessage());
                             if (getView() != null) {
-                                getView().showProgressBar(false);
+                                getView().showPageError(() -> continueGroup(group));
                             }
                         },
                         () -> {
                             if (getView() != null) {
-                                getView().showProgressBar(false);
+                                getView().onSearchCompleted();
                             }
                         }
                 );

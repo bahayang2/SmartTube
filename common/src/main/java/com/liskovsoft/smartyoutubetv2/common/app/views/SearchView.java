@@ -13,6 +13,7 @@ public interface SearchView {
     void showProgressBar(boolean show);
     default void onSearchCompleted() { showProgressBar(false); }
     default void showLoadError() { showProgressBar(false); }
+    default void showPageError(Runnable retry) { showProgressBar(false); }
     void startSearch(String searchText);
     String getSearchText();
     void startVoiceRecognition();

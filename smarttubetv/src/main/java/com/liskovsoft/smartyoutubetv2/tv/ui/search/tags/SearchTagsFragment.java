@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.liskovsoft.bilibili.BiliLinks;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.MediaServiceSearchTagProvider;
@@ -127,6 +128,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     public void onSearchCompleted() {
+        clearPageRetry();
         mLoadStatus.showProgressBar(false, mSearchGroupAdapters.isEmpty());
     }
 
@@ -137,6 +139,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     public void clearSearch() {
+        clearPageRetry();
         for (VideoGroupObjectAdapter adapter : mSearchGroupAdapters.values()) {
             adapter.clear();
         }
@@ -254,6 +257,8 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
             mSearchPresenter.onVideoItemClicked((Video) item);
         } else if (item instanceof Tag) {
             startSearch(((Tag) item).tag, false);
+        } else if (item instanceof SettingsItem) {
+            ((SettingsItem) item).onClick.run();
         }
     }
 
@@ -280,6 +285,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     }
 
     private void checkScrollEnd(Video item) {
+        if (hasPageRetry()) return;
         VideoGroupObjectAdapter resultsAdapter = getItemResultsAdapter(item);
 
         if (resultsAdapter == null) {

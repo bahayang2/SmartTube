@@ -5,7 +5,7 @@
     <string name="phone_back">Back</string>
     <string name="phone_more">More</string>
     <string name="phone_show_previous">Show earlier videos (%1$d)</string>
-    <string name="phone_retry_page">Tap to retry loading the next page</string>
+    <string name="phone_retry_page">Retry loading the next page</string>
     <string name="phone_retry">Retry</string>
     <string name="phone_search_hint">Search, BV, AV or link</string>
     <string name="phone_fullscreen">Full screen</string>

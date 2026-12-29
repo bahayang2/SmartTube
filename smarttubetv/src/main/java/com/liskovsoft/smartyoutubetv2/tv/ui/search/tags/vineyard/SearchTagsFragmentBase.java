@@ -18,6 +18,7 @@ import androidx.leanback.widget.SpeechRecognitionCallback;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.helpers.PermissionHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.SearchTagsProvider;
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.Tag;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
@@ -47,6 +48,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     private static final int REQUEST_SPEECH = 0x00000010;
 
     private TagAdapter mSearchTagsAdapter;
+    private ListRow mPageRetry;
     //private ObjectAdapter mItemResultsAdapter;
     private ArrayObjectAdapter mResultsAdapter; // contains tags adapter and results adapter (see attachAdapter method)
     private ListRowPresenter mResultsPresenter;
@@ -115,6 +117,27 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     @Override
     public void showProgressBar(boolean show) {
         mLoadStatus.showProgressBar(show, false);
+    }
+
+    protected void clearPageRetry() {
+        if (mPageRetry != null) {
+            mResultsAdapter.remove(mPageRetry);
+            mPageRetry = null;
+        }
+    }
+
+    @Override
+    public void showPageError(Runnable retry) {
+        showProgressBar(false);
+        if (mPageRetry != null) return;
+        ArrayObjectAdapter actions = new ArrayObjectAdapter(new TagPresenter());
+        actions.add(new SettingsItem(getString(R.string.phone_retry_page), retry));
+        mPageRetry = new ListRow(actions);
+        mResultsAdapter.add(mPageRetry);
+    }
+
+    protected boolean hasPageRetry() {
+        return mPageRetry != null;
     }
 
     protected abstract void onItemViewSelected(Object item);
@@ -190,6 +213,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
 
     private void searchTaggedPosts(String query) {
         mSearchTagsAdapter.setTag(query);
+        mPageRetry = null;
         mResultsAdapter.clear();
         mSearchTagsAdapter.clear();
         performTagSearch(mSearchTagsAdapter);

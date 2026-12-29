@@ -7,6 +7,7 @@ import androidx.core.content.ContextCompat;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.Tag;
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.User;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.base.LongClickPresenter;
@@ -68,6 +69,8 @@ public class TagPresenter extends LongClickPresenter {
                 cardView.setCardText(post.tag);
                 //cardView.setCardIcon(R.drawable.ic_tag);
             }
+        } else if (item instanceof SettingsItem) {
+            ((TagCardView) viewHolder.view).setCardText(((SettingsItem) item).title);
         } else if (item instanceof User) {
             User post = (User) item;
             TagCardView cardView = (TagCardView) viewHolder.view;
