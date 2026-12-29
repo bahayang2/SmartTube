@@ -18,7 +18,7 @@ $dist = Join-Path $build 'dist'
 $image = Join-Path $build 'image'
 $product = 'SmartTube Bilibili'
 $desktop = Join-Path $image $product
-$version = '33.4.16'
+$version = '33.4.18'
 $icon = Join-Path $build 'SmartTube.ico'
 $null = New-Item -ItemType Directory -Force -Path $ToolCache, $build, $legal, $dist, $image
 

@@ -52,7 +52,6 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
-import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.ChatReceiver;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegment;
@@ -107,6 +106,7 @@ import java.util.Map;
 public class PlaybackFragment extends SeekModePlaybackFragment implements PlaybackView {
     private static final String TAG = PlaybackFragment.class.getSimpleName();
     private static final String SELECTED_VIDEO_ID = "SelectedVideoId";
+    private static final String PLAYBACK_INCOGNITO = "PlaybackIncognito";
     private static final int UPDATE_DELAY_MS = 100;
     private static final int SUGGESTIONS_START_INDEX = 1;
     private VideoPlayerGlue mPlayerGlue;
@@ -134,7 +134,6 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private YouTubeOverlay mYouTubeOverlay;
     private Boolean mIsControlsShownPreviously;
     private Video mPendingFocus;
-    private String mSelectedVideoId;
     private final TickleManager.TickleListener mPublicationTick = this::updatePlaybackInfo;
 
     @Override
@@ -145,7 +144,6 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             throw new IllegalStateException("Can't create PlaybackFragment: the context is null");
         }
 
-        mSelectedVideoId = savedInstanceState != null ? savedInstanceState.getString(SELECTED_VIDEO_ID, null) : null;
         mVideoGroupAdapters = new HashMap<>();
         mBackgroundManager = getLeanbackActivity().getBackgroundManager();
         mBackgroundManager.setBackgroundColor(ContextCompat.getColor(getContext(), R.color.player_background));
@@ -156,11 +154,6 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         mExoPlayerController = new ExoPlayerController(getContext(), mPlaybackPresenter);
         // Direct opens have no card. Format info is available before suggestions/metadata.
         mExoPlayerController.setOnVideoLoaded(this::updatePlaybackInfo);
-
-        // Fix open previous video
-        if (mPlaybackPresenter.getVideo() != null) {
-            mSelectedVideoId = null;
-        }
 
         initPresenters();
         setupEventListeners();
@@ -174,9 +167,14 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mPhoneControls = new PhonePlaybackControls(this, mPlaybackPresenter);
         }
         mPlaybackPresenter.onViewInitialized();
+        restorePlayback(savedInstanceState);
+    }
 
-        if (mSelectedVideoId != null) {
-            mPlaybackPresenter.openVideo(mSelectedVideoId);
+    private void restorePlayback(@Nullable Bundle savedInstanceState) {
+        if (savedInstanceState != null && mPlaybackPresenter.getVideo() == null) {
+            String videoId = savedInstanceState.getString(SELECTED_VIDEO_ID);
+            boolean incognito = savedInstanceState.getBoolean(PLAYBACK_INCOGNITO, true);
+            mPlaybackPresenter.openVideo(videoId, false, -1, incognito);
         }
     }
 
@@ -195,8 +193,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
 
-        // Store position in case activity is crashed
         outState.putString(SELECTED_VIDEO_ID, getVideo() != null ? getVideo().videoId : null);
+        outState.putBoolean(PLAYBACK_INCOGNITO, mPlaybackPresenter.isIncognito());
     }
 
     /**
@@ -935,7 +933,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
         mExoPlayerController.setVideo(video);
         String title = video != null ? video.getTitleFull() : null;
-        if (video != null && mPlaybackPresenter.getController(VideoStateController.class).isIncognito()) {
+        if (video != null && mPlaybackPresenter.isIncognito()) {
             title = getString(R.string.play_video_incognito) + (title != null ? " · " + title : "");
         }
         if (mPhoneControls != null) mPhoneControls.setTitle(title);

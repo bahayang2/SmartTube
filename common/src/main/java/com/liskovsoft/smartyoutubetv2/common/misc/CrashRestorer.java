@@ -12,10 +12,10 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 public class CrashRestorer {
     private static final String SELECTED_HEADER_INDEX = "SelectedHeaderIndex";
     private static final String SELECTED_VIDEO = "SelectedVideo";
-    private static final String IS_PLAYER_IN_FOREGROUND = "IsPlayerInForeground";
+    private static final String RESTORE_REGULAR_PLAYBACK = "RestoreRegularPlayback";
     private int mSelectedHeaderIndex = -1;
     private Video mSelectedVideo;
-    private boolean mIsPlayerInForeground;
+    private boolean mRestoreRegularPlayback;
     private final Context mContext;
 
     public interface OnRestoreHeader {
@@ -34,7 +34,7 @@ public class CrashRestorer {
 
         mSelectedHeaderIndex = savedState.getInt(SELECTED_HEADER_INDEX, -1);
         mSelectedVideo = Video.fromString(savedState.getString(SELECTED_VIDEO));
-        mIsPlayerInForeground = savedState.getBoolean(IS_PLAYER_IN_FOREGROUND, false);
+        mRestoreRegularPlayback = savedState.getBoolean(RESTORE_REGULAR_PLAYBACK, false);
     }
 
     public void persistHeaderIndex(Bundle outState, int selectedPosition) {
@@ -53,11 +53,12 @@ public class CrashRestorer {
         if (currentVideo != null) {
             outState.putString(SELECTED_VIDEO, currentVideo.toString());
         }
-        outState.putBoolean(IS_PLAYER_IN_FOREGROUND, ViewManager.instance(mContext).isPlayerInForeground());
+        outState.putBoolean(RESTORE_REGULAR_PLAYBACK, ViewManager.instance(mContext).isPlayerInForeground()
+                && !PlaybackPresenter.instance(mContext).isIncognito());
     }
 
     public void restorePlayback() {
-        if (mIsPlayerInForeground && PlaybackPresenter.instance(mContext).getPlayer() == null) {
+        if (mRestoreRegularPlayback && PlaybackPresenter.instance(mContext).getPlayer() == null) {
             VideoStateService stateService = VideoStateService.instance(mContext);
             boolean isVideoStateSynced = mSelectedVideo == null || stateService.getByVideoId(mSelectedVideo.videoId) != null;
             State lastState = stateService.getLastState();
@@ -65,7 +66,7 @@ public class CrashRestorer {
         }
 
         // Restore can be called only once
-        mIsPlayerInForeground = false;
+        mRestoreRegularPlayback = false;
     }
 
     public void restoreHeader(OnRestoreHeader onRestoreHeader) {

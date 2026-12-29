@@ -127,6 +127,10 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
         return mVideo != null ? mVideo.get() : null;
     }
 
+    public boolean isIncognito() {
+        return getController(VideoStateController.class).isIncognito();
+    }
+
     public boolean isRunningInBackground() {
         return getView() != null &&
                 getView().isEngineBlocked() &&
@@ -224,7 +228,7 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
 
     @Override
     public void onNewVideo(Video item) {
-        Video video = item != null && !item.incognito && getController(VideoStateController.class).isIncognito()
+        Video video = item != null && !item.incognito && isIncognito()
                 ? item.forIncognitoPlayback() : item;
         if (video != null && video.incognito) {
             Playlist.instance().setIncognito(true);
