@@ -229,10 +229,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                             boolean playNext = autoPlay;
                             for (MediaGroup mediaGroup : mediaGroups) {
                                 VideoGroup group = VideoGroup.from(mediaGroup);
-                                if (group.isEmpty()) {
-                                    MessageHelpers.showMessage(getContext(), R.string.nothing_found);
-                                    continue;
-                                }
+                                if (group.isEmpty()) continue;
                                 if (playNext) {
                                     playNext = false;
                                     startPlayFirstVideo(group);
@@ -244,12 +241,11 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                             Log.e(TAG, "loadSearchData error: %s", error.getMessage());
                             if (getView() != null) {
                                 getView().showLoadError();
-                                MessageHelpers.showMessage(getContext(), R.string.msg_cant_load_content);
                             }
                         },
                         () -> {
                             if (getView() != null) {
-                                getView().showProgressBar(false);
+                                getView().onSearchCompleted();
                             }
                         }
                 );

@@ -9,11 +9,11 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresen
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelUploadsView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.VideoGridFragment;
-import com.liskovsoft.smartyoutubetv2.tv.ui.channel.ChannelStatus;
+import com.liskovsoft.smartyoutubetv2.tv.ui.common.LoadStatus;
 
 public class ChannelUploadsFragment extends VideoGridFragment implements ChannelUploadsView {
     private static final String SELECTED_ITEM_INDEX = "SelectedItemIndex";
-    private ChannelStatus mStatus;
+    private LoadStatus mStatus;
     private ChannelUploadsPresenter mChannelUploadsPresenter;
     private boolean mIsFragmentCreated;
     private int mRestoredItemIndex = -1;
@@ -44,7 +44,7 @@ public class ChannelUploadsFragment extends VideoGridFragment implements Channel
     public void onActivityCreated(@Nullable Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
 
-        mStatus = new ChannelStatus(requireActivity().findViewById(android.R.id.content), mChannelUploadsPresenter::refresh);
+        mStatus = new LoadStatus(requireActivity().findViewById(android.R.id.content), mChannelUploadsPresenter::refresh);
         mChannelUploadsPresenter.setView(this);
         mChannelUploadsPresenter.onViewInitialized();
 

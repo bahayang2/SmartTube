@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.tv.ui.channel;
+package com.liskovsoft.smartyoutubetv2.tv.ui.common;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -7,22 +7,33 @@ import android.widget.TextView;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
 
-public final class ChannelStatus {
+public final class LoadStatus {
     private final ProgressBarManager progress = new ProgressBarManager();
     private final View panel;
     private final TextView message;
-    private final View retry;
+    private final TextView retry;
+    private final int emptyMessage;
 
-    public ChannelStatus(ViewGroup root, Runnable refresh) {
+    public LoadStatus(ViewGroup root, Runnable refresh) {
+        this(root, R.string.section_is_empty, R.string.refresh_section, refresh);
+    }
+
+    public LoadStatus(ViewGroup root, int emptyMessage, int action, Runnable refresh) {
+        this.emptyMessage = emptyMessage;
         progress.setRootView(root);
-        if (root.findViewById(R.id.channel_status) == null) {
-            LayoutInflater.from(root.getContext()).inflate(R.layout.tv_channel_status, root);
+        if (root.findViewById(R.id.load_status) == null) {
+            LayoutInflater.from(root.getContext()).inflate(R.layout.tv_load_status, root);
         }
-        panel = root.findViewById(R.id.channel_status);
-        message = panel.findViewById(R.id.channel_message);
-        retry = panel.findViewById(R.id.channel_retry);
+        panel = root.findViewById(R.id.load_status);
+        message = panel.findViewById(R.id.load_message);
+        retry = panel.findViewById(R.id.load_retry);
+        retry.setText(action);
         retry.setActivated(true);
         retry.setOnClickListener(v -> refresh.run());
+    }
+
+    public boolean isVisible() {
+        return panel.getVisibility() == View.VISIBLE;
     }
 
     public void showProgressBar(boolean show, boolean empty) {
@@ -30,7 +41,7 @@ public final class ChannelStatus {
             panel.setVisibility(View.GONE);
             progress.show();
         } else {
-            finish(empty, R.string.section_is_empty);
+            finish(empty, emptyMessage);
         }
     }
 

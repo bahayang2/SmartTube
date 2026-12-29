@@ -13,7 +13,6 @@ import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 
-import com.liskovsoft.bilibili.BiliLinks;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.MediaServiceSearchTagProvider;
@@ -124,9 +123,9 @@ public final class PhoneSearchFragment extends PhoneFeedFragment implements Sear
         }
     }
 
-    @Override public void showProgressBar(boolean show) {
-        super.showProgressBar(show);
-        if (!show && submitted && feed.getItemCount() == 0 && !BiliLinks.isLinkInput(getSearchText())) {
+    @Override public void onSearchCompleted() {
+        super.showProgressBar(false);
+        if (submitted && feed.getItemCount() == 0) {
             showMessage(getString(R.string.nothing_found), getString(R.string.title_search), this::submit);
         }
     }

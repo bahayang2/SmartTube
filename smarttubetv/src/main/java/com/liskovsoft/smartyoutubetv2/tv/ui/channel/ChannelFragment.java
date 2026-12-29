@@ -12,12 +12,13 @@ import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter.ChannelHeaderCallback;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.MultipleRowsFragment;
+import com.liskovsoft.smartyoutubetv2.tv.ui.common.LoadStatus;
 import com.liskovsoft.bilibili.ServiceHelper;
 
 public class ChannelFragment extends MultipleRowsFragment implements ChannelView {
     private static final String TAG = ChannelFragment.class.getSimpleName();
     private ChannelPresenter mChannelPresenter;
-    private ChannelStatus mStatus;
+    private LoadStatus mStatus;
     private boolean mIsFragmentCreated;
     private CrashRestorer mCrashRestorer;
 
@@ -82,7 +83,7 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
             return;
         }
 
-        mStatus = new ChannelStatus(getActivity().findViewById(android.R.id.content), mChannelPresenter::refresh);
+        mStatus = new LoadStatus(getActivity().findViewById(android.R.id.content), mChannelPresenter::refresh);
         mChannelPresenter.setView(this);
         mChannelPresenter.onViewInitialized();
         

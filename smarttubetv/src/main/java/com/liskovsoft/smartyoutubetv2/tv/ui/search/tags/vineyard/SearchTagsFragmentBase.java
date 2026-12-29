@@ -29,7 +29,7 @@ import com.liskovsoft.smartyoutubetv2.tv.adapter.vineyard.TagAdapter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.CustomListRowPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.base.OnItemLongPressedListener;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.vineyard.TagPresenter;
-import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
+import com.liskovsoft.smartyoutubetv2.tv.ui.common.LoadStatus;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.search.SearchSupportFragment;
 
 import net.gotev.speech.GoogleVoiceTypingDisabledException;
@@ -54,13 +54,12 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
 
     private boolean mIsStopping;
     private SearchTagsProvider mSearchTagsProvider;
-    private ProgressBarManager mProgressBarManager;
+    protected LoadStatus mLoadStatus;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        mProgressBarManager = new ProgressBarManager();
         mResultsPresenter = new CustomListRowPresenter();
         mResultsPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         mResultsAdapter = new ArrayObjectAdapter(mResultsPresenter);
@@ -74,7 +73,8 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View root = super.onCreateView(inflater, container, savedInstanceState);
 
-        mProgressBarManager.setRootView((ViewGroup) root);
+        mLoadStatus = new LoadStatus((ViewGroup) root, R.string.nothing_found, R.string.phone_retry,
+                () -> onQueryTextSubmit(getSearchText()));
 
         return root;
     }
@@ -114,11 +114,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
 
     @Override
     public void showProgressBar(boolean show) {
-        if (show) {
-            mProgressBarManager.show();
-        } else {
-            mProgressBarManager.hide();
-        }
+        mLoadStatus.showProgressBar(show, false);
     }
 
     protected abstract void onItemViewSelected(Object item);

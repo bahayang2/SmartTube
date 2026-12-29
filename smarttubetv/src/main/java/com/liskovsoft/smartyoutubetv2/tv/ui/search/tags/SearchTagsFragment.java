@@ -39,7 +39,6 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     private static final String TAG = SearchTagsFragment.class.getSimpleName();
     private SearchPresenter mSearchPresenter;
     private Map<Integer, VideoGroupObjectAdapter> mSearchGroupAdapters;
-    private String mSearchQuery;
     private String mNewQuery;
     private VideoCardPresenter mCardPresenter;
     private ShortsCardPresenter mShortsPresenter;
@@ -127,9 +126,17 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     }
 
     @Override
-    public void clearSearch() {
-        mSearchQuery = null;
+    public void onSearchCompleted() {
+        mLoadStatus.showProgressBar(false, mSearchGroupAdapters.isEmpty());
+    }
 
+    @Override
+    public void showLoadError() {
+        mLoadStatus.showLoadError(mSearchGroupAdapters.isEmpty());
+    }
+
+    @Override
+    public void clearSearch() {
         for (VideoGroupObjectAdapter adapter : mSearchGroupAdapters.values()) {
             adapter.clear();
         }
@@ -189,7 +196,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     public boolean onQueryTextChange(String newQuery) {
-        if (BiliLinks.isLinkInput(mNewQuery) && !mNewQuery.equals(newQuery)) {
+        if (mNewQuery != null && !mNewQuery.equals(newQuery)) {
             mSearchPresenter.disposeActions();
         }
         loadSearchTags(newQuery);
@@ -211,6 +218,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     protected void focusOnResults() {
+        if (mLoadStatus.isVisible()) return;
         if (mSearchData.isFocusOnResultsEnabled() && !TextUtils.isEmpty(mNewQuery)) {
             super.focusOnResults();
             if (getRowsSupportFragment() != null) {
@@ -372,8 +380,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     private void loadSearchResult(String searchQuery) {
         // Don't show suggested videos (empty query).
         // They are inaccurate and usually have problems with layout.
-        if (!TextUtils.isEmpty(searchQuery) && !searchQuery.equals(mSearchQuery)) {
-            mSearchQuery = searchQuery;
+        if (!TextUtils.isEmpty(searchQuery)) {
             mSearchPresenter.onSearch(searchQuery);
         }
     }

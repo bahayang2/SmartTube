@@ -11,6 +11,7 @@ public interface SearchView {
     void removeSearchTag(Tag tag);
     void setTagsProvider(MediaServiceSearchTagProvider provider);
     void showProgressBar(boolean show);
+    default void onSearchCompleted() { showProgressBar(false); }
     default void showLoadError() { showProgressBar(false); }
     void startSearch(String searchText);
     String getSearchText();
