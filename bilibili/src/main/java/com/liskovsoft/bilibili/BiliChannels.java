@@ -8,7 +8,6 @@ import org.json.JSONObject;
 
 import java.text.Collator;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -44,13 +43,12 @@ final class BiliChannels {
     }
 
     static List<MediaGroup> sorting(String mid) {
-        return Arrays.asList(option(mid, "pubdate", "最新發布"), option(mid, "click", "最多播放"),
-                option(mid, "stow", "最多收藏"));
-    }
-
-    private static BiliGroup option(String mid, String order, String title) {
-        return new BiliGroup(TYPE_CHANNEL, title, Collections.emptyList()).reload("channel:" + mid)
-                .more(order, () -> uploads(mid, order, "", 1));
+        List<MediaGroup> options = new ArrayList<>();
+        for (BiliSpace.UploadOrder order : BiliSpace.UploadOrder.values()) {
+            options.add(new BiliGroup(TYPE_CHANNEL, order.title, Collections.emptyList()).reload("channel:" + mid)
+                    .more(order.key, () -> uploads(mid, order.key, "", 1)));
+        }
+        return options;
     }
 
     static BiliGroup uploads(String mid, String order, String query, int page) {

@@ -2,6 +2,8 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import com.liskovsoft.bilibili.BiliSpace;
+import com.liskovsoft.bilibili.BiliSpace.UploadOrder;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.helpers.Helpers;
@@ -33,12 +35,23 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     private final List<List<MediaGroup>> mPendingGroups = new ArrayList<>();
     private Disposable mUpdateAction;
     private Disposable mScrollAction;
-    private Disposable mSortingAction;
     private Disposable mUploadsAction;
     private boolean mReplacedUploads;
     private boolean mHasUploads;
-    private int mSortIdx;
+    private UploadFilter mFilter = UploadFilter.DEFAULT;
+    private UploadFilter mDisplayedFilter = UploadFilter.DEFAULT;
     private Video mChannel;
+
+    private static final class UploadFilter {
+        static final UploadFilter DEFAULT = new UploadFilter(UploadOrder.LATEST, "");
+        final UploadOrder order;
+        final String query;
+
+        UploadFilter(UploadOrder order, String query) {
+            this.order = order;
+            this.query = query;
+        }
+    }
 
     private interface OnChannelId {
         void onChannelId(String channelId);
@@ -81,7 +94,8 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         String channelId = getChannelId();
         if (getView() != null && channelId != null) {
             getView().clear();
-            updateRows(obtainChannelObservable(channelId));
+            updateRows(!isCreator() || mFilter == UploadFilter.DEFAULT
+                    ? obtainChannelObservable(channelId) : BiliSpace.rows(channelId, mFilter.order, mFilter.query));
         }
     }
 
@@ -99,6 +113,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         // Otherwise keep the cache to easily restore in case activity is killed by the system.
         mChannelId = null;
         mChannel = null;
+        resetFilter();
         mPendingGroups.clear();
         disposeActions();
     }
@@ -161,11 +176,12 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         }
 
         disposeActions();
+        resetFilter();
 
         if (mChannel != null && !channelId.equals(mChannel.channelId)) {
             mChannel = null;
         }
-        if ((mChannel == null || mChannel.hasVideo() && mChannel.getAuthor() == null) && channelId.matches("[1-9][0-9]{0,19}")) {
+        if ((mChannel == null || mChannel.hasVideo() && mChannel.getAuthor() == null) && isCreatorId(channelId)) {
             mChannel = new Video();
             mChannel.channelId = channelId;
             mChannel.title = "UID " + channelId;
@@ -199,11 +215,31 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     private void disposeActions() {
-        RxHelper.disposeActions(mUpdateAction, mScrollAction, mSortingAction, mUploadsAction);
+        disposeRows();
+        getServiceManager().disposeActions();
+    }
+
+    private void disposeRows() {
+        RxHelper.disposeActions(mUpdateAction, mScrollAction, mUploadsAction);
         mReplacedUploads = false;
         mHasUploads = false;
-        getServiceManager().disposeActions();
-        mSortIdx = 0;
+    }
+
+    private void resetFilter() {
+        mFilter = UploadFilter.DEFAULT;
+        mDisplayedFilter = UploadFilter.DEFAULT;
+    }
+
+    private static boolean isCreatorId(String id) {
+        return id != null && id.matches("[1-9][0-9]{0,19}");
+    }
+
+    public boolean isCreator() {
+        return isCreatorId(getChannelId());
+    }
+
+    public String getSearchQuery() {
+        return mFilter.query;
     }
 
     private void updateRows(Observable<List<MediaGroup>> group) {
@@ -211,6 +247,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
 
         disposeActions();
 
+        mDisplayedFilter = mFilter;
         getView().showProgressBar(true);
 
         mUpdateAction = group
@@ -260,9 +297,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     private void continueGroup(VideoGroup group) {
-        boolean scrollInProgress = mScrollAction != null && !mScrollAction.isDisposed();
-
-        if (scrollInProgress) {
+        if (RxHelper.isAnyActionRunning(mScrollAction, mUploadsAction)) {
             return;
         }
 
@@ -303,6 +338,8 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     public void clear() {
+        disposeRows();
+        resetFilter();
         if (getView() != null) {
             getView().clear();
         }
@@ -362,39 +399,35 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     public void onSearchSettingsClicked() {
-        RxHelper.disposeActions(mSortingAction);
-        Observable<List<MediaGroup>> sorting = getContentService().getChannelSortingOptionsObserve(getChannelId());
-        mSortingAction = sorting.subscribe(
-                items -> {
-                    AppDialogPresenter dialogPresenter = AppDialogPresenter.instance(getContext());
-                    List<OptionItem> options = new ArrayList<>();
-                    int idx = 0;
-                    for (MediaGroup group : items) {
-                        final int tempIdx = idx;
-                        options.add(UiOptionItem.from(group.getTitle(), item ->
-                                replaceUploads(getContentService().continueGroupObserve(group), tempIdx), mSortIdx == idx));
-                        idx++;
-                    }
-                    dialogPresenter.appendRadioCategory(getContext().getString(R.string.search_sorting), options);
-                    dialogPresenter.showDialog();
-                },
-                error -> Log.e(TAG, "onSearchSettingsClicked error: %s", error.getMessage())
-        );
+        String channelId = getChannelId();
+        if (!isCreatorId(channelId)) return;
+        AppDialogPresenter dialogPresenter = AppDialogPresenter.instance(getContext());
+        List<OptionItem> options = new ArrayList<>();
+        for (UploadOrder order : UploadOrder.values()) {
+            options.add(UiOptionItem.from(order.title, item -> {
+                if (channelId.equals(getChannelId())) replaceUploads(order, mFilter.query);
+            }, mFilter.order == order));
+        }
+        dialogPresenter.appendRadioCategory(getContext().getString(R.string.search_sorting), options);
+        dialogPresenter.showDialog();
     }
 
     public boolean onSearchSubmit(String query) {
-        replaceUploads(getContentService().getChannelSearchObserve(getChannelId(), query != null ? query : ""), 0);
+        if (!isCreator()) return false;
+        replaceUploads(mFilter.order, query != null ? query.trim() : "");
         return true;
     }
 
-    private void replaceUploads(Observable<MediaGroup> uploads, int sortIndex) {
-        if (getView() == null) {
+    private void replaceUploads(UploadOrder order, String query) {
+        String channelId = getChannelId();
+        if (getView() == null || channelId == null) {
             return;
         }
 
         RxHelper.disposeActions(mUploadsAction, mScrollAction);
+        mFilter = new UploadFilter(order, query);
         getView().showProgressBar(true);
-        mUploadsAction = uploads.subscribe(
+        mUploadsAction = order.observe(channelId, query).subscribe(
                 items -> {
                     if (getView() == null) {
                         return;
@@ -414,12 +447,13 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                     if (mHasUploads) update.setAction(VideoGroup.ACTION_REPLACE);
                     mHasUploads = true;
                     mReplacedUploads = true;
+                    mDisplayedFilter = mFilter;
                     getView().update(update);
                     getView().showProgressBar(false);
-                    mSortIdx = sortIndex;
                 },
                 error -> {
                     Log.e(TAG, "replaceUploads error: %s", error.getMessage());
+                    if (mHasUploads) mFilter = mDisplayedFilter;
                     showLoadError();
                 }
         );

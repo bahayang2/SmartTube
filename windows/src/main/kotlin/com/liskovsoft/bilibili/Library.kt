@@ -12,6 +12,7 @@ import java.util.concurrent.CancellationException
 
 internal val signIn: BiliSignInService = BiliSignInService.instance()
 internal val content = BiliContentService()
+private val uploadOrders = BiliSpace.UploadOrder.values()
 
 internal enum class Section(val label: String, val icon: Int, val personal: Boolean = false) {
     HOME("首頁", 0xE80F), POPULAR("熱門", 0xE8AA), REGIONS("分區", 0xECA5), RANKS("排行榜", 0xE9D2),
@@ -52,7 +53,7 @@ internal data class Page(
             if (signIn.isSigned) listOf("我的追番", "我的追劇") else emptyList()
         Section.LIVE -> liveAreas.map { it.name }
         Section.FOLLOWING -> listOf("關注時間", "最近更新", "名稱", "最近瀏覽")
-        Section.CHANNEL -> listOf("最新發布", "最多播放", "最多收藏", "合集與系列")
+        Section.CHANNEL -> uploadOrders.map { it.title } + "合集與系列"
         else -> emptyList()
     }
 
@@ -82,8 +83,8 @@ internal data class Page(
             Section.HISTORY -> if (signIn.isSigned) content.history else GuestHistory.group()
             Section.UPLOADS -> BiliChannels.myUploads()
             Section.GROUP -> content.getGroup(key)
-            Section.CHANNEL -> if (tab == 3) content.getGroup("space:$key")
-                else BiliChannels.uploads(key, listOf("pubdate", "click", "stow")[tab], filter, 1)
+            Section.CHANNEL -> if (tab == uploadOrders.size) content.getGroup("space:$key")
+                else uploadOrders[tab].load(key, filter)
             Section.SEARCH -> {
                 val options = if (tab != 0) searchKinds[tab].value
                     else searchOrders[order].value or searchDates[date].value or searchDurations[duration].value

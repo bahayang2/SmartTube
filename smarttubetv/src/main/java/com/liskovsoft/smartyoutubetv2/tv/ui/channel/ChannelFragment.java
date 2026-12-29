@@ -42,6 +42,11 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
                 }
 
                 @Override
+                public String getSearchQuery() {
+                    return mChannelPresenter.getSearchQuery();
+                }
+
+                @Override
                 public void onSearchSettingsClicked() {
                     mChannelPresenter.onSearchSettingsClicked();
                 }

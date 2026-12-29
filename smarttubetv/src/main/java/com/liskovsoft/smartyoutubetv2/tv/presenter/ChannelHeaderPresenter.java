@@ -59,6 +59,7 @@ public class ChannelHeaderPresenter extends RowPresenter {
         boolean onSearchSubmit(String query);
         void onSearchSettingsClicked();
         default String getChannelId() { return null; }
+        default String getSearchQuery() { return ""; }
         String getChannelTitle();
     }
 
@@ -163,7 +164,7 @@ public class ChannelHeaderPresenter extends RowPresenter {
         String channelId = provider.getChannelId();
         if (!Helpers.equals(mChannelId, channelId)) {
             mChannelId = channelId;
-            mQuery = "";
+            mQuery = provider.getSearchQuery();
         }
         searchBar.setSearchQuery(mQuery);
         String channelName = provider.getChannelTitle();

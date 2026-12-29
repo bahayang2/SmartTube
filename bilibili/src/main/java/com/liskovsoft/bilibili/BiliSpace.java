@@ -22,6 +22,26 @@ import static com.liskovsoft.bilibili.BiliItem.numeric;
 import static com.liskovsoft.bilibili.BiliItem.text;
 
 public final class BiliSpace {
+    public enum UploadOrder {
+        LATEST("pubdate", "最新發布"), PLAYS("click", "最多播放"), FAVORITES("stow", "最多收藏");
+
+        final String key;
+        public final String title;
+
+        UploadOrder(String key, String title) {
+            this.key = key;
+            this.title = title;
+        }
+
+        public BiliGroup load(String mid, String query) {
+            return visible(BiliChannels.uploads(mid, key, query.trim(), 1));
+        }
+
+        public Observable<MediaGroup> observe(String mid, String query) {
+            return BiliContentService.page(() -> load(mid, query));
+        }
+    }
+
     private final String key;
     private final String mid;
     private final String owner = BiliSignInService.instance().mid();
@@ -52,13 +72,17 @@ public final class BiliSpace {
     }
 
     public static Observable<List<MediaGroup>> rows(String mid) {
+        return rows(mid, UploadOrder.LATEST, "");
+    }
+
+    public static Observable<List<MediaGroup>> rows(String mid, UploadOrder order, String query) {
         return RxHelper.create(emitter -> {
             if (!numeric(mid)) throw new IllegalArgumentException("無效的 UP 主編號");
             BiliSpace space = new BiliSpace("space:" + mid);
             BiliGroup uploads = null;
             IllegalStateException uploadError = null;
             try {
-                uploads = visible(BiliChannels.uploads(mid, "pubdate", "", 1));
+                uploads = order.load(mid, query);
             } catch (IllegalStateException unavailable) {
                 // The public collection index can still work when archive search is unavailable.
                 BiliChannels.check(space.owner);

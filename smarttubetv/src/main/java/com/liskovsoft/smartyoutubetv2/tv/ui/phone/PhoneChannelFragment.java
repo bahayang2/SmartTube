@@ -53,7 +53,7 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
         channelId = source.getChannelId();
         String name = channelTitle(source.getChannel());
         showTitle(name);
-        boolean creator = channelId != null && channelId.matches("[1-9][0-9]{0,19}");
+        boolean creator = source.isCreator();
         if (creator) {
             filter(source::onSearchSettingsClicked);
             action.setContentDescription(getString(R.string.search_sorting));
@@ -66,7 +66,7 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
         view.findViewById(R.id.phone_channel_search).setVisibility(searchable ? View.VISIBLE : View.GONE);
         EditText query = view.findViewById(R.id.phone_channel_query);
         if (query.hasFocus()) closeKeyboard(query);
-        query.setText(null);
+        query.setText(source.getSearchQuery());
         if (!searchable) return;
         String hint = TextUtils.isEmpty(name) ? getString(R.string.channel_search_bar) :
                 getString(R.string.lb_search_bar_hint_with_title, name);

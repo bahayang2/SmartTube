@@ -167,7 +167,7 @@ public final class BiliContentService implements ContentService {
 
     private BiliGroup channel(String mid) {
         if (mid != null && mid.startsWith("pgc:")) return BiliSeries.group(mid);
-        return visible(BiliChannels.uploads(mid, "pubdate", "", 1));
+        return BiliSpace.UploadOrder.LATEST.load(mid, "");
     }
     @Override public Observable<List<MediaGroup>> getChannelObserve(String mid) {
         if (mid != null && mid.startsWith("pgc:")) return sections(() -> channel(mid));
@@ -181,7 +181,7 @@ public final class BiliContentService implements ContentService {
         return getChannelSortingOptionsObserve(item.getChannelId());
     }
     @Override public MediaGroup getChannelSearch(String mid, String query) {
-        return visible(BiliChannels.uploads(mid, "pubdate", query.trim(), 1));
+        return BiliSpace.UploadOrder.LATEST.load(mid, query);
     }
     @Override public Observable<MediaGroup> getChannelSearchObserve(String mid, String query) {
         return RxHelper.fromCallable(() -> getChannelSearch(mid, query));
