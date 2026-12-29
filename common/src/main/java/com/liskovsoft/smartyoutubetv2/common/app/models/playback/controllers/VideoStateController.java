@@ -34,6 +34,7 @@ public class VideoStateController extends BasePlayerController {
     private boolean mIsPlayBlocked;
     private int mTickleCount;
     private boolean mIncognito;
+    private Boolean mSameBvOnOpen;
     private final Runnable mUpdateHistory = this::saveState;
     private long mNewVideoTimeMs;
     @Nullable
@@ -67,7 +68,8 @@ public class VideoStateController extends BasePlayerController {
             saveState();
         }
 
-        if (!item.equals(getVideo())) {
+        boolean sameVideo = item.equals(getVideo());
+        if (!sameVideo) {
             mNewVideoTimeMs = System.currentTimeMillis();
         }
 
@@ -77,8 +79,9 @@ public class VideoStateController extends BasePlayerController {
 
         enableIncognitoIfNeeded(item);
 
-        // Don't do reset on videoLoaded state because this will influences minimized music videos.
-        resetPositionIfNeeded(item);
+        // Only the resolved source can confirm whether a CID is the first part.
+        mSameBvOnOpen = item.videoId != null && item.videoId.startsWith("BV") ? sameVideo : null;
+        if (mSameBvOnOpen == null) resetPositionIfNeeded(item, sameVideo);
         resetGlobalSpeedIfNeeded();
     }
 
@@ -292,6 +295,10 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onSourceChanged(Video item) {
+        if (mSameBvOnOpen != null) {
+            resetPositionIfNeeded(item, mSameBvOnOpen);
+            mSameBvOnOpen = null;
+        }
         // At this stage video isn't loaded yet. So format switch isn't take any resources.
         restoreFormats();
     }
@@ -330,7 +337,7 @@ public class VideoStateController extends BasePlayerController {
         if (Helpers.floatEquals(lastSpeed, 1.0f)) {
             lastSpeed = getPlayerData().getLastSpeed();
         }
-        State state = getStateService().getByVideoId(getVideo() != null ? getVideo().videoId : null);
+        State state = getStateService().getByVideo(getVideo());
         if (state != null && getPlayerData().isSpeedPerVideoEnabled()) {
             lastSpeed = !Helpers.floatEquals(1.0f, state.speed) ? state.speed : lastSpeed;
             getStateService().save(new State(state.video, state.positionMs, state.durationMs, enabled ? 1.0f : lastSpeed));
@@ -353,7 +360,7 @@ public class VideoStateController extends BasePlayerController {
         settingsPresenter.appendCategory(AppDialogUtil.createSpeedListCategory(getContext(), getPlayer()));
 
         settingsPresenter.showDialog(getContext().getString(R.string.video_speed), () -> {
-            State state = getStateService().getByVideoId(getVideo() != null ? getVideo().videoId : null);
+            State state = getStateService().getByVideo(getVideo());
             if (state != null && getPlayerData().isSpeedPerVideoEnabled()) {
                 getStateService().save(new State(state.video, state.positionMs, state.durationMs, getPlayerData().getSpeed(getVideo().channelId)));
             }
@@ -374,7 +381,7 @@ public class VideoStateController extends BasePlayerController {
     /**
      * Reset position of currently opened music and live videos.
      */
-    private void resetPositionIfNeeded(Video item) {
+    private void resetPositionIfNeeded(Video item, boolean sameVideo) {
         if (getStateService() == null || item == null) {
             return;
         }
@@ -384,7 +391,7 @@ public class VideoStateController extends BasePlayerController {
             return;
         }
 
-        State state = getStateService().getByVideoId(item.videoId);
+        State state = getStateService().getByVideo(item);
 
         // Reset position of music videos
         boolean isShort = state != null && state.durationMs < MUSIC_VIDEO_MAX_DURATION_MS
@@ -397,7 +404,6 @@ public class VideoStateController extends BasePlayerController {
         }
 
         // Don't reset if doing switch from the embed to the fullscreen one
-        boolean sameVideo = item.equals(getVideo());
         if (sameVideo) {
             isShort = false;
         }
@@ -419,13 +425,14 @@ public class VideoStateController extends BasePlayerController {
         }
 
         video.markNotViewed();
-        State state = getStateService().getByVideoId(video.videoId);
+        State state = getStateService().getByVideo(video);
 
         if (state != null) {
             if (getPlayerData().isSpeedPerVideoEnabled()) {
                 getStateService().save(new State(video, 0, state.durationMs, state.speed));
             } else {
                 getStateService().removeByVideoId(video.videoId);
+                if (video.firstPartAlias != null) getStateService().removeByVideoId(video.firstPartAlias);
             }
         }
     }
@@ -550,7 +557,7 @@ public class VideoStateController extends BasePlayerController {
             return;
         }
 
-        State state = getStateService().getByVideoId(item.videoId);
+        State state = getStateService().getByVideo(item);
 
         boolean stateIsOutdated = isStateOutdated(state, item);
         if (stateIsOutdated) { // check that the user logged in
@@ -614,7 +621,7 @@ public class VideoStateController extends BasePlayerController {
         if (liveEnd || isMusicVideo()) {
             getPlayer().setSpeed(1.0f);
         } else {
-            State state = getStateService().getByVideoId(item.videoId);
+            State state = getStateService().getByVideo(item);
             float speed = getPlayerData().getSpeed(item.channelId);
             getPlayer().setSpeed(
                     state != null && getPlayerData().isSpeedPerVideoEnabled() ? state.speed :

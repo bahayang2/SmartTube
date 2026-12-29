@@ -74,6 +74,19 @@ public class VideoStateService implements ProfileChangeListener {
         return null;
     }
 
+    public State getByVideo(Video video) {
+        if (video == null) return null;
+        if (video.firstPartAlias == null) return getByVideoId(video.videoId);
+
+        // Older installations can have both keys. The most recent entry is last.
+        State newest = null;
+        for (State state : mStates) {
+            String id = state.video.videoId;
+            if (video.videoId.equals(id) || video.firstPartAlias.equals(id)) newest = state;
+        }
+        return newest;
+    }
+
     public void removeByVideoId(String videoId) {
         Helpers.removeIf(mStates, state -> Helpers.equals(state.video.videoId, videoId));
         persistState();
@@ -84,6 +97,9 @@ public class VideoStateService implements ProfileChangeListener {
     }
 
     public void save(State state) {
+        if (state.video.firstPartAlias != null) {
+            Helpers.removeIf(mStates, old -> state.video.firstPartAlias.equals(old.video.videoId));
+        }
         mStates.add(state);
         persistState();
     }

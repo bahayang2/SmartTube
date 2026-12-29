@@ -38,7 +38,7 @@ public final class BiliPlayback implements MediaItemFormatInfo {
     private final long startMs;
     final long resumeMs;
     final long publishedMs;
-    final String firstPartAlias;
+    public final String firstPartAlias;
 
     public static MediaItemFormatInfo resolve(String videoId) {
         if (videoId != null && videoId.matches("live:[1-9][0-9]*")) {

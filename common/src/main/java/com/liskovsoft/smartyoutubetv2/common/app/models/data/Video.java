@@ -24,6 +24,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoSt
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.bilibili.BiliMetadata;
+import com.liskovsoft.bilibili.BiliPlayback;
 import com.liskovsoft.bilibili.ServiceHelper;
 
 import java.lang.ref.WeakReference;
@@ -54,6 +55,7 @@ public final class Video {
     public int itemType = -1;
     public String channelId;
     public String videoId;
+    public String firstPartAlias;
     public String playlistId;
     public String remotePlaylistId;
     public int playlistIndex = -1;
@@ -839,6 +841,7 @@ public final class Video {
 
         metadataTitle = formatInfo.getPlayabilityReason(); // null if has media formats
 
+        firstPartAlias = formatInfo instanceof BiliPlayback ? ((BiliPlayback) formatInfo).firstPartAlias : null;
         isLive = formatInfo.isLive();
         updatePublishedDate(BiliMetadata.getPublishedDateMs(formatInfo));
         if (isLive) {
