@@ -23,6 +23,7 @@ internal class DeskSettings {
     var hardware by mutableStateOf(read("hardware", true))
     var danmaku by mutableStateOf(read("danmaku", true))
     var autoplay by mutableStateOf(read("autoplay", false))
+    var rememberShortVideos by mutableStateOf(read("rememberShortVideos", true))
     private fun scale(key: String, fallback: Int) =
         prefs.getString(key, "").toIntOrNull()?.coerceIn(75, 200) ?: fallback
     var thumbnailPercent by mutableIntStateOf(scale("thumbnailPercent", if (read("compact", false)) 80 else 100))

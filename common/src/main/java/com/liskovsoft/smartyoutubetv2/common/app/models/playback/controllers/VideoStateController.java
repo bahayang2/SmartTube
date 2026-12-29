@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
+import com.liskovsoft.bilibili.BiliPlayback;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -21,7 +22,7 @@ import javax.annotation.Nullable;
 
 public class VideoStateController extends BasePlayerController {
     private static final String TAG = VideoStateController.class.getSimpleName();
-    private static final long MUSIC_VIDEO_MAX_DURATION_MS = 6 * 60 * 1000;
+    private static final long END_THRESHOLD_MS = 3_000;
     private static final long NEAR_LIVE_EDGE_MS = 60_000;
     private static final long DEFAULT_LIVE_BUFFER_MS = 60_000; // Minimum issues
     private static final long OFFICIAL_LIVE_BUFFER_MS = 15_000; // Official app buffer
@@ -392,9 +393,10 @@ public class VideoStateController extends BasePlayerController {
         return video != null && !video.isLive && video.pendingPosMs == 0;
     }
 
-    /**
-     * Reset position of currently opened music and live videos.
-     */
+    private boolean canResumePosition(long durationMs) {
+        return BiliPlayback.canResumePosition(durationMs, getPlayerTweaksData().isRememberPositionOfShortVideosEnabled());
+    }
+
     private void resetPositionIfNeeded(Video item, boolean sameVideo) {
         if (getStateService() == null || item == null) {
             return;
@@ -408,22 +410,19 @@ public class VideoStateController extends BasePlayerController {
 
         State state = getStateService().getByVideo(item);
 
-        // Reset position of music videos
-        boolean isShort = state != null && state.durationMs < MUSIC_VIDEO_MAX_DURATION_MS
-                && !getPlayerTweaksData().isRememberPositionOfShortVideosEnabled();
-        boolean isVideoEnded = state != null && state.durationMs - state.positionMs < 3_000;
+        if (!sameVideo && !item.isLive && state != null && !canResumePosition(state.durationMs)) {
+            if (item.pendingPosMs < 0) item.pendingPosMs = 0;
+            return;
+        }
+
+        boolean isVideoEnded = state != null && state.durationMs - state.positionMs < END_THRESHOLD_MS;
         boolean isLive = item.isLive;
 
         if (getPlayerTweaksData().isRememberPositionOfLiveVideosEnabled() && item.isFullLive()) {
             isLive = false;
         }
 
-        // Don't reset if doing switch from the embed to the fullscreen one
-        if (sameVideo) {
-            isShort = false;
-        }
-
-        if (isShort || isVideoEnded || isLive) {
+        if (isVideoEnded || isLive) {
             if (isIncognito()) {
                 mIncognitoPositionMs = 0;
             } else {
@@ -579,11 +578,11 @@ public class VideoStateController extends BasePlayerController {
         boolean guestHistoryPaused = AppPrefs.instance(getContext()).isGuestHistoryPaused();
         State state = guestHistoryPaused ? null : getStateService().getByVideo(item);
 
-        if (!guestHistoryPaused && isStateOutdated(state, item)) {
-            // Web state is buggy on short videos (e.g. video clips)
-            boolean isLongVideo = getPlayer().getDurationMs() > MUSIC_VIDEO_MAX_DURATION_MS;
-            if (isLongVideo) {
-                state = new State(item, item.getPositionMs());
+        if (!guestHistoryPaused && !item.isLive && isStateOutdated(state, item)) {
+            long duration = getPlayer().getDurationMs();
+            long position = item.getPositionMs();
+            if (canResumePosition(duration) && position > 0 && duration - position >= END_THRESHOLD_MS) {
+                state = new State(item, position);
             }
         }
 

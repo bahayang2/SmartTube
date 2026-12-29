@@ -296,7 +296,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
 
     public void setRememberPositionOfShortVideosEnabled(boolean enable) {
         mIsRememberPositionOfShortVideosEnabled = enable;
-        persistData();
+        persistNow();
     }
 
     public boolean isRememberPositionOfLiveVideosEnabled() {

@@ -40,6 +40,10 @@ public final class BiliPlayback implements MediaItemFormatInfo {
     final long publishedMs;
     public final String firstPartAlias;
 
+    public static boolean canResumePosition(long durationMs, boolean rememberShortVideos) {
+        return durationMs > 0 && (rememberShortVideos || durationMs >= 5 * 60_000);
+    }
+
     public static MediaItemFormatInfo resolve(String videoId) {
         if (videoId != null && videoId.matches("live:[1-9][0-9]*")) {
             String url = "https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id="

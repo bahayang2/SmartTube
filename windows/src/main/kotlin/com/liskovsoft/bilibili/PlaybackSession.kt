@@ -10,9 +10,11 @@ import java.util.concurrent.atomic.AtomicReference
 
 private val streamLookups = Dispatchers.IO.limitedParallelism(3)
 
-internal fun PlayRequest.startPosition(duration: Double, saved: Double): Double {
+internal fun PlayRequest.startPosition(duration: Double, saved: Double, rememberShortVideos: Boolean = true): Double {
     if (live || handoff != null) return 0.0
-    val start = resume ?: saved.takeIf { it in 1.0..(duration - 4) } ?: 0.0
+    val start = resume ?: saved.takeIf {
+        it in 1.0..(duration - 4) && BiliPlayback.canResumePosition((duration * 1000).toLong(), rememberShortVideos)
+    } ?: 0.0
     return start.takeIf { it.isFinite() && it >= 0 && it < duration } ?: 0.0
 }
 
@@ -107,7 +109,7 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
                 val server = (source.info as? BiliPlayback)?.resumeMs ?: 0L
                 if (server > 0) server / 1000.0 else request.item?.startTimeSeconds?.toDouble() ?: 0.0
             } else 0.0
-            position = request.startPosition(length, saved)
+            position = request.startPosition(length, saved, settings.rememberShortVideos)
             withContext(Dispatchers.IO) {
                 Mpv(canvas, settings.hardware).use { player ->
                     player.set("volume", settings.volume)

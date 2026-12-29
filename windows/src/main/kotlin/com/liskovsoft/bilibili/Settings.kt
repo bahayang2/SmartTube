@@ -246,6 +246,10 @@ internal fun SettingsPage(app: AppState) {
             Option("啟用硬體解碼（下次啟動播放器生效）", data.hardware) { data.hardware = it; app.persist("hardware", it) }
             Option("顯示彈幕", data.danmaku) { data.danmaku = it; app.persist("danmaku", it) }
             Option("自動播放下一部", data.autoplay) { data.autoplay = it; app.persist("autoplay", it) }
+            Option("記住短片（少於 5 分鐘）的播放位置", data.rememberShortVideos) {
+                data.rememberShortVideos = it
+                app.persist("rememberShortVideos", it)
+            }
             Heading("帳號與隱私")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip(app.account?.name ?: "訪客", icon = 0xE77B) { app.overlay = Overlay.Accounts }
