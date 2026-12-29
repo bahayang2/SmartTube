@@ -356,8 +356,10 @@ public class MediaServiceManager implements OnAccountChange {
         return group.reserveContinuationIfShort(isScaledUIEnabled ? minScaledSize : minSize);
     }
 
-    public void enableHistory(boolean enable) {
-        if (enable) { // don't disable history for other clients
+    public void applyHistoryState(int state) {
+        if (state == GeneralData.HISTORY_DISABLED) {
+            RxHelper.disposeActions(mHistoryAction);
+        } else if (state == GeneralData.HISTORY_ENABLED) {
             RxHelper.execute(BiliContentService.enableHistoryObserve());
         }
     }

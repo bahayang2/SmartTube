@@ -14,7 +14,6 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.ScreensaverManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
-import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
@@ -625,7 +624,7 @@ public class VideoStateController extends BasePlayerController {
         Video video = getVideo();
 
         if (video == null || isIncognito() || getPlayer() == null || !getPlayer().containsMedia()
-                || getGeneralData().getHistoryState() == GeneralData.HISTORY_DISABLED) {
+                || !getGeneralData().isHistoryReportingEnabled()) {
             return;
         }
 

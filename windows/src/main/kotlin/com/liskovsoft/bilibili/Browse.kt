@@ -57,6 +57,15 @@ internal fun ChoiceMenu(choices: List<Choice>, index: Int, change: (Int) -> Unit
     }
 }
 
+private fun AppState.historyToggle(): ContextMenuItem? {
+    val owner = signIn.currentSession() ?: return null
+    val enabled = settings.reportProgress
+    return ContextMenuItem(if (enabled) "暫停進度同步" else "恢復進度同步") {
+        if (owner === signIn.currentSession()) setReportProgress(!enabled)
+        else notify("登入狀態已變更，請重新開啟選單")
+    }
+}
+
 @Composable
 private fun PageHeader(app: AppState, page: Page) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -66,11 +75,14 @@ private fun PageHeader(app: AppState, page: Page) {
         when (page.section) {
             Section.SAVED -> Chip("新增收藏夾", icon = 0xE710) { app.newFolder(null) }
             Section.FOLLOWING -> Chip("關注分組", icon = 0xE716) { app.overlay = Overlay.Tags }
-            Section.HISTORY -> Chip(if (signIn.isSigned) "清除雲端紀錄" else "清除訪客紀錄", icon = 0xE74D) {
-                if (!signIn.isSigned) app.clearGuestHistory()
-                else app.confirm("清除觀看紀錄", "將清除這個帳號在 Bilibili 的所有觀看紀錄。此操作無法復原。", "清除", true) {
-                    BiliActions().clearHistory()
-                    "已清除觀看紀錄"
+            Section.HISTORY -> {
+                app.historyToggle()?.let { Chip(it.label, click = it.onClick) }
+                Chip(if (signIn.isSigned) "清除雲端紀錄" else "清除訪客紀錄", icon = 0xE74D) {
+                    if (!signIn.isSigned) app.clearGuestHistory()
+                    else app.confirm("清除觀看紀錄", "將清除這個帳號在 Bilibili 的所有觀看紀錄。此操作無法復原。", "清除", true) {
+                        BiliActions().clearHistory()
+                        "已清除觀看紀錄"
+                    }
                 }
             }
             Section.QUEUE -> if (app.queue.isNotEmpty()) Chip("清空佇列") { app.queue.clear() }
@@ -250,6 +262,7 @@ private fun AppState.menu(item: MediaItem): List<ContextMenuItem> = buildList {
         if (shelf.page.section == Section.HISTORY && account == null) {
             option("移除這筆訪客紀錄") { removeGuestHistory(item) }
         }
+        historyToggle()?.let { add(it) }
         if (!item.isLive) {
             if (BiliItem.isArchive(id)) option("標記為已觀看") { markWatched(item) }
             option("影片詳情與留言") { overlay = Overlay.Detail(id, item.title) }

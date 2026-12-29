@@ -382,10 +382,13 @@ public class GeneralData implements ProfileChangeListener {
         return mHistoryState;
     }
 
+    public boolean isHistoryReportingEnabled() {
+        return mHistoryState != HISTORY_DISABLED;
+    }
+
     public void setHistoryState(int historyState) {
         mHistoryState = historyState;
-
-        persistState();
+        persistNow();
     }
 
     public boolean isAltAppIconEnabled() {

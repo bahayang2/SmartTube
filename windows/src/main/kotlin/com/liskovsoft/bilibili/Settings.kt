@@ -260,10 +260,7 @@ internal fun SettingsPage(app: AppState) {
                 data.localProgress = it
                 app.persist("guest_progress", it)
             }
-            Option("登入後將播放進度同步至 Bilibili", data.reportProgress) {
-                data.reportProgress = it
-                app.persist("report", it)
-            }
+            Option("登入後將播放進度同步至 Bilibili", data.reportProgress, app::setReportProgress)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("清除此帳號的本機搜尋紀錄") {
                     app.overlay = Overlay.Prompt("清除搜尋紀錄", "只清除目前帳號在這台電腦上的搜尋紀錄。", "清除") {

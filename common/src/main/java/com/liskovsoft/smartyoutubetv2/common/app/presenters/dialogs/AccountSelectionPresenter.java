@@ -124,12 +124,7 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         }
         Utils.updateChannels(getContext());
 
-        // Account history might be turned off (common issue).
-        GeneralData generalData = GeneralData.instance(getContext());
-        int historyState = generalData.getHistoryState();
-        if (historyState != GeneralData.HISTORY_AUTO) {
-            MediaServiceManager.instance().enableHistory(historyState != GeneralData.HISTORY_DISABLED);
-        }
+        MediaServiceManager.instance().applyHistoryState(GeneralData.instance(getContext()).getHistoryState());
     }
 
     public static String formatAccount(Account account) {

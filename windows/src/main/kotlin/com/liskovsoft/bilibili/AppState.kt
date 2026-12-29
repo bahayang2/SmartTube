@@ -212,6 +212,11 @@ internal class AppState {
 
     fun persist(key: String, value: Any) = writeLocal { settings.save(key, value) }
 
+    fun setReportProgress(enabled: Boolean) {
+        settings.reportProgress = enabled
+        persist("report", enabled)
+    }
+
     fun saveShortcuts(before: DesktopSearchShortcuts, queries: List<String>) {
         if (before !== shortcuts || before.owner != signIn.mid()) {
             notify("清單已變更，請再試一次")

@@ -465,7 +465,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
                         MessageHelpers.showMessage(getContext(), R.string.bili_guest_history_required);
                         return;
                     }
-                    if (!owner.isEmpty() && getGeneralData().getHistoryState() != GeneralData.HISTORY_DISABLED) {
+                    if (!owner.isEmpty() && getGeneralData().isHistoryReportingEnabled()) {
                         RxHelper.execute(BiliMediaItemService.instance().markWatchedObserve(video.videoId),
                                 error -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()));
                     }

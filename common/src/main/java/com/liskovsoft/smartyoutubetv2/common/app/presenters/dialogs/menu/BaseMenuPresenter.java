@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu;
 
 import android.content.Context;
+import com.liskovsoft.bilibili.BiliSignInService;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
@@ -326,13 +327,19 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
         }
 
         GeneralData generalData = GeneralData.instance(getContext());
-        boolean enabled = generalData.getHistoryState() == GeneralData.HISTORY_ENABLED;
+        boolean enabled = generalData.isHistoryReportingEnabled();
+        String owner = BiliSignInService.instance().mid();
 
         getDialogPresenter().appendSingleButton(
                 UiOptionItem.from(getContext().getString(enabled ? R.string.pause_history : R.string.resume_history),
                         optionItem -> {
-                            mServiceManager.enableHistory(!enabled);
-                            generalData.setHistoryState(enabled ? GeneralData.HISTORY_AUTO : GeneralData.HISTORY_ENABLED);
+                            if (!owner.equals(BiliSignInService.instance().mid())) {
+                                MessageHelpers.showMessage(getContext(), "帳號已變更，請重新開啟選單");
+                                return;
+                            }
+                            int state = enabled ? GeneralData.HISTORY_DISABLED : GeneralData.HISTORY_AUTO;
+                            generalData.setHistoryState(state);
+                            mServiceManager.applyHistoryState(state);
                             getDialogPresenter().closeDialog();
                         }));
     }
