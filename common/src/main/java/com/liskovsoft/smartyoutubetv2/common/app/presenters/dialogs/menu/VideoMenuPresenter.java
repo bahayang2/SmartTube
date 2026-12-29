@@ -560,8 +560,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         mDialogPresenter.appendSingleButton(
                 UiOptionItem.from(getContext().getString(R.string.play_video_incognito),
                         optionItem -> {
-                            mVideo.incognito = true;
-                            PlaybackPresenter.instance(getContext()).openVideo(mVideo);
+                            PlaybackPresenter.instance(getContext()).openVideo(mVideo.forIncognitoPlayback());
                             mDialogPresenter.closeDialog();
                         }
                 ));

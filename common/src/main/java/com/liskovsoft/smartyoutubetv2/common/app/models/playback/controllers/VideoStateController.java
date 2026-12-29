@@ -34,6 +34,7 @@ public class VideoStateController extends BasePlayerController {
     private boolean mIsPlayBlocked;
     private int mTickleCount;
     private boolean mIncognito;
+    private long mIncognitoPositionMs = -1;
     private Boolean mSameBvOnOpen;
     private final Runnable mUpdateHistory = this::saveState;
     private long mNewVideoTimeMs;
@@ -70,6 +71,7 @@ public class VideoStateController extends BasePlayerController {
 
         boolean sameVideo = item.equals(getVideo());
         if (!sameVideo) {
+            mIncognitoPositionMs = -1;
             mNewVideoTimeMs = System.currentTimeMillis();
         }
 
@@ -110,7 +112,7 @@ public class VideoStateController extends BasePlayerController {
 
         saveState();
 
-        clearStateOfNextVideo();
+        if (!mIncognito) clearStateOfNextVideo();
 
         return false;
     }
@@ -139,7 +141,11 @@ public class VideoStateController extends BasePlayerController {
         // Save previous state
         if (getPlayer().containsMedia()) {
             setPlayEnabled(getPlayer().getPlayWhenReady());
-            saveState();
+            if (mIncognito) {
+                mIncognitoPositionMs = getPlayer().getPositionMs();
+            } else {
+                saveState();
+            }
         }
     }
 
@@ -340,7 +346,9 @@ public class VideoStateController extends BasePlayerController {
         State state = getStateService().getByVideo(getVideo());
         if (state != null && getPlayerData().isSpeedPerVideoEnabled()) {
             lastSpeed = !Helpers.floatEquals(1.0f, state.speed) ? state.speed : lastSpeed;
-            getStateService().save(new State(state.video, state.positionMs, state.durationMs, enabled ? 1.0f : lastSpeed));
+            if (!mIncognito) {
+                getStateService().save(new State(state.video, state.positionMs, state.durationMs, enabled ? 1.0f : lastSpeed));
+            }
         }
 
         if (Helpers.floatEquals(lastSpeed, 1.0f) || getPlayerTweaksData().isSpeedButtonOldBehaviorEnabled()) {
@@ -361,7 +369,7 @@ public class VideoStateController extends BasePlayerController {
 
         settingsPresenter.showDialog(getContext().getString(R.string.video_speed), () -> {
             State state = getStateService().getByVideo(getVideo());
-            if (state != null && getPlayerData().isSpeedPerVideoEnabled()) {
+            if (!mIncognito && state != null && getPlayerData().isSpeedPerVideoEnabled()) {
                 getStateService().save(new State(state.video, state.positionMs, state.durationMs, getPlayerData().getSpeed(getVideo().channelId)));
             }
         });
@@ -369,7 +377,13 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onFinish() {
+        Utils.removeCallbacks(mUpdateHistory);
+        mIncognitoPositionMs = -1;
         mIncognito = false;
+    }
+
+    public boolean isIncognito() {
+        return mIncognito;
     }
 
     private void clearStateOfNextVideo() {
@@ -409,7 +423,11 @@ public class VideoStateController extends BasePlayerController {
         }
 
         if (isShort || isVideoEnded || isLive) {
-            resetPosition(item);
+            if (mIncognito) {
+                mIncognitoPositionMs = 0;
+            } else {
+                resetPosition(item);
+            }
         }
     }
 
@@ -487,7 +505,7 @@ public class VideoStateController extends BasePlayerController {
 
     private void saveState() {
         // Skip mini player, but don't save for the previews (mute enabled)
-        if (isMutedEmbed()) {
+        if (mIncognito || isMutedEmbed()) {
             return;
         }
 
@@ -576,6 +594,7 @@ public class VideoStateController extends BasePlayerController {
 
         long requested = item.pendingPosMs;
         item.pendingPosMs = -1;
+        if (mIncognito && requested < 0 && !item.isLive) requested = mIncognitoPositionMs;
         if (requested > 0 || (requested == 0 && !item.isLive)) {
             long duration = getPlayer().getDurationMs();
             getPlayer().setPositionMs(!item.isLive && duration > 0 && requested >= duration ? 0 : requested);

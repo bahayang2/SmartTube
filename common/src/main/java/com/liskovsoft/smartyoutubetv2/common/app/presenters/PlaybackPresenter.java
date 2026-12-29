@@ -223,7 +223,9 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
     // Core events
 
     @Override
-    public void onNewVideo(Video video) {
+    public void onNewVideo(Video item) {
+        Video video = item != null && !item.incognito && getController(VideoStateController.class).isIncognito()
+                ? item.forIncognitoPlayback() : item;
         process(listener -> listener.onNewVideo(video));
         mVideo = new WeakReference<>(video);
         mIsEmbedPlayerStarted = true;

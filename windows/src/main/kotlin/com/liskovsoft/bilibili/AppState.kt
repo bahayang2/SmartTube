@@ -416,7 +416,9 @@ internal class AppState {
     fun play(request: PlayRequest) {
         resolvingLink?.cancel()
         overlay = null
-        playing = request
+        playing = if (playing?.incognito == true && !request.incognito && request.handoff == null) {
+            request.copy(incognito = true)
+        } else request
     }
 
     fun queuedItem(id: String): MediaItem? {

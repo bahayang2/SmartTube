@@ -118,7 +118,8 @@ internal fun Throwable.displayMessage(): String {
 }
 
 internal data class PlayRequest(val id: String, val title: String = "", val item: MediaItem? = null, val part: Int = 1,
-                                val resume: Double? = null, val attempt: Int = 0, val handoff: Any? = null) {
+                                val resume: Double? = null, val attempt: Int = 0, val handoff: Any? = null,
+                                val incognito: Boolean = false) {
     val live get() = id.startsWith("live:")
     var resolvedId by mutableStateOf(id)
     var firstPartAlias by mutableStateOf<String?>(null)

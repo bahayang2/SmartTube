@@ -52,6 +52,7 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.ChatReceiver;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegment;
@@ -933,7 +934,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mDanmaku.bind(null);
         }
         mExoPlayerController.setVideo(video);
-        if (mPhoneControls != null) mPhoneControls.setTitle(video != null ? video.getTitleFull() : null);
+        String title = video != null ? video.getTitleFull() : null;
+        if (video != null && mPlaybackPresenter.getController(VideoStateController.class).isIncognito()) {
+            title = getString(R.string.play_video_incognito) + (title != null ? " · " + title : "");
+        }
+        if (mPhoneControls != null) mPhoneControls.setTitle(title);
 
         // Bilibili's title can arrive after ExoPlayer has already published the timeline.
         if (mMediaSessionConnector != null) {
@@ -942,7 +947,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         if (mPlayerGlue != null) {
             // Preserve player formatting
-            mPlayerGlue.setTitle(video != null && video.getTitleFull() != null ? video.getTitleFull() : "...");
+            mPlayerGlue.setTitle(title != null ? title : "...");
             mPlayerGlue.setVideo(video);
         }
         updatePlaybackInfo();

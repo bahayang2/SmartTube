@@ -35,7 +35,7 @@ import java.util.Objects;
 /**
  * Video is an object that holds the various metadata associated with a single video.
  */
-public final class Video {
+public final class Video implements Cloneable {
     public static final String PLAYLIST_LIKED_MUSIC = "LM";
     public static final String TERTIARY_TEXT_DELIM = "•";
     // Newer home/recommended tiles: "Author \u00A0 840K \u00A0 2mo ago" (NBSP separated, no bullet)
@@ -874,6 +874,17 @@ public final class Video {
         }
         if (dislikeCountNew != null) {
             dislikeCount = dislikeCountNew;
+        }
+    }
+
+    // Metadata updates during private playback must not mutate a card held by the history service.
+    public Video forIncognitoPlayback() {
+        try {
+            Video video = (Video) super.clone();
+            video.incognito = true;
+            return video;
+        } catch (CloneNotSupportedException impossible) {
+            throw new AssertionError(impossible);
         }
     }
 

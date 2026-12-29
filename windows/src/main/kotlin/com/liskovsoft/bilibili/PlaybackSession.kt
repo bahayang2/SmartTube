@@ -39,7 +39,8 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
     private val bullets = BulletScreen()
     private val settings = app.settings
     private val account = signIn.currentSession()
-    private val reporter = if (request.handoff == null && account != null && request.id.startsWith("BV")) BiliActions() else null
+    private val reporter = if (!request.incognito && request.handoff == null && account != null &&
+        request.id.startsWith("BV")) BiliActions() else null
     private var lastReportJob: Job? = null
     private val initialVolume = settings.volume
     private var volumeBeforeZero = 5
@@ -67,7 +68,8 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
     var nextItem by mutableStateOf<com.liskovsoft.mediaserviceinterfaces.data.MediaItem?>(null)
     val live get() = request.live
     val canAdvance get() = !live || app.queue.any { it.videoId != id }
-    val title get() = request.title.ifBlank { plan?.info?.title.orEmpty().ifBlank { request.id } }
+    val title get() = (if (request.incognito) "無痕播放 · " else "") +
+        request.title.ifBlank { plan?.info?.title.orEmpty().ifBlank { request.id } }
     val publishedMs get() = if (live) 0L else (plan?.info as? BiliPlayback)?.publishedMs?.takeIf { it > 0 }
         ?: request.item?.takeIf { it.videoId == id }?.publishedDate ?: 0L
     val danmaku get() = settings.danmaku && Danmaku.supports(id)
@@ -92,7 +94,7 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
             val saved = if (request.handoff == null && !live && account == null && settings.localProgress) {
                 try {
                     withContext(Dispatchers.IO) {
-                        localEntry = GuestHistory.entry(id, source, request.item).apply {
+                        if (!request.incognito) localEntry = GuestHistory.entry(id, source, request.item).apply {
                             if (publishedMs > 0) put(if (BiliSeries.isEpisode(id)) "pub_time" else "pubdate", publishedMs / 1000)
                         }
                         GuestHistory.position(id, request.firstPartAlias)
@@ -135,7 +137,8 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
     private fun report(at: Double, final: Boolean) {
         val target = reporter
         val entry = localEntry
-        if (!hasPlayed || !at.isFinite() || account !== signIn.currentSession() || at < 2 || at == lastReport) return
+        if (request.incognito || !hasPlayed || !at.isFinite() || account !== signIn.currentSession() ||
+            at < 2 || at == lastReport) return
         if (account == null && (!settings.localProgress || entry == null)) return
         if (account != null && (!settings.reportProgress || target == null)) return
         if (!final && lastReport >= 0 && kotlin.math.abs(at - lastReport) < 20) return
