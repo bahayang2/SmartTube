@@ -175,12 +175,11 @@ private fun URI.parameter(key: String): String? {
 }
 
 internal fun URI.page(): Page? {
+    BiliLinks.channelId(this)?.let { return Page(Section.CHANNEL, it, "UP 主空間 · $it") }
     val route = path.trim('/')
     val number = Regex("[1-9][0-9]{0,17}")
     val last = route.substringAfterLast('/')
     return when (host.lowercase()) {
-        "space.bilibili.com" -> route.substringBefore('/').takeIf { number.matches(it) }
-            ?.let { Page(Section.CHANNEL, it, "UP 主空間 · $it") }
         "t.bilibili.com" -> if (route.isEmpty()) Page(Section.FEED) else null
         "search.bilibili.com" -> parameter("keyword")?.trim()?.takeIf { it.length in 1..150 }
             ?.let { Page(Section.SEARCH, it, "搜尋「$it」") }

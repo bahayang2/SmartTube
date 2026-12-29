@@ -36,6 +36,11 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
         if (MainUIData.instance(getContext()).isChannelSearchBarEnabled()) {
             addHeader(new ChannelHeaderCallback() {
                 @Override
+                public String getChannelId() {
+                    return mChannelPresenter.getChannelId();
+                }
+
+                @Override
                 public void onSearchSettingsClicked() {
                     mChannelPresenter.onSearchSettingsClicked();
                 }

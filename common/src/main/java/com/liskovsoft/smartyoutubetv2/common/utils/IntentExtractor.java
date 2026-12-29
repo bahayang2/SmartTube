@@ -48,10 +48,7 @@ public class IntentExtractor {
     }
 
     public static String extractChannelId(Intent intent) {
-        Uri uri = extractUri(intent);
-        if (uri == null || !"space.bilibili.com".equals(uri.getHost()) || uri.getPathSegments().isEmpty()) return null;
-        String mid = uri.getPathSegments().get(0);
-        return mid.matches("[0-9]+") ? mid : null;
+        return BiliLinks.channelId(extractLink(intent));
     }
 
     public static String extractPlaylistId(Intent intent) {

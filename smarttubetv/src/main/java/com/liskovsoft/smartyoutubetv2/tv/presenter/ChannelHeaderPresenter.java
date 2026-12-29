@@ -51,12 +51,14 @@ public class ChannelHeaderPresenter extends RowPresenter {
     private boolean mIsKeyboardFixEnabled;
     private Drawable mBadgeDrawable;
     private int mStatus;
-    private String mTitle;
+    private String mChannelId;
+    private String mQuery = "";
 
     public interface ChannelHeaderProvider {
         boolean onSearchChange(String newQuery);
         boolean onSearchSubmit(String query);
         void onSearchSettingsClicked();
+        default String getChannelId() { return null; }
         String getChannelTitle();
     }
 
@@ -158,6 +160,12 @@ public class ChannelHeaderPresenter extends RowPresenter {
         SpeechOrbView speechOrbView = searchBar.findViewById(R.id.lb_search_bar_speech_orb);
         SearchEditText searchTextEditor = searchBar.findViewById(R.id.lb_search_text_editor);
         SearchOrbView searchSettingsOrbView = searchBar.findViewById(R.id.search_settings_orb);
+        String channelId = provider.getChannelId();
+        if (!Helpers.equals(mChannelId, channelId)) {
+            mChannelId = channelId;
+            mQuery = "";
+        }
+        searchBar.setSearchQuery(mQuery);
         String channelName = provider.getChannelTitle();
         searchBar.setTitle(channelName != null ? channelName : context.getString(R.string.content_type_channel));
         switch (SearchData.instance(context).getSpeechRecognizerType()) {
@@ -177,7 +185,8 @@ public class ChannelHeaderPresenter extends RowPresenter {
         searchBar.setSearchBarListener(new SearchBar.SearchBarListener() {
             @Override
             public void onSearchQueryChange(String query) {
-                if (null != provider) {
+                if (Helpers.equals(mChannelId, channelId)) {
+                    mQuery = query;
                     retrieveResults(provider, query);
                 }
             }
@@ -214,10 +223,6 @@ public class ChannelHeaderPresenter extends RowPresenter {
 
         if (null != mBadgeDrawable) {
             setBadgeDrawable(searchBar, mBadgeDrawable);
-        }
-
-        if (null != mTitle) {
-            setTitle(searchBar, mTitle);
         }
     }
 
@@ -390,13 +395,6 @@ public class ChannelHeaderPresenter extends RowPresenter {
             Speech.getInstance().stopListening();
         } catch (IllegalArgumentException | NoSuchMethodError e) { // Speech service not registered/Android 4 (no such method)
             e.printStackTrace();
-        }
-    }
-
-    private void setTitle(SearchBar searchBar, String title) {
-        mTitle = title;
-        if (null != searchBar) {
-            searchBar.setTitle(title);
         }
     }
 

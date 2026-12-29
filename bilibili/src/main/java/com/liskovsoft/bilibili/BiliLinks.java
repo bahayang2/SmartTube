@@ -43,6 +43,16 @@ public final class BiliLinks {
         }
     }
 
+    public static String channelId(URI link) {
+        if (link == null || !("https".equals(link.getScheme()) || "http".equals(link.getScheme()))) return null;
+        String host = link.getRawAuthority();
+        if (!"space.bilibili.com".equals(host) && !"m.bilibili.com".equals(host)) return null;
+        String[] path = link.getRawPath().split("/", 4);
+        int index = "space.bilibili.com".equals(host) ? 1 : 2;
+        if (path.length <= index || (index == 2 && !"space".equals(path[1]))) return null;
+        return BiliItem.numeric(path[index]) ? path[index] : null;
+    }
+
     public static String expandShortLink(URI uri) throws IOException {
         if (!"b23.tv".equalsIgnoreCase(uri.getRawAuthority()) || !uri.getRawPath().matches("/[a-zA-Z0-9]{3,32}/?")) {
             throw new IllegalArgumentException("短連結格式有誤");

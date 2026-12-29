@@ -165,7 +165,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         if (mChannel != null && !channelId.equals(mChannel.channelId)) {
             mChannel = null;
         }
-        if (mChannel != null && mChannel.hasVideo() && mChannel.getAuthor() == null && channelId.matches("[1-9][0-9]{0,19}")) {
+        if ((mChannel == null || mChannel.hasVideo() && mChannel.getAuthor() == null) && channelId.matches("[1-9][0-9]{0,19}")) {
             mChannel = new Video();
             mChannel.channelId = channelId;
             mChannel.title = "UID " + channelId;

@@ -19,39 +19,55 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.channel.ChannelActivity;
 
 public final class PhoneChannelFragment extends PhoneFeedFragment implements ChannelView, ChannelUploadsView {
     private Runnable reload;
+    private String channelId;
 
     @Override public void onViewCreated(@NonNull View view, Bundle state) {
         super.onViewCreated(view, state);
-        Video channel;
         if (requireActivity() instanceof ChannelActivity) {
             ChannelPresenter source = ChannelPresenter.instance(requireContext());
             bind(source, this);
-            channel = source.getChannel();
             reload = source::refresh;
-            String mid = source.getChannelId();
-            if (mid != null && mid.matches("[1-9][0-9]{0,19}")) {
-                filter(source::onSearchSettingsClicked);
-                action.setContentDescription(getString(R.string.search_sorting));
-                if (MainUIData.instance(requireContext()).isChannelSearchBarEnabled()) {
-                    bindChannelSearch(view, source, channelTitle(channel));
-                }
-            } else {
-                action.setOnClickListener(v -> reload.run());
-            }
+            bindChannel(view, source);
         } else {
             ChannelUploadsPresenter source = ChannelUploadsPresenter.instance(requireContext());
             bind(source, this);
-            channel = source.getChannel();
+            showTitle(channelTitle(source.getChannel()));
             action.setOnClickListener(v -> source.refresh());
             reload = source::refresh;
         }
-        String name = channelTitle(channel);
+    }
+
+    @Override public void clear() {
+        super.clear();
+        if (requireActivity() instanceof ChannelActivity) {
+            ChannelPresenter source = ChannelPresenter.instance(requireContext());
+            if (!TextUtils.equals(channelId, source.getChannelId())) bindChannel(requireView(), source);
+        }
+    }
+
+    private void showTitle(String name) {
         title.setText(TextUtils.isEmpty(name) ? getString(R.string.content_type_video) : name);
     }
 
-    private void bindChannelSearch(View view, ChannelPresenter source, String name) {
-        view.findViewById(R.id.phone_channel_search).setVisibility(View.VISIBLE);
+    private void bindChannel(View view, ChannelPresenter source) {
+        channelId = source.getChannelId();
+        String name = channelTitle(source.getChannel());
+        showTitle(name);
+        boolean creator = channelId != null && channelId.matches("[1-9][0-9]{0,19}");
+        if (creator) {
+            filter(source::onSearchSettingsClicked);
+            action.setContentDescription(getString(R.string.search_sorting));
+        } else {
+            action.setImageResource(R.drawable.phone_refresh);
+            action.setContentDescription(getString(R.string.refresh_section));
+            action.setOnClickListener(v -> reload.run());
+        }
+        boolean searchable = creator && MainUIData.instance(requireContext()).isChannelSearchBarEnabled();
+        view.findViewById(R.id.phone_channel_search).setVisibility(searchable ? View.VISIBLE : View.GONE);
         EditText query = view.findViewById(R.id.phone_channel_query);
+        if (query.hasFocus()) closeKeyboard(query);
+        query.setText(null);
+        if (!searchable) return;
         String hint = TextUtils.isEmpty(name) ? getString(R.string.channel_search_bar) :
                 getString(R.string.lb_search_bar_hint_with_title, name);
         query.setHint(hint);
