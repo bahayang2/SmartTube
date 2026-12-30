@@ -8,7 +8,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -31,7 +31,7 @@ public final class BiliSearch {
     private final String query;
     private final int options;
     private final String kind;
-    private final long now = System.currentTimeMillis() / 1000;
+    private final ZonedDateTime now = ZonedDateTime.now();
 
     BiliSearch(String query, int options) {
         this.query = query == null ? "" : query.trim();
@@ -73,13 +73,14 @@ public final class BiliSearch {
         params.put("order", has(SORT_BY_UPLOAD_DATE) ? "pubdate" : has(SORT_BY_VIEW_COUNT) ? "click"
                 : has(SORT_BY_RATING) ? "scores" : "totalrank");
         if (has(DURATION_UNDER_4)) params.put("duration", "1");
-        LocalDate today = LocalDate.now();
+        LocalDate today = now.toLocalDate();
         LocalDate start = has(UPLOAD_DATE_TODAY) ? today : has(UPLOAD_DATE_THIS_WEEK) ? today.with(java.time.DayOfWeek.MONDAY)
                 : has(UPLOAD_DATE_THIS_MONTH) ? today.withDayOfMonth(1) : has(UPLOAD_DATE_THIS_YEAR) ? today.withDayOfYear(1) : null;
         if (start != null || has(UPLOAD_DATE_LAST_HOUR)) {
-            long since = start == null ? now - 3600 : start.atStartOfDay(ZoneId.systemDefault()).toEpochSecond();
+            long end = now.toEpochSecond();
+            long since = start == null ? end - 3600 : start.atStartOfDay(now.getZone()).toEpochSecond();
             params.put("pubtime_begin_s", String.valueOf(since));
-            params.put("pubtime_end_s", String.valueOf(now));
+            params.put("pubtime_end_s", String.valueOf(end));
         }
         return params;
     }
