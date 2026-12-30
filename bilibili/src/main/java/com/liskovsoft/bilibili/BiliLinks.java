@@ -3,7 +3,10 @@ package com.liskovsoft.bilibili;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URI;
+import java.net.URLDecoder;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -125,9 +128,38 @@ public final class BiliLinks {
             if (link == null || !"https".equals(link.getScheme()) || "b23.tv".equals(link.getHost())) {
                 throw new IllegalStateException("短連結目的地無效");
             }
-            return link.toString();
+            return playbackLink(uri, link);
         } finally {
             connection.disconnect();
         }
+    }
+
+    private static String playbackLink(URI source, URI target) throws IOException {
+        String url = target.toString();
+        if (source.getRawQuery() == null || !target.getHost().matches("(?:(?:www|m)\\.)?bilibili\\.com")) return url;
+        boolean video = target.getRawPath().matches("/video/(?:" + VIDEO_ID + ")/?");
+        if (!video && !target.getRawPath().matches("/bangumi/play/ep[1-9][0-9]{0,17}/?")) return url;
+
+        Set<String> keys = new HashSet<>();
+        if (target.getRawQuery() != null) {
+            for (String field : target.getRawQuery().split("&")) keys.add(field.split("=", 2)[0]);
+        }
+        // A redirect may already identify its part by either page number or CID.
+        boolean allowPart = video && !keys.contains("p") && !keys.contains("cid");
+        StringBuilder extra = new StringBuilder();
+        for (String field : source.getRawQuery().split("&")) {
+            String[] pair = field.split("=", 2);
+            if (pair.length != 2 || keys.contains(pair[0])) continue;
+            String key = pair[0];
+            String digits = "t".equals(key) ? "[0-9]{1,9}" : allowPart && "p".equals(key) ? "[1-9][0-9]{0,5}"
+                    : allowPart && "cid".equals(key) ? "[1-9][0-9]{0,17}" : null;
+            if (digits == null) continue;
+            String value = URLDecoder.decode(pair[1], "UTF-8");
+            if (!value.matches(digits)) continue;
+            keys.add(key);
+            extra.append(target.getRawQuery() == null && extra.length() == 0 ? '?' : '&').append(key).append('=').append(value);
+        }
+        int fragment = url.indexOf('#');
+        return fragment < 0 ? url + extra : url.substring(0, fragment) + extra + url.substring(fragment);
     }
 }
