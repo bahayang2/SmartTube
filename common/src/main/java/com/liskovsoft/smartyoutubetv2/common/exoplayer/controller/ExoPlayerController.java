@@ -311,9 +311,11 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     
     public void selectFormat(FormatItem formatItem) {
         if (formatItem != null && formatItem.getTrack() != null) {
-            FormatItem selectedFormatItem = getSelectedFormat(formatItem.getTrack().rendererIndex);
-            if (!formatItem.equals(selectedFormatItem)) {
-                mTrackSelectorManager.selectTrack(formatItem.getTrack());
+            MediaTrack track = formatItem.getTrack();
+            boolean selected = mTrackSelectorManager.isCurrentSubtitle(track)
+                    ? track.isSelected : formatItem.equals(getSelectedFormat(track.rendererIndex));
+            if (!selected) {
+                mTrackSelectorManager.selectTrack(track);
                 mEventListener.onTrackSelected(formatItem);
             }
         }

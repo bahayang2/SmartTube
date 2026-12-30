@@ -463,7 +463,21 @@ public class TrackSelectorManager implements TrackSelectorCallback {
         mIsMergedSource = mergedSource;
     }
 
+    public boolean isCurrentSubtitle(MediaTrack track) {
+        if (track.rendererIndex != RENDERER_INDEX_SUBTITLE) {
+            return false;
+        }
+        // Track IDs and indexes can be reused by the next video.
+        Renderer renderer = mRenderers[RENDERER_INDEX_SUBTITLE];
+        return renderer != null && renderer.sortedTracks != null &&
+                renderer.sortedTracks.stream().anyMatch(current -> current == track);
+    }
+
     private MediaTrack findBestMatch(MediaTrack originTrack) {
+        if (isCurrentSubtitle(originTrack)) {
+            return originTrack;
+        }
+
         Log.d(TAG, "findBestMatch: Starting: " + originTrack.format);
 
         Renderer renderer = mRenderers[originTrack.rendererIndex];

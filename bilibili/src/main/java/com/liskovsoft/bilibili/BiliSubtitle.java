@@ -43,6 +43,7 @@ final class BiliSubtitle implements MediaSubtitle {
 
     private static List<MediaSubtitle> convert(JSONArray rows, Function<String, String> download, HashSet<String> seen) {
         List<MediaSubtitle> result = new ArrayList<>();
+        HashSet<String> names = new HashSet<>();
         for (int i = 0; rows != null && i < rows.length(); i++) {
             JSONObject row = rows.optJSONObject(i);
             if (row == null) continue;
@@ -54,7 +55,12 @@ final class BiliSubtitle implements MediaSubtitle {
                 if (!seen.add(language + ":" + url)) continue;
                 JSONArray body = new JSONObject(download.apply(url)).optJSONArray("body");
                 String text = webVtt(body);
-                if (text != null) result.add(new BiliSubtitle(language, row.optString("lan_doc", language), i, text));
+                if (text == null) continue;
+                String title = row.optString("lan_doc", language).replaceAll("[\\x00-\\x1f\\ufffe\\uffff]", " ").trim();
+                if (title.isEmpty()) title = language;
+                String name = title;
+                for (int n = 2; !names.add(name); n++) name = title + " (" + n + ")";
+                result.add(new BiliSubtitle(language, name, i, text));
             } catch (JSONException | IllegalStateException | IllegalArgumentException unavailable) {
                 // Expired, unsupported or malformed captions must not block the other tracks.
             }

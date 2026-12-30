@@ -121,6 +121,8 @@ final class BiliDashFormat implements MediaFormat {
         for (MediaSubtitle sub : subtitles) {
             xml.append("<AdaptationSet id=\"").append(id++).append("\" mimeType=\"text/vtt\" lang=\"")
                     .append(sub.getLanguageCode()).append("\"><Role schemeIdUri=\"urn:mpeg:dash:role:2011\" value=\"subtitle\"/>")
+                    .append("<Label>").append(sub.getName().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+                    .append("</Label>")
                     .append("<Representation id=\"").append(sub.getVssId()).append("\" bandwidth=\"256\"><BaseURL>")
                     .append(sub.getBaseUrl()).append("</BaseURL></Representation></AdaptationSet>");
         }

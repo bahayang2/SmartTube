@@ -57,7 +57,7 @@ public class TrackSelectorUtil {
             trackName = joinWithSeparator(joinWithSeparator(joinWithSeparator(joinWithSeparator(joinWithSeparator(joinWithSeparator(buildLanguageString(format),
                     buildAudioPropertyString(format)), buildBitrateString(format)), extractCodec(format)), buildChannels(format)), buildDrcMark(format)), buildVbMark(format));
         } else if (MimeTypes.isText(format.sampleMimeType)) {
-            trackName = buildLanguageString(format);
+            trackName = TextUtils.isEmpty(format.label) ? buildLanguageString(format) : format.label;
         } else {
             trackName = joinWithSeparator(joinWithSeparator(buildLanguageString(format), buildBitrateString(format)), extractCodec(format));
         }
