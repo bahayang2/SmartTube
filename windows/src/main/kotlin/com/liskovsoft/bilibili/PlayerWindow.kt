@@ -21,6 +21,11 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.*
+import com.sun.jna.Native
+import com.sun.jna.platform.win32.User32
+import com.sun.jna.platform.win32.WinDef.HWND
+import com.sun.jna.platform.win32.WinDef.RECT
+import com.sun.jna.platform.win32.WinUser.*
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -32,6 +37,30 @@ import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 
 private enum class ViewMode { NORMAL, THEATER, FULLSCREEN, MINI }
+
+// AWT's exclusive fullscreen minimizes on deactivation. Keep the same window and mpv canvas.
+private fun java.awt.Window.enterBorderlessFullscreen(): (() -> Unit)? {
+    val user = User32.INSTANCE
+    val hwnd = HWND(Native.getWindowPointer(this))
+    val monitor = MONITORINFO()
+    val original = RECT()
+    if (!user.GetMonitorInfo(user.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), monitor).booleanValue() ||
+        !user.GetWindowRect(hwnd, original)) return null
+
+    fun resize(rect: RECT) = user.SetWindowPos(hwnd, null, rect.left, rect.top,
+        rect.right - rect.left, rect.bottom - rect.top, SWP_FRAMECHANGED or SWP_NOACTIVATE or SWP_NOZORDER)
+
+    val style = user.GetWindowLong(hwnd, GWL_STYLE)
+    if (style == 0 || user.SetWindowLong(hwnd, GWL_STYLE, style and (WS_CAPTION or WS_THICKFRAME).inv()) == 0) return null
+    fun restore() {
+        if (!isDisplayable) return
+        user.SetWindowLong(hwnd, GWL_STYLE, style)
+        resize(original)
+    }
+    if (resize(monitor.rcMonitor)) return ::restore
+    restore()
+    return null
+}
 
 internal fun seekDigit(key: Key): Int? = when (key) {
     Key.Zero, Key.NumPad0 -> 0
@@ -74,11 +103,6 @@ internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSessi
             if (savedPlacement == WindowPlacement.Floating) normalBounds = frame?.bounds
         }
         mode = next
-        state.placement = when (next) {
-            ViewMode.FULLSCREEN -> WindowPlacement.Fullscreen
-            ViewMode.MINI -> WindowPlacement.Floating
-            else -> savedPlacement
-        }
         interact()
     }
     fun close() {
@@ -120,17 +144,21 @@ internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSessi
             frame = window
             onDispose { frame = null }
         }
-        LaunchedEffect(mode, dialogOpen) {
-            if (mode == ViewMode.FULLSCREEN) {
-                state.placement = if (dialogOpen) WindowPlacement.Floating else WindowPlacement.Fullscreen
-                interact()
+        if (mode == ViewMode.FULLSCREEN) {
+            DisposableEffect(window) {
+                val restore = window.enterBorderlessFullscreen()
+                if (restore == null) {
+                    mode = ViewMode.NORMAL
+                    session.message = "無法切換至全螢幕"
+                }
+                onDispose { restore?.invoke() }
             }
         }
         LaunchedEffect(mode) {
             val target = mode
             window.minimumSize = if (target == ViewMode.MINI) Dimension(340, 220) else Dimension(740, 470)
-            // Windows restores the pre-fullscreen window asynchronously, including a previous mini window.
             if (target != ViewMode.FULLSCREEN) {
+                window.placement = if (target == ViewMode.MINI) WindowPlacement.Floating else savedPlacement
                 delay(180)
                 if (target == ViewMode.MINI) {
                     state.size = DpSize(462.dp, 318.dp)
@@ -180,8 +208,8 @@ internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSessi
                 while (!canvas.isDisplayable || canvas.width == 0) delay(25)
                 session.attached.complete(canvas)
             }
-            LaunchedEffect(session, mode, session.paused, session.buffering) {
-                if ((mode == ViewMode.FULLSCREEN || mode == ViewMode.MINI) && !session.paused && !session.buffering) {
+            LaunchedEffect(session, mode, session.paused, session.buffering, dialogOpen) {
+                if ((mode == ViewMode.FULLSCREEN || mode == ViewMode.MINI) && !session.paused && !session.buffering && !dialogOpen) {
                     visible = true
                     touched.longValue = System.nanoTime()
                     while (true) {
