@@ -42,6 +42,7 @@ import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
 import okhttp3.OkHttpClient;
@@ -54,6 +55,7 @@ public class ExoMediaSourceFactory {
     private static final String USER_AGENT = BiliHttp.USER_AGENT;
     @SuppressLint("StaticFieldLeak")
     private static final DefaultBandwidthMeter BANDWIDTH_METER = new DefaultBandwidthMeter();
+    private static final Executor CRONET_CALLBACKS = Executors.newSingleThreadExecutor();
     private final Context mContext;
     private static final Uri DASH_MANIFEST_URI = Uri.parse("https://example.com/test.mpd");
     private static final String DASH_MANIFEST_EXTENSION = "mpd";
@@ -234,7 +236,7 @@ public class ExoMediaSourceFactory {
         fallback.getDefaultRequestProperties().set("Referer", "https://www.bilibili.com/");
         CronetDataSourceFactory factory = new CronetDataSourceFactory(
                 new CronetEngineWrapper(CronetManager.getEngine(mContext)),
-                Executors.newSingleThreadExecutor(),
+                CRONET_CALLBACKS,
                 null,
                 bandwidthMeter,
                 (int) OkHttpManager.getConnectTimeoutMs(),
