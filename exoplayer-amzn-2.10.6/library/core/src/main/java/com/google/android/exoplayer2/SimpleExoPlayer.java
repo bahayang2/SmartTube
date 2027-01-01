@@ -1017,15 +1017,37 @@ public class SimpleExoPlayer extends BasePlayer
 
   @Override
   public void release() {
+    release(false);
+  }
+
+  /** Detaches the UI immediately and lets the playback thread finish releasing the codecs. */
+  public void releaseAsync() {
+    release(true);
+  }
+
+  private void release(boolean async) {
     verifyApplicationThread();
     audioFocusManager.handleStop();
-    player.release();
     removeSurfaceCallbacks();
-    if (surface != null) {
-      if (ownsSurface) {
-        surface.release();
+    Surface ownedSurface = ownsSurface ? surface : null;
+    surface = null;
+    if (async) {
+      videoListeners.clear();
+      audioListeners.clear();
+      videoDebugListeners.clear();
+      audioDebugListeners.clear();
+      textOutputs.clear();
+      metadataOutputs.clear();
+      player.release(() -> {
+        if (ownedSurface != null) {
+          ownedSurface.release();
+        }
+      });
+    } else {
+      player.release();
+      if (ownedSurface != null) {
+        ownedSurface.release();
       }
-      surface = null;
     }
     if (mediaSource != null) {
       mediaSource.removeEventListener(analyticsCollector);

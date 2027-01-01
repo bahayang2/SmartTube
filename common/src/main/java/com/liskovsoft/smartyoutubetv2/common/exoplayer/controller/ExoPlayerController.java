@@ -258,8 +258,12 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     public void release() {
         mTrackSelectorManager.release();
         mMediaSourceFactory.release();
-        releasePlayer();
+        SimpleExoPlayer player = mPlayer;
+        mPlayer = null;
         mPlayerView = null;
+        if (player != null) {
+            player.releaseAsync();
+        }
         // Don't destroy it (needed inside the bridge)!
         //mEventListener = null;
     }
@@ -546,23 +550,5 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         }
 
         return false;
-    }
-
-    private void releasePlayer() {
-
-        if (mPlayer == null) {
-            return;
-        }
-
-        try {
-            mPlayer.removeListener(this);
-            mPlayer.stop(true); // Cause input lags due to high cpu load?
-            mPlayer.clearVideoSurface();
-            mPlayer.release();
-        } catch (ArrayIndexOutOfBoundsException e) { // thrown on stop()
-            e.printStackTrace();
-        } finally {
-            mPlayer = null;
-        }
     }
 }

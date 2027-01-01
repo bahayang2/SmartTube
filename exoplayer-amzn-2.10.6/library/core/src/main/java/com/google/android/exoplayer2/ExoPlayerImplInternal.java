@@ -241,11 +241,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
     }
   }
 
-  public synchronized void release() {
+  public synchronized void release(@Nullable Runnable onReleased) {
     if (released) {
       return;
     }
-    handler.sendEmptyMessage(MSG_RELEASE);
+    handler.obtainMessage(MSG_RELEASE, onReleased).sendToTarget();
+    if (onReleased != null) {
+      return;
+    }
     boolean wasInterrupted = false;
     while (!released) {
       try {
@@ -366,7 +369,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
           sendMessageToTargetThread((PlayerMessage) msg.obj);
           break;
         case MSG_RELEASE:
-          releaseInternal();
+          releaseInternal((Runnable) msg.obj);
           // Return immediately to not send playback info updates after release.
           return true;
         default:
@@ -822,18 +825,26 @@ import java.util.concurrent.atomic.AtomicBoolean;
     setState(Player.STATE_IDLE);
   }
 
-  private void releaseInternal() {
-    resetInternal(
-        /* resetRenderers= */ true,
-        /* releaseMediaSource= */ true,
-        /* resetPosition= */ true,
-        /* resetState= */ true);
-    loadControl.onReleased();
-    setState(Player.STATE_IDLE);
-    internalPlaybackThread.quit();
-    synchronized (this) {
-      released = true;
-      notifyAll();
+  private void releaseInternal(@Nullable Runnable onReleased) {
+    try {
+      resetInternal(
+          /* resetRenderers= */ true,
+          /* releaseMediaSource= */ true,
+          /* resetPosition= */ true,
+          /* resetState= */ true);
+      loadControl.onReleased();
+      setState(Player.STATE_IDLE);
+    } catch (RuntimeException e) {
+      Log.e(TAG, "Release failed.", e);
+    } finally {
+      internalPlaybackThread.quit();
+      synchronized (this) {
+        released = true;
+        notifyAll();
+      }
+      if (onReleased != null) {
+        onReleased.run();
+      }
     }
   }
 

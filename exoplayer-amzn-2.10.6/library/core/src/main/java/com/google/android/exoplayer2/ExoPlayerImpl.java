@@ -71,6 +71,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
   private boolean hasPendingPrepare;
   private boolean hasPendingSeek;
   private boolean foregroundMode;
+  private boolean released;
   private PlaybackParameters playbackParameters;
   private SeekParameters seekParameters;
   private @Nullable ExoPlaybackException playbackError;
@@ -422,11 +423,23 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
   @Override
   public void release() {
+    release(null);
+  }
+
+  /* package */ void release(@Nullable Runnable onReleased) {
+    if (released) {
+      return;
+    }
+    released = true;
     Log.i(TAG, "Release " + Integer.toHexString(System.identityHashCode(this)) + " ["
         + ExoPlayerLibraryInfo.VERSION_SLASHY + "] [" + Util.DEVICE_DEBUG_INFO + "] ["
         + ExoPlayerLibraryInfo.registeredModules() + "]");
     mediaSource = null;
-    internalPlayer.release();
+    for (ListenerHolder holder : listeners) {
+      holder.release();
+    }
+    listeners.clear();
+    internalPlayer.release(onReleased);
     eventHandler.removeCallbacksAndMessages(null);
     playbackInfo =
         getResetPlaybackInfo(
@@ -622,6 +635,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
   // Not private so it can be called from an inner class without going through a thunk method.
   /* package */ void handleEvent(Message msg) {
+    if (released) {
+      return;
+    }
     switch (msg.what) {
       case ExoPlayerImplInternal.MSG_PLAYBACK_INFO_CHANGED:
         handlePlaybackInfo(
