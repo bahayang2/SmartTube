@@ -21,6 +21,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService;
 import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -315,7 +316,9 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         if (header != null) next.add(header);
         for (VideoGroup group : groups) {
             if (group.isEmpty()) continue;
-            if (!TextUtils.isEmpty(group.getTitle())) next.add(group.getTitle());
+            boolean sameAsTab = group.getSection() instanceof SidebarService.SearchSection
+                    && TextUtils.equals(group.getTitle(), group.getSection().getTitle());
+            if (!sameAsTab && !TextUtils.isEmpty(group.getTitle())) next.add(group.getTitle());
             int first = firstSuggestion != null && firstSuggestion.getGroup() == group ? group.indexOf(firstSuggestion) : -1;
             if (first > 0) {
                 next.add(first);

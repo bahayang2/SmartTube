@@ -146,9 +146,18 @@ private fun MainScreen(app: AppState, searchFocus: FocusRequester) {
     }
 }
 
-private val navigation = listOf(Section.HOME, Section.POPULAR, Section.REGIONS, Section.RANKS, Section.SERIES,
-    Section.LIVE, Section.SHORTS, Section.ARTICLES, Section.FEED, Section.POSTS, Section.FOLLOWING,
-    Section.SAVED, Section.LATER, Section.HISTORY, Section.QUEUE, Section.UPLOADS, Section.INBOX, Section.SERVICES)
+private val discover = listOf(Section.HOME, Section.POPULAR, Section.REGIONS, Section.RANKS)
+private val channels = listOf(Section.SERIES, Section.LIVE, Section.SHORTS, Section.ARTICLES, Section.SERVICES)
+private val library = listOf(Section.FEED, Section.POSTS, Section.FOLLOWING, Section.SAVED, Section.LATER,
+    Section.HISTORY, Section.QUEUE, Section.UPLOADS, Section.INBOX)
+
+@Composable
+private fun SidebarHeading(title: String, compact: Boolean, large: Boolean) {
+    Box(Modifier.fillMaxWidth().padding(start = if (compact) 0.dp else 15.dp, top = 10.dp, bottom = 3.dp),
+        contentAlignment = if (compact) Alignment.Center else Alignment.CenterStart) {
+        Text(title, color = palette.focus, fontSize = if (large) 16.sp else 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
 
 @Composable
 private fun Sidebar(app: AppState, compact: Boolean) {
@@ -168,23 +177,23 @@ private fun Sidebar(app: AppState, compact: Boolean) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                navigation.forEach { section ->
-                    if (section == Section.SERIES) {
-                        app.shortcuts.queries.forEach { query ->
-                            key(query) { NavItem(app, Page(Section.SEARCH, query, query), compact, scroll) }
-                        }
+                SidebarHeading("探索", compact, large)
+                discover.forEach { NavItem(app, Page(it), compact, scroll) }
+                if (app.shortcuts.queries.isNotEmpty()) {
+                    SidebarHeading("自訂搜尋", compact, large)
+                    app.shortcuts.queries.forEach { query ->
+                        key(query) { NavItem(app, Page(Section.SEARCH, query, query), compact, scroll) }
                     }
-                    if (section == Section.FEED) {
-                        HorizontalDivider(Modifier.padding(vertical = 10.dp, horizontal = 8.dp), color = palette.muted.copy(alpha = 0.16f))
-                        if (!compact) Text("我的空間", Modifier.padding(start = 15.dp, bottom = 5.dp),
-                            color = palette.muted, fontSize = if (large) 16.sp else 12.sp, fontWeight = FontWeight.Medium)
-                    }
-                    NavItem(app, Page(section), compact, scroll)
                 }
+                SidebarHeading("主題與服務", compact, large)
+                channels.forEach { NavItem(app, Page(it), compact, scroll) }
+                SidebarHeading("我的內容", compact, large)
+                library.forEach { NavItem(app, Page(it), compact, scroll) }
             }
             VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(5.dp))
         }
-        HorizontalDivider(Modifier.padding(vertical = 10.dp, horizontal = 8.dp), color = palette.muted.copy(alpha = 0.16f))
+        HorizontalDivider(Modifier.padding(horizontal = 8.dp), color = palette.muted.copy(alpha = 0.16f))
+        SidebarHeading("系統", compact, large)
         NavItem(app, shortcutManager, compact)
         NavItem(app, Page(Section.SETTINGS), compact)
         Spacer(Modifier.height(15.dp))
@@ -201,7 +210,7 @@ private fun NavItem(app: AppState, page: Page, compact: Boolean, scroll: ScrollS
         else -> active.section == page.section
     }
     val icon = if (page == shortcutManager) Section.SEARCH.icon else page.section.icon
-    val label = if (compact && page == shortcutManager) "自訂搜尋" else page.title
+    val label = if (compact && page == shortcutManager) "管理搜尋" else page.title
     val tint = if (current) palette.focus else palette.muted
     val reveal = if (current && scroll != null) {
         val requester = remember { BringIntoViewRequester() }

@@ -33,10 +33,10 @@ import java.util.List;
 import static com.liskovsoft.smartyoutubetv2.tv.ui.phone.PhoneFeedAdapter.dp;
 
 public final class PhoneBrowseFragment extends PhoneFeedFragment implements BrowseView {
-    private static final int HOME = 0, FOLLOWING = 1, LIBRARY = 2, SETTINGS = 3;
-    private static final int[] LABELS = {R.string.header_home, R.string.phone_following,
+    private static final int HOME = 0, SEARCHES = 1, FOLLOWING = 2, LIBRARY = 3, SETTINGS = 4;
+    private static final int[] LABELS = {R.string.header_home, R.string.shortcut_group, R.string.phone_following,
             R.string.phone_library, R.string.header_settings};
-    private static final int[] ICONS = {R.drawable.phone_home, R.drawable.phone_following,
+    private static final int[] ICONS = {R.drawable.phone_home, R.drawable.phone_search, R.drawable.phone_following,
             R.drawable.phone_library, R.drawable.phone_settings};
     private final List<BrowseSection> sections = new ArrayList<>();
     private BrowsePresenter presenter;
@@ -66,6 +66,10 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
         bind(presenter, this);
     }
 
+    static int destination(BrowseSection section) {
+        return section instanceof SidebarService.SearchSection ? SEARCHES : destination(section.getId());
+    }
+
     static int destination(int id) {
         switch (id) {
             case MediaGroup.TYPE_SUBSCRIPTIONS:
@@ -78,6 +82,7 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
             case MediaGroup.TYPE_BLOCKED_CHANNELS:
                 return LIBRARY;
             case MediaGroup.TYPE_SETTINGS:
+            case SidebarService.MANAGE_SEARCH:
                 return SETTINGS;
             default:
                 return HOME;
@@ -88,9 +93,10 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
         BrowseSection first = null;
         for (BrowseSection section : sections) {
             int id = section.getId();
-            if (destination(id) != destination) continue;
+            if (destination(section) != destination) continue;
             if (first == null) first = section;
-            if (id == MediaGroup.TYPE_HOME || id == MediaGroup.TYPE_HISTORY || id == MediaGroup.TYPE_SUBSCRIPTIONS) return section;
+            if (id == MediaGroup.TYPE_HOME || id == MediaGroup.TYPE_HISTORY || id == MediaGroup.TYPE_SUBSCRIPTIONS
+                    || id == MediaGroup.TYPE_SETTINGS) return section;
         }
         return first;
     }
@@ -119,7 +125,7 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
         if (selected == null) return;
         Configuration config = getResources().getConfiguration();
         boolean wide = config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.screenWidthDp >= 540;
-        int current = destination(selected.getId());
+        int current = destination(selected);
         boolean hasMenu = selected.getType() != BrowseSection.TYPE_ERROR &&
                 selected.getId() != SidebarService.MANAGE_SEARCH && !(selected instanceof SidebarService.SearchSection);
         sectionMenu.setVisibility(hasMenu ? View.VISIBLE : View.GONE);
@@ -151,7 +157,7 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
         title.setVisibility(wide && nav.getChildCount() > 1 ? View.GONE : View.VISIBLE);
         nav.setVisibility(nav.getChildCount() > 1 ? View.VISIBLE : View.GONE);
         for (BrowseSection section : sections) {
-            if (destination(section.getId()) != current) continue;
+            if (destination(section) != current) continue;
             boolean active = section == selected;
             TextView tab = button(section, active);
             tab.setText(section.getTitle());
@@ -169,7 +175,7 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
             }
             tabs.addView(tab);
         }
-        tabScroll.setVisibility(tabs.getChildCount() > 1 ? View.VISIBLE : View.GONE);
+        tabScroll.setVisibility(current == SEARCHES || tabs.getChildCount() > 1 ? View.VISIBLE : View.GONE);
     }
 
     private TextView button(BrowseSection section, boolean active) {
