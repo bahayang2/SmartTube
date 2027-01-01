@@ -155,7 +155,14 @@ internal class AppState {
         get() = searchField.text.toString()
         set(value) { searchField.setTextAndPlaceCursorAtEnd(value) }
     var overlay by mutableStateOf<Overlay?>(null)
-    var playing by mutableStateOf<PlayRequest?>(null)
+    private val played = ArrayDeque<PlayRequest>()
+    private var currentRequest by mutableStateOf<PlayRequest?>(null)
+    var playing: PlayRequest?
+        get() = currentRequest
+        set(value) {
+            if (value == null) played.clear()
+            currentRequest = value
+        }
     var account by mutableStateOf<Account?>(signIn.selectedAccount, referentialEqualityPolicy())
     var accountEpoch by mutableIntStateOf(0)
     var shortcuts by mutableStateOf(settings.shortcuts(signIn.mid()))
@@ -481,9 +488,25 @@ internal class AppState {
         resolvingLink?.cancel()
         overlay = null
         val guestHistoryPaused = !settings.localProgress && !signIn.isSigned
-        playing = if ((playing?.incognito == true || guestHistoryPaused) && !request.incognito && request.handoff == null) {
+        val current = playing
+        val next = if ((current?.incognito == true || guestHistoryPaused) && !request.incognito && request.handoff == null) {
             request.copy(incognito = true)
         } else request
+        if (current == null || current.handoff != null || next.handoff != null || current.incognito != next.incognito) {
+            played.clear()
+        } else if ((current.id != next.id || current.part != next.part) && !current.matches(next.queueId)) {
+            if (played.size >= 50) played.removeFirst()
+            played.addLast(current)
+        }
+        playing = next
+    }
+
+    fun previous(request: PlayRequest) {
+        if (playing !== request) return
+        val previous = played.removeLastOrNull() ?: return notify("沒有上一部影片")
+        resolvingLink?.cancel()
+        overlay = null
+        playing = previous.copy(resume = null, attempt = 0)
     }
 
     fun queuedItem(id: String): MediaItem? {

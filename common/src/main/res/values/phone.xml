@@ -13,6 +13,12 @@
     <string name="phone_rewind">Go back 10 seconds</string>
     <string name="phone_forward">Go forward 10 seconds</string>
     <string name="phone_seek">Playback position</string>
+    <string name="phone_brightness">Brightness %1$d%%</string>
+    <string name="phone_seek_unavailable">Seeking unavailable</string>
+    <string name="phone_swipe_more">Keep swiping · %1$s</string>
+    <string name="phone_swipe_release">Release · %1$s</string>
+    <string name="phone_no_previous">No previous video</string>
+    <string name="phone_no_next">No next video</string>
     <string name="phone_qr_hint">Use the Bilibili app on another device to scan this code and confirm sign-in.</string>
     <string name="phone_qr_refresh">Refresh QR code</string>
     <string name="phone_qr_failed">Could not display the QR code. Please try again.</string>

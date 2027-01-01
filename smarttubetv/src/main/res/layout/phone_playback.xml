@@ -60,6 +60,12 @@
                     android:src="@drawable/phone_expand" android:contentDescription="@string/phone_fullscreen" />
             </LinearLayout>
         </LinearLayout>
+        <TextView android:id="@+id/phone_gesture_feedback" style="@style/PhoneTime"
+            android:layout_gravity="center" android:translationY="-64dp"
+            android:layout_marginHorizontal="24dp" android:gravity="center"
+            android:background="@drawable/phone_badge" android:textSize="17sp"
+            android:paddingHorizontal="18dp" android:paddingVertical="10dp"
+            android:visibility="gone" />
     </FrameLayout>
 
     <androidx.recyclerview.widget.RecyclerView android:id="@+id/phone_suggestions"

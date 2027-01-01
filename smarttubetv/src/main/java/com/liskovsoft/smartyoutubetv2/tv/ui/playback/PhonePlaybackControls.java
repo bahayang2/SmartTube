@@ -3,9 +3,12 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.playback;
 import android.app.AlertDialog;
 import android.content.pm.ActivityInfo;
 import android.graphics.drawable.Drawable;
+import android.media.AudioManager;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -20,16 +23,22 @@ import androidx.leanback.widget.PlaybackControlsRow;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.bilibili.ServiceHelper;
+import com.liskovsoft.sharedutils.helpers.MessageHelpers;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SuggestionsController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
+import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.phone.PhoneFeedAdapter;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PhonePlayerTouchView.Swipe;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.VideoPlayerGlue;
 
 import java.util.ArrayList;
 import java.util.List;
 
-final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
+final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener, PhonePlayerTouchView.SwipeListener {
+    private static final float VIDEO_THRESHOLD = 0.2f;
     final PhoneFeedAdapter suggestions;
     private final PlaybackActivity activity;
     private final PlaybackFragment player;
@@ -37,6 +46,14 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
     private final LinearLayout root;
     private final View stage, controls, playingHeader;
     private final PhonePlayerTouchView touch;
+    private final TextView feedback;
+    private final AudioManager audio;
+    private float savedBrightness = Float.NaN, initialBrightness, brightness;
+    private int initialVolume, volumeSteps, lastVolume;
+    private boolean playerVolume;
+    private long initialPosition, previewPosition;
+    private Video swipeVideo;
+    private float videoDistance;
     private final RecyclerView details;
     private final LinearLayout actions;
     private final ImageButton play, full;
@@ -47,6 +64,7 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
     private boolean seeking, fullscreen, sidePanel;
     private AlertDialog menu;
     private final Runnable refreshActions = this::updateActions;
+    private final Runnable hideFeedback;
 
     PhonePlaybackControls(PlaybackFragment player, PlaybackPresenter presenter) {
         this.player = player;
@@ -60,6 +78,9 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
                 presenter::onSuggestionItemClicked, presenter::onSuggestionItemLongClicked, presenter::onScrollEnd);
         View header = suggestions.inflateHeader(details, R.layout.phone_video_details);
         touch = root.findViewById(R.id.phone_touch);
+        feedback = root.findViewById(R.id.phone_gesture_feedback);
+        hideFeedback = () -> feedback.setVisibility(View.GONE);
+        audio = activity.getSystemService(AudioManager.class);
         actions = header.findViewById(R.id.phone_actions);
         play = root.findViewById(R.id.phone_play);
         full = root.findViewById(R.id.phone_full);
@@ -105,6 +126,7 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
 
     void bind(VideoPlayerGlue glue) {
         this.glue = glue;
+        updateSwipes();
         root.removeCallbacks(refreshActions);
         if (glue == null) {
             if (menu != null) menu.dismiss();
@@ -123,6 +145,7 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
         if (!landscape && !pip) sidePanel = false;
         boolean beside = sidePanel && !pip;
         fullscreen = landscape && !beside;
+        updateSwipes();
         int match = ViewGroup.LayoutParams.MATCH_PARENT;
         int width = beside ? root.getWidth() * 3 / 5 : match;
         int height = landscape || pip ? match : root.getWidth() * 9 / 16;
@@ -149,6 +172,124 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener {
         }
         resize();
         return true;
+    }
+
+    private void updateSwipes() {
+        boolean enabled = fullscreen && glue != null && !activity.isInPipMode() && !activity.isInMultiWindowMode();
+        touch.setSwipeListener(enabled ? this : null);
+        if (!enabled) {
+            feedback.removeCallbacks(hideFeedback);
+            hideFeedback.run();
+        }
+        if (!enabled && !Float.isNaN(savedBrightness)) {
+            setBrightness(savedBrightness);
+            savedBrightness = Float.NaN;
+        }
+    }
+
+    private void setBrightness(float value) {
+        WindowManager.LayoutParams params = activity.getWindow().getAttributes();
+        params.screenBrightness = value;
+        activity.getWindow().setAttributes(params);
+    }
+
+    @Override public void onSwipeStart(Swipe swipe) {
+        feedback.removeCallbacks(hideFeedback);
+        swipeVideo = player.getVideo();
+        if (swipe == Swipe.BRIGHTNESS) {
+            initialBrightness = activity.getWindow().getAttributes().screenBrightness;
+            if (Float.isNaN(savedBrightness)) savedBrightness = initialBrightness;
+            brightness = initialBrightness >= 0 ? initialBrightness :
+                    Settings.System.getInt(activity.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128) / 255f;
+        } else if (swipe == Swipe.VOLUME) {
+            volumeSteps = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            playerVolume = audio.isVolumeFixed() || volumeSteps <= 0;
+            if (playerVolume) volumeSteps = 100;
+            initialVolume = playerVolume ? Math.round(player.getVolume() * volumeSteps)
+                    : audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            lastVolume = -1;
+        } else if (swipe == Swipe.SEEK) {
+            initialPosition = Math.max(0, player.getPositionMs());
+        }
+        feedback.setVisibility(View.VISIBLE);
+    }
+
+    @Override public void onSwipe(Swipe swipe, float distance) {
+        switch (swipe) {
+            case BRIGHTNESS:
+                float level = Math.max(0.05f, Math.min(1f, brightness + distance));
+                setBrightness(level);
+                feedback.setText(activity.getString(R.string.phone_brightness, Math.round(level * 100)));
+                break;
+            case VOLUME:
+                setMediaVolume(Math.max(0, Math.min(volumeSteps, initialVolume + Math.round(volumeSteps * distance))));
+                break;
+            case SEEK:
+                long total = player.getDurationMs();
+                if (total <= 0 || glue.isSeekBlocked()) {
+                    previewPosition = -1;
+                    feedback.setText(R.string.phone_seek_unavailable);
+                    break;
+                }
+                previewPosition = Math.max(0, Math.min(total, initialPosition + Math.round(distance * Math.min(total, 120_000))));
+                long delta = previewPosition - initialPosition;
+                feedback.setText(String.format(java.util.Locale.ROOT, "%s / %s  (%+d s)",
+                        ServiceHelper.millisToTimeText(previewPosition), ServiceHelper.millisToTimeText(total), delta / 1000));
+                break;
+            case VIDEO:
+                videoDistance = distance;
+                int hint = Math.abs(distance) >= VIDEO_THRESHOLD ? R.string.phone_swipe_release : R.string.phone_swipe_more;
+                int action = isNextVideoSwipe(distance) ? R.string.action_next : R.string.action_previous;
+                feedback.setText(activity.getString(hint, activity.getString(action)));
+                break;
+        }
+    }
+
+    private void setMediaVolume(int value) {
+        if (lastVolume == value) return;
+        lastVolume = value;
+        try {
+            if (playerVolume) {
+                player.setVolume(value / (float) volumeSteps);
+            } else {
+                int stream = AudioManager.STREAM_MUSIC;
+                if (audio.getStreamVolume(stream) != value) audio.setStreamVolume(stream, value, 0);
+                value = audio.getStreamVolume(stream);
+            }
+            feedback.setText(activity.getString(R.string.volume, String.valueOf(Math.round(100f * value / volumeSteps))));
+        } catch (SecurityException denied) {
+            feedback.setText(R.string.not_supported_by_device);
+        }
+    }
+
+    @Override public void onSwipeEnd(Swipe swipe, boolean commit) {
+        if (commit && (swipe == Swipe.BRIGHTNESS || swipe == Swipe.VOLUME)) feedback.postDelayed(hideFeedback, 650);
+        else hideFeedback.run();
+        if (!commit) {
+            if (swipe == Swipe.BRIGHTNESS) setBrightness(initialBrightness);
+            if (swipe == Swipe.VOLUME) setMediaVolume(initialVolume);
+        } else if (swipeVideo != null && swipeVideo == player.getVideo()) {
+            if (swipe == Swipe.SEEK && previewPosition >= 0 && previewPosition != initialPosition) seekTo(previewPosition);
+            if (swipe == Swipe.VIDEO && Math.abs(videoDistance) >= VIDEO_THRESHOLD) switchVideo(isNextVideoSwipe(videoDistance));
+        }
+        swipeVideo = null;
+    }
+
+    static boolean isNextVideoSwipe(float distance) {
+        return distance < 0;
+    }
+
+    private void switchVideo(boolean next) {
+        SuggestionsController items = presenter.getController(SuggestionsController.class);
+        if (next) {
+            if (swipeVideo.isSynced && !swipeVideo.isLive && !GeneralData.instance(activity).isChildModeEnabled()
+                    && items.getNext() == null) MessageHelpers.showMessage(activity, R.string.phone_no_next);
+            else player.skipToNext();
+        } else {
+            Video previous = items.getPrevious();
+            if (previous == null) MessageHelpers.showMessage(activity, R.string.phone_no_previous);
+            else presenter.onSuggestionItemClicked(previous);
+        }
     }
 
     void setTitle(CharSequence text) {

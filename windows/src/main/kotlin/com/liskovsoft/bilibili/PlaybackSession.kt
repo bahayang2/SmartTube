@@ -57,6 +57,8 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
     var buffering by mutableStateOf(true)
     var paused by mutableStateOf(false)
     var muted by mutableStateOf(false)
+    var brightness = 0
+        private set
     var audioUnavailable by mutableStateOf(false)
         private set
     var ready by mutableStateOf(false)
@@ -297,6 +299,21 @@ internal class PlaybackSession(val app: AppState, val request: PlayRequest) {
         val target = seconds.coerceIn(0.0, (length - 0.1).coerceAtLeast(0.0))
         pendingSeek.set(target)
         position = target
+    }
+
+    fun setVideoBrightness(value: Int) {
+        val level = value.coerceIn(-100, 100)
+        if (brightness == level) return
+        if (enqueue {
+            try {
+                it.set("brightness", level)
+            } catch (_: IllegalStateException) {
+                message = "目前無法調整影片亮度"
+            }
+        }) {
+            brightness = level
+            message = "影片亮度 ${if (level > 0) "+" else ""}$level"
+        }
     }
 
     fun volume(value: Int) {

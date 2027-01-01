@@ -13,6 +13,12 @@
     <string name="phone_rewind">倒退 10 秒</string>
     <string name="phone_forward">快轉 10 秒</string>
     <string name="phone_seek">播放進度</string>
+    <string name="phone_brightness">亮度 %1$d%%</string>
+    <string name="phone_seek_unavailable">目前無法調整播放進度</string>
+    <string name="phone_swipe_more">繼續滑動 · %1$s</string>
+    <string name="phone_swipe_release">放開切換 · %1$s</string>
+    <string name="phone_no_previous">沒有上一部影片</string>
+    <string name="phone_no_next">沒有下一部影片</string>
     <string name="phone_qr_hint">請用另一台裝置上的 Bilibili App 掃描此 QR Code，並確認登入。</string>
     <string name="phone_qr_refresh">重新取得 QR Code</string>
     <string name="phone_qr_failed">無法顯示 QR Code，請重試。</string>

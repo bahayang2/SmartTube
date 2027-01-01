@@ -13,6 +13,12 @@
     <string name="phone_rewind">后退 10 秒</string>
     <string name="phone_forward">快进 10 秒</string>
     <string name="phone_seek">播放进度</string>
+    <string name="phone_brightness">亮度 %1$d%%</string>
+    <string name="phone_seek_unavailable">目前无法调整播放进度</string>
+    <string name="phone_swipe_more">继续滑动 · %1$s</string>
+    <string name="phone_swipe_release">松开切换 · %1$s</string>
+    <string name="phone_no_previous">没有上一个视频</string>
+    <string name="phone_no_next">没有下一个视频</string>
     <string name="phone_qr_hint">请用另一台设备上的哔哩哔哩 App 扫描此二维码，并确认登录。</string>
     <string name="phone_qr_refresh">重新获取二维码</string>
     <string name="phone_qr_failed">无法显示二维码，请重试。</string>

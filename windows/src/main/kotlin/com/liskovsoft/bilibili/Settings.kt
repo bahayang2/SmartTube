@@ -276,7 +276,8 @@ internal fun SettingsPage(app: AppState) {
             Chip("清除訪客觀看紀錄") { app.clearGuestHistory() }
             Heading("鍵盤與滑鼠")
             Text("Ctrl + K／F／L 搜尋　　Alt + ← 返回　　F5 重新整理　　Home 回到清單頂端\n" +
-                "空白鍵或 K 播放／暫停　　N 下一部　　↑ ↓ 或滑鼠滾輪調整音量　　M 靜音\n" +
+                "空白鍵或 K 播放／暫停　　Shift + P 上一部　　N 下一部　　M 靜音\n" +
+                "↑ ↓ 或滑鼠滾輪調整音量　　全螢幕時 Shift + ↑ ↓ 調整影片亮度\n" +
                 "← → 前後跳 5 秒　　Shift + ← → 跳 30 秒　　J／L 跳 10 秒　　0–9 跳至 0%–90%\n" +
                 "F 或 F11 全螢幕　　T 劇院模式　　P 子母畫面　　D 彈幕　　Esc 離開目前模式",
                 color = palette.muted, lineHeight = 27.sp)

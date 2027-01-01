@@ -120,10 +120,13 @@ internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSessi
             Key.L -> player.seek(player.position + 10)
             Key.DirectionLeft -> player.seek(player.position - if (event.isShiftPressed) 30 else 5)
             Key.DirectionRight -> player.seek(player.position + if (event.isShiftPressed) 30 else 5)
-            Key.DirectionUp -> player.volume(app.settings.volume + 5)
-            Key.DirectionDown -> player.volume(app.settings.volume - 5)
+            Key.DirectionUp, Key.DirectionDown -> {
+                val step = if (event.key == Key.DirectionUp) 5 else -5
+                if (event.isShiftPressed && mode == ViewMode.FULLSCREEN) player.setVideoBrightness(player.brightness + step)
+                else player.volume(app.settings.volume + step)
+            }
             Key.F, Key.F11 -> mode(ViewMode.FULLSCREEN)
-            Key.P -> mode(ViewMode.MINI)
+            Key.P -> if (event.isShiftPressed) app.previous(player.request) else mode(ViewMode.MINI)
             Key.T -> mode(ViewMode.THEATER)
             Key.M -> player.mute()
             Key.D -> player.toggleDanmaku()
@@ -158,6 +161,7 @@ internal fun ApplicationScope.PlayerWindow(app: AppState, session: PlaybackSessi
             val target = mode
             window.minimumSize = if (target == ViewMode.MINI) Dimension(340, 220) else Dimension(740, 470)
             if (target != ViewMode.FULLSCREEN) {
+                session.setVideoBrightness(0)
                 window.placement = if (target == ViewMode.MINI) WindowPlacement.Floating else savedPlacement
                 delay(180)
                 if (target == ViewMode.MINI) {
