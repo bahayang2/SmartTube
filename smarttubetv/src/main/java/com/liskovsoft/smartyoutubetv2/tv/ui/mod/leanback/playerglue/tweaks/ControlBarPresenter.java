@@ -107,8 +107,8 @@ class ControlBarPresenter extends Presenter {
                     for (int position = 0; position < mViewHolders.size(); position++) {
                         Presenter.ViewHolder vh = mViewHolders.get(position);
                         if (vh != null && vh.view == child) {
-                            mOnControlSelectedListener.onControlSelected(vh,
-                                    getDisplayedAdapter().get(position), mData);
+                            Object item = actionAt(position);
+                            if (item != null) mOnControlSelectedListener.onControlSelected(vh, item, mData);
                             break;
                         }
                     }
@@ -143,18 +143,18 @@ class ControlBarPresenter extends Presenter {
 
         void showControls(Presenter presenter) {
             ObjectAdapter adapter = getDisplayedAdapter();
-            int adapterSize = adapter == null ? 0 : adapter.size();
+            int adapterSize = adapter == null ? 0 : Math.min(adapter.size(), MAX_CONTROLS);
             // Shrink the number of attached views
             View focusedView = mControlBar.getFocusedChild();
             if (focusedView != null && adapterSize > 0
                     && mControlBar.indexOfChild(focusedView) >= adapterSize) {
-                mControlBar.getChildAt(adapter.size() - 1).requestFocus();
+                mControlBar.getChildAt(adapterSize - 1).requestFocus();
             }
             for (int i = mControlBar.getChildCount() - 1; i >= adapterSize; i--) {
+                if (presenter != null) presenter.onUnbindViewHolder(mViewHolders.get(i));
                 mControlBar.removeViewAt(i);
             }
-            for (int position = 0; position < adapterSize && position < MAX_CONTROLS;
-                    position++) {
+            for (int position = 0; position < adapterSize; position++) {
                 bindControlToAction(position, adapter, presenter);
             }
             mControlBar.setChildMarginFromCenter(
@@ -162,7 +162,15 @@ class ControlBarPresenter extends Presenter {
         }
 
         void bindControlToAction(int position, Presenter presenter) {
-            bindControlToAction(position, getDisplayedAdapter(), presenter);
+            ObjectAdapter adapter = getDisplayedAdapter();
+            if (adapter != null && position >= 0 && position < Math.min(adapter.size(), MAX_CONTROLS)) {
+                bindControlToAction(position, adapter, presenter);
+            }
+        }
+
+        private Object actionAt(int position) {
+            ObjectAdapter adapter = getDisplayedAdapter();
+            return mData != null && adapter != null && position >= 0 && position < adapter.size() ? adapter.get(position) : null;
         }
 
         private void bindControlToAction(final int position,
@@ -177,8 +185,8 @@ class ControlBarPresenter extends Presenter {
                 presenter.setOnClickListener(vh, new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        Object item = getDisplayedAdapter().get(position);
-                        if (mOnControlClickedListener != null) {
+                        Object item = actionAt(position);
+                        if (item != null && mOnControlClickedListener != null) {
                             mOnControlClickedListener.onControlClicked(itemViewHolder, item,
                                     mData);
                         }
@@ -188,8 +196,8 @@ class ControlBarPresenter extends Presenter {
                 ((ControlButtonPresenterSelector.ControlButtonPresenter) presenter).setOnLongClickListener(vh, new View.OnLongClickListener() {
                     @Override
                     public boolean onLongClick(View v) {
-                        Object item = getDisplayedAdapter().get(position);
-                        if (mOnControlLongClickedListener != null) {
+                        Object item = actionAt(position);
+                        if (item != null && mOnControlLongClickedListener != null) {
                             return mOnControlLongClickedListener.onControlLongClicked(itemViewHolder, item,
                                     mData);
                         }
@@ -290,6 +298,7 @@ class ControlBarPresenter extends Presenter {
         ViewHolder vh = (ViewHolder) holder;
         BoundData data = (BoundData) item;
         if (vh.mAdapter != data.adapter) {
+            if (vh.mAdapter != null) vh.mAdapter.unregisterObserver(vh.mDataObserver);
             vh.mAdapter = data.adapter;
             if (vh.mAdapter != null) {
                 vh.mAdapter.registerObserver(vh.mDataObserver);
@@ -308,6 +317,12 @@ class ControlBarPresenter extends Presenter {
             vh.mAdapter = null;
         }
         vh.mData = null;
+        if (vh.mPresenter != null) {
+            for (int i = 0; i < vh.mControlBar.getChildCount(); i++) {
+                vh.mPresenter.onUnbindViewHolder(vh.mViewHolders.get(i));
+            }
+            vh.mPresenter = null;
+        }
     }
 
     int getChildMarginDefault(Context context) {

@@ -141,6 +141,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
                 vh.mLabel.setText(null);
             }
             vh.mFocusableView.setContentDescription(null);
+            if (tooltipsEnabled) TooltipCompatHandler.setTooltipText(vh.mFocusableView, null);
         }
 
         @Override
