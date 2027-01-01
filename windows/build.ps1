@@ -138,6 +138,15 @@ $wix = Expand-Tool $archive 'wix' 'candle.exe'
 $env:Path = "$wix;$env:Path"
 $pack = "$env:JAVA_HOME\bin\jpackage.exe"
 $modules = 'java.base,java.desktop,java.logging,java.management,java.naming,java.net.http,java.sql,java.xml,jdk.charsets,jdk.crypto.ec,jdk.localedata,jdk.unsupported'
+$runningJava = @(Get-Process -Name java -ErrorAction SilentlyContinue | ForEach-Object { $_.Path })
+if ($runningJava -contains "$desktop\runtime\bin\java.exe") {
+    $image = Join-Path $build 'tmp'
+    $desktop = Join-Path $image $product
+    if ($runningJava -contains "$desktop\runtime\bin\java.exe") {
+        throw 'Both application images are in use. Close one before packaging.'
+    }
+    Write-Warning "The desktop image is running. Packaging from $desktop instead."
+}
 $release = Join-Path $desktop 'runtime\release'
 $metadata = Join-Path $desktop 'app\.jpackage.xml'
 $ready = (Test-Path -LiteralPath $release) -and (Test-Path -LiteralPath $metadata) -and

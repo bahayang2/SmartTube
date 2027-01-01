@@ -72,8 +72,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows\build.ps1 -Tas
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows\build.ps1 -Task Package
 ```
 
-`Build` 編譯共用服務、桌面程式和登入元件。`Run` 啟動桌面程式。`Test` 執行工作區內的測試，播放及即時服務測試需要可用的桌面、音訊裝置與網路。`Package` 產出 MSI、ZIP 與校驗碼，請先結束上次啟動的桌面程式。
+`Build` 編譯共用服務、桌面程式和登入元件。`Run` 啟動桌面程式。`Test` 執行工作區內的測試，播放及即時服務測試需要可用的桌面、音訊裝置與網路。`Package` 產出 MSI、ZIP 與校驗碼。
 
-固定建置目錄為 `bilibili-core/build/` 和 `windows/build/`。發行檔案位於 `windows/build/dist/`。如需直接試用未壓縮版本，請開啟 `windows/build/image/SmartTube Bilibili/SmartTube Bilibili.exe`。
+固定建置目錄為 `bilibili-core/build/` 和 `windows/build/`。發行檔案位於 `windows/build/dist/`。如需直接試用未壓縮版本，請開啟 `windows/build/image/SmartTube Bilibili/SmartTube Bilibili.exe`。若封裝時此版本仍在執行，腳本會保留它，改用 `windows/build/tmp/SmartTube Bilibili/` 產生新版，並顯示實際路徑。
 
 Windows 使用獨立 Gradle 設定，由 [bilibili-core](../bilibili-core/build.gradle) 引用 Android 的共用服務原始碼。介面使用 Compose Desktop，播放使用動態載入的 libmpv。第三方程式庫與授權見 [THIRD-PARTY.md](THIRD-PARTY.md) 及成品內的 `app/legal`、`runtime/legal` 目錄。
