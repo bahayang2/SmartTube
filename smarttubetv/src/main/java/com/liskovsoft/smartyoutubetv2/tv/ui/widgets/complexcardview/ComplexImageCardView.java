@@ -64,6 +64,10 @@ public class ComplexImageCardView extends ImageCardView implements TickleManager
     public void bindContent(Video video, boolean multiline) {
         mContent = video;
         mMultiline = multiline;
+        int inset = video != null && video.hasVideo() ? getResources().getDimensionPixelSize(R.dimen.tv_gap) : 0;
+        TextView author = findViewById(R.id.content_text);
+        if (author != null) author.setPaddingRelative(inset, author.getPaddingTop(), author.getPaddingEnd(), author.getPaddingBottom());
+        mPublication.setPaddingRelative(inset, 0, 0, 0);
         enableContent(video != null);
         updateContent();
     }

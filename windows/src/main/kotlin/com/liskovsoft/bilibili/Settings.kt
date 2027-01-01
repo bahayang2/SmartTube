@@ -214,8 +214,7 @@ internal fun SettingsPage(app: AppState) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("縮放預覽", color = palette.focus, fontSize = 13.sp)
                     CardTitle(sample?.title ?: "一起去山上看星空", scale, data.titleLines)
-                    CardAuthor(sample?.author ?: "影片作者", scale)
-                    if (sample != null && !sample.isLive) PublicationTime(sample.publishedDate, scale)
+                    CardMetadata(sample?.author ?: "影片作者", sample?.takeUnless { it.isLive }?.publishedDate ?: 0L, scale)
                 }
             }
             ScaleSlider("焦點放大", data.focusPercent, { data.focusPercent = it }, 100..130) {

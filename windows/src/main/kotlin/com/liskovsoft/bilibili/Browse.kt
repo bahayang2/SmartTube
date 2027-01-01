@@ -320,10 +320,13 @@ internal fun CardTitle(title: String, scale: Float, lines: Int, minLines: Int = 
 }
 
 @Composable
-internal fun CardAuthor(author: String, scale: Float) {
-    if (author.isNotBlank()) Text(author, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp,
-        modifier = Modifier.padding(start = 3.dp, top = 4.dp))
+internal fun CardMetadata(author: String, published: Long, scale: Float) {
+    if (author.isBlank() && published <= 0) return
+    Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 10.dp)) {
+        if (author.isNotBlank()) Text(author, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp)
+        PublicationTime(published, scale)
+    }
 }
 
 internal fun MediaItem.shouldDim(enabled: Boolean) = enabled && videoId != null && percentWatched >= 90
@@ -385,9 +388,8 @@ private fun VideoCard(app: AppState, item: MediaItem, preview: () -> Unit) {
                 }
             }
             val published = if (isCollection || item.isLive) 0L else item.publishedDate
-            CardAuthor(item.author?.takeIf { it.isNotBlank() }
-                ?: if (published > 0) "" else item.secondTitle?.toString().orEmpty(), scale)
-            PublicationTime(published, scale)
+            CardMetadata(item.author?.takeIf { it.isNotBlank() }
+                ?: if (published > 0) "" else item.secondTitle?.toString().orEmpty(), published, scale)
         }
     }
 }
