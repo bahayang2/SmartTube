@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.phone;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
@@ -71,7 +72,7 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         list.setItemAnimator(null);
         list.setAdapter(this);
         list.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
-            if (r - l != oldR - oldL) list.post(() -> resize(list));
+            if (r - l != oldR - oldL || b - t != oldB - oldT) list.post(() -> resize(list));
             checkViewport();
         });
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -152,8 +153,9 @@ public final class PhoneFeedAdapter extends RecyclerView.Adapter<RecyclerView.Vi
     private void resize(RecyclerView list) {
         if (list.getAdapter() != this) return;
         int width = list.getWidth() - list.getPaddingLeft() - list.getPaddingRight();
-        int count = columns(width / list.getResources().getDisplayMetrics().density,
-                list.getResources().getConfiguration().fontScale, ui);
+        Configuration config = list.getResources().getConfiguration();
+        int count = config.orientation == Configuration.ORIENTATION_PORTRAIT ? 1 :
+                columns(width / list.getResources().getDisplayMetrics().density, config.fontScale, ui);
         if (layout.getSpanCount() == count) return;
         int first = layout.findFirstVisibleItemPosition();
         layout.setSpanCount(count);
