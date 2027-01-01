@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
+import com.liskovsoft.smartyoutubetv2.common.misc.DiscoveryArtwork
 import com.liskovsoft.smartyoutubetv2.common.misc.PublicationTime as PublicationClock
 import java.time.ZoneId
 import kotlinx.coroutines.delay
@@ -220,8 +221,10 @@ internal fun Browse(app: AppState) {
 
 @Composable
 private fun Categories(app: AppState, shelf: Shelf) {
+    val textScale = app.settings.cardTextPercent / 100f
+    val cardWidth = maxOf(165 * app.settings.thumbnailPercent / 100f, 24 + 110 * textScale)
     Box {
-        LazyVerticalGrid(GridCells.Adaptive(165.dp), state = shelf.grid,
+        LazyVerticalGrid(GridCells.Adaptive(cardWidth.dp), state = shelf.grid,
             contentPadding = PaddingValues(end = 16.dp, bottom = 26.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             shelf.groups.forEach { group ->
@@ -230,10 +233,15 @@ private fun Categories(app: AppState, shelf: Shelf) {
                         modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                 }
                 items(group.mediaItems.orEmpty()) { item ->
-                    Row(Modifier.fillMaxWidth().height(66.dp).actionSurface(idle = palette.surface) { app.open(item) }
-                        .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(item.title, Modifier.weight(1f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Glyph(0xE76C, 13, palette.focus)
+                    val art = remember(item.playlistId, item.title, group.title) {
+                        DiscoveryArtwork.forFolder(item.playlistId, item.title, group.title)
+                    }
+                    Column(Modifier.fillMaxWidth().actionSurface(idle = palette.surface, shape = palette.corners) {
+                        app.open(item)
+                    }) {
+                        if (art != null) DiscoveryCover(art)
+                        CardTitle(item.title, textScale, lines = 1,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
                     }
                 }
             }
