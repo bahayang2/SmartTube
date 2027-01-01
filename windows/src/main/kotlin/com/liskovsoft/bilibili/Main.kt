@@ -193,8 +193,10 @@ private fun Sidebar(app: AppState, compact: Boolean) {
                         key(query) { NavItem(app, Page(Section.SEARCH, query, query), compact, scroll) }
                     }
                 }
-                SidebarHeading("主題與服務", compact, large)
-                channels.forEach { NavItem(app, Page(it), compact, scroll) }
+                if (!app.channelGroupHidden) {
+                    SidebarHeading("主題與服務", compact, large)
+                    channels.forEach { NavItem(app, Page(it), compact, scroll) }
+                }
                 SidebarHeading("我的內容", compact, large)
                 library.forEach { NavItem(app, Page(it), compact, scroll) }
             }

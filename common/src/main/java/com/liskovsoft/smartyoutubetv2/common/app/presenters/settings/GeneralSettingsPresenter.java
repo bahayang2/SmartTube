@@ -71,6 +71,10 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
 
         appendBootToSection(settingsPresenter);
         appendEnabledSections(settingsPresenter);
+        settingsPresenter.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.hide_channel_group), option -> {
+            mSidebarService.setChannelGroupHidden(option.isSelected());
+            BrowsePresenter.instance(getContext()).updateSections();
+        }, mSidebarService.isChannelGroupHidden()));
         appendContextMenuItemsCategory(settingsPresenter);
         appendAppExitCategory(settingsPresenter);
         appendBackgroundPlaybackCategory(settingsPresenter);

@@ -38,6 +38,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.IconHeaderItemPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog.ErrorDialogFragment;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.settings.SettingsGridFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.headers.ExtendedHeadersSupportFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
 
@@ -57,6 +58,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private ProgressBarManager mProgressBarManager;
     private boolean mIsFragmentCreated;
     private boolean mFocusOnContent;
+    private int mPendingSettingsPosition = -1;
     private CrashRestorer mCrashRestorer;
 
     @Override
@@ -294,6 +296,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void removeAllSections() {
+        // Rebuilding the sidebar also recreates the grid behind the settings dialog.
+        mPendingSettingsPosition = mBrowsePresenter.isSettingsSection() && getMainFragment() instanceof SettingsGridFragment
+                ? ((SettingsGridFragment) getMainFragment()).getSelectedPosition() : -1;
         mSections.clear();
         mSectionRowAdapter.clear();
     }
@@ -311,6 +316,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     public void updateSection(SettingsGroup group) {
         restoreMainFragment();
 
+        if (mBrowsePresenter.isSettingsSection() && group.selectedPosition < 0) {
+            group.selectedPosition = mPendingSettingsPosition;
+        }
+        mPendingSettingsPosition = -1;
         mSectionFragmentFactory.updateCurrentFragment(group);
     }
 

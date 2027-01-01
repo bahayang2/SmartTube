@@ -17,6 +17,7 @@
     <string name="shortcut_long">關鍵字最多 100 個字元</string>
     <string name="shortcut_changed">清單已變更，請再試一次</string>
     <string name="tv_nav_channels">主題與服務</string>
+    <string name="hide_channel_group">隱藏「主題與服務」</string>
     <string name="tv_nav_library">我的內容</string>
     <string name="tv_nav_system">系統</string>
 </resources>

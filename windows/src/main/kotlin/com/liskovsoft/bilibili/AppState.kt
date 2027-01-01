@@ -46,6 +46,9 @@ internal class DeskSettings {
         prefs.putString(key, value.toString())
     }
 
+    fun channelGroupKey(owner: String) = "hideChannelGroup_${owner.ifEmpty { "guest" }}"
+    fun channelGroupHidden(owner: String) = read(channelGroupKey(owner), false)
+
     fun shortcuts(owner: String) = DesktopSearchShortcuts(owner, prefs.getString(DesktopSearchShortcuts.key(owner), ""))
 
     fun saveShortcuts(before: DesktopSearchShortcuts, queries: List<String>, owner: String) {
@@ -167,6 +170,8 @@ internal class AppState {
     var accountEpoch by mutableIntStateOf(0)
     var shortcuts by mutableStateOf(settings.shortcuts(signIn.mid()))
         private set
+    var channelGroupHidden by mutableStateOf(settings.channelGroupHidden(signIn.mid()))
+        private set
     var notice by mutableStateOf("")
     var updating by mutableStateOf(false)
     private var noticeJob: Job? = null
@@ -201,7 +206,9 @@ internal class AppState {
         account = selected
         watchExpiration()
         accountEpoch++
-        shortcuts = settings.shortcuts(signIn.mid())
+        val owner = signIn.mid()
+        shortcuts = settings.shortcuts(owner)
+        channelGroupHidden = settings.channelGroupHidden(owner)
         overlay = null
         playing = null
         queue.clear()
@@ -223,6 +230,11 @@ internal class AppState {
     }
 
     fun persist(key: String, value: Any) = writeLocal { settings.save(key, value) }
+
+    fun hideChannelGroup(hidden: Boolean) {
+        channelGroupHidden = hidden
+        persist(settings.channelGroupKey(signIn.mid()), hidden)
+    }
 
     fun setReportProgress(enabled: Boolean) {
         settings.reportProgress = enabled

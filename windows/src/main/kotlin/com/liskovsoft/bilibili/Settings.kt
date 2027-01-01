@@ -229,6 +229,8 @@ internal fun SettingsPage(app: AppState) {
                 data.dimWatched = it
                 app.persist("dimWatched", it)
             }
+            Heading("側欄")
+            Option("隱藏「主題與服務」", app.channelGroupHidden, app::hideChannelGroup)
             Option("放大側欄文字與圖示", data.largeSidebar) {
                 data.largeSidebar = it
                 app.persist("largeSidebar", it)

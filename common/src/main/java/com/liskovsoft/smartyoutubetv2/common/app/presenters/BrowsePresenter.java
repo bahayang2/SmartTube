@@ -243,14 +243,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private void initPinnedSections() {
         mSections.clear();
 
-        Collection<Video> pinnedItems = getSidebarService().getPinnedItems();
+        SidebarService sidebar = getSidebarService();
 
-        for (Video item : pinnedItems) {
+        for (Video item : sidebar.getPinnedItems()) {
             if (item != null) {
                 if (isPinnedContent(item)) {
                     mSections.add(createPinnedSection(item));
                     createPinnedMapping(item);
-                } else {
+                } else if (!sidebar.isChannelGroupHidden() || !SidebarService.isChannelGroup(item.sectionId)) {
                     BrowseSection section = mSectionsMapping.get(item.sectionId);
 
                     if (section != null) {

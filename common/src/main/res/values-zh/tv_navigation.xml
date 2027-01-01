@@ -17,6 +17,7 @@
     <string name="shortcut_long">关键词最多 100 个字符</string>
     <string name="shortcut_changed">列表已变更，请重试</string>
     <string name="tv_nav_channels">频道与服务</string>
+    <string name="hide_channel_group">隐藏“频道与服务”</string>
     <string name="tv_nav_library">我的内容</string>
     <string name="tv_nav_system">系统</string>
 </resources>

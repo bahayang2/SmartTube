@@ -75,6 +75,7 @@ public class SidebarService implements ProfileChangeListener {
     private final Map<Integer, Integer> mDefaultSections = new LinkedHashMap<>();
     private final AppPrefs mPrefs;
     private boolean mIsSettingsSectionEnabled;
+    private boolean mChannelGroupHidden;
     private int mBootSectionId;
     private final static int RESERVED_ID = 100;
 
@@ -275,6 +276,15 @@ public class SidebarService implements ProfileChangeListener {
         return mIsSettingsSectionEnabled;
     }
 
+    public boolean isChannelGroupHidden() {
+        return mChannelGroupHidden;
+    }
+
+    public void setChannelGroupHidden(boolean hidden) {
+        mChannelGroupHidden = hidden;
+        persistState();
+    }
+
     private int getSectionId(Video item) {
         if (item == null) {
             return -1;
@@ -345,6 +355,7 @@ public class SidebarService implements ProfileChangeListener {
         mPinnedItems = Helpers.parseList(split, 0, Video::fromString);
         mBootSectionId = Helpers.parseInt(split, 1, MediaGroup.TYPE_HOME);
         mIsSettingsSectionEnabled = Helpers.parseBoolean(split, 2, true);
+        mChannelGroupHidden = Helpers.parseBoolean(split, 6, false);
 
         transferOldPinnedItems();
 
@@ -386,7 +397,7 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     public void persistState() {
-        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled, true, true, true));
+        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled, true, true, true, mChannelGroupHidden));
     }
 
     @Override
