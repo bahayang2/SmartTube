@@ -146,6 +146,7 @@ private fun MainScreen(app: AppState, searchFocus: FocusRequester) {
     }
 }
 
+private val appVersion = checkNotNull(Palette::class.java.getResource("/smarttube-version.txt")).readText().trim()
 private val discover = listOf(Section.HOME, Section.POPULAR, Section.REGIONS, Section.RANKS)
 private val channels = listOf(Section.SERIES, Section.LIVE, Section.SHORTS, Section.ARTICLES, Section.SERVICES)
 private val library = listOf(Section.FEED, Section.POSTS, Section.FOLLOWING, Section.SAVED, Section.LATER,
@@ -165,12 +166,19 @@ private fun Sidebar(app: AppState, compact: Boolean) {
     val width = if (compact) (if (large) 120 else 100) else (if (large) 224 else 196)
     Column(Modifier.width(width.dp).fillMaxHeight().background(palette.panel)
         .padding(horizontal = if (compact) 7.dp else 13.dp)) {
-        Row(Modifier.fillMaxWidth().height(if (compact) 58.dp else 78.dp).actionSurface { app.go(Page()) },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Image(appIcon, "SmartTube", Modifier.size(40.dp))
-            if (!compact) {
-                Spacer(Modifier.width(9.dp))
-                Text("SmartTube", fontWeight = FontWeight.Black, fontSize = 20.sp, letterSpacing = (-0.5).sp)
+        Column(Modifier.requiredWidth(width.dp).height(if (compact) 58.dp else 78.dp).actionSurface { app.go(Page()) },
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            if (compact) Image(appIcon, null, Modifier.size(30.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!compact) {
+                    Image(appIcon, null, Modifier.size(36.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text("SmartTube", Modifier.alignByBaseline(), fontWeight = FontWeight.Black,
+                    fontSize = if (compact) 12.sp else 19.sp, letterSpacing = (-0.5).sp, maxLines = 1)
+                Spacer(Modifier.width(if (compact) 3.dp else 5.dp))
+                Text(appVersion, Modifier.alignByBaseline(), color = palette.muted,
+                    fontSize = if (compact) 9.sp else 12.sp, letterSpacing = 0.sp, maxLines = 1)
             }
         }
         val scroll = rememberScrollState()

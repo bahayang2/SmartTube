@@ -36,6 +36,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips.TooltipCompatHandler;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.search.LongClickSearchOrbView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.time.DateTimeView;
@@ -58,6 +59,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
     private SearchOrbView mLanguageView;
     private SearchOrbView mExitPip;
     private TextView mPipTitle;
+    private TextView mHomeBrand;
     private int mSearchVisibility = View.INVISIBLE;
     private int mBrandingVisibility = View.INVISIBLE;
     private DateTimeView mGlobalClock;
@@ -149,6 +151,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
 
         mBrandingVisibility = (flags & BRANDING_VIEW_VISIBLE) == BRANDING_VIEW_VISIBLE
                 ? View.VISIBLE : View.INVISIBLE;
+        mHomeBrand.setVisibility(mBrandingVisibility);
 
         if (mIsSearchOrbEnabled) {
             mSearchOrbView.setVisibility(View.GONE);
@@ -231,6 +234,9 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         ViewUtil.enableMarquee(mPipTitle);
         ViewUtil.setTextScrollSpeed(mPipTitle, mainUIData.getCardTextScrollSpeed());
         TooltipCompatHandler.setTooltipText(mExitPip, getContext().getString(R.string.return_to_background_video));
+
+        mHomeBrand = findViewById(R.id.home_brand);
+        mHomeBrand.setText(BrowseActivity.homeTitle(getContext()));
 
         mGlobalClock = findViewById(R.id.global_time);
         mGlobalClock.showDate(false);

@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -26,6 +27,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarServi
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.DesktopThemes;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +54,9 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
         nav = view.findViewById(R.id.phone_navigation);
         tabs = view.findViewById(R.id.phone_tabs);
         tabScroll = view.findViewById(R.id.phone_tab_scroll);
+        // Keep room to grow the auto-sized title again when a narrow window expands.
+        title.setMinHeight(dp(title, 48));
+        title.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         back.setImageResource(R.mipmap.app_icon);
         back.setImageTintList(null);
         back.setPadding(dp(back, 8), dp(back, 8), dp(back, 8), dp(back, 8));
@@ -118,18 +123,20 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
 
     @Override void onTextScaleChanged(float scale) {
         textScale = scale;
+        title.setAutoSizeTextTypeUniformWithConfiguration(12, Math.round(20 * Math.min(1.25f, scale)),
+                1, TypedValue.COMPLEX_UNIT_SP);
         renderNavigation();
     }
 
     private void renderNavigation() {
         if (selected == null) return;
         Configuration config = getResources().getConfiguration();
-        boolean wide = config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.screenWidthDp >= 540;
+        boolean wide = config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.screenWidthDp >= 640;
         int current = destination(selected);
         boolean hasMenu = selected.getType() != BrowseSection.TYPE_ERROR &&
                 selected.getId() != SidebarService.MANAGE_SEARCH && !(selected instanceof SidebarService.SearchSection);
         sectionMenu.setVisibility(hasMenu ? View.VISIBLE : View.GONE);
-        title.setText(current == HOME ? R.string.phone_brand : LABELS[current]);
+        title.setText(current == HOME ? BrowseActivity.homeTitle(requireContext()) : getText(LABELS[current]));
         nav.removeAllViews();
         tabs.removeAllViews();
         for (int i = 0; i < LABELS.length; i++) {
@@ -149,12 +156,13 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
         LinearLayout parent = wide ? requireView().findViewById(R.id.phone_toolbar) : (LinearLayout) requireView();
         if (nav.getParent() != parent) {
             ((ViewGroup) nav.getParent()).removeView(nav);
-            parent.addView(nav, wide ? parent.indexOfChild(title) : -1,
+            parent.addView(nav, wide ? parent.indexOfChild(title) + 1 : -1,
                     new LinearLayout.LayoutParams(wide ? 0 : LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT, wide ? 1 : 0));
         }
         nav.setBackgroundColor(DesktopThemes.color(requireContext(), wide ? R.attr.deskCanvas : R.attr.deskPanel));
-        title.setVisibility(wide && nav.getChildCount() > 1 ? View.GONE : View.VISIBLE);
+        ((LinearLayout.LayoutParams) title.getLayoutParams()).weight = wide ? .5f : 1f;
+        title.setVisibility(wide && current != HOME && nav.getChildCount() > 1 ? View.GONE : View.VISIBLE);
         nav.setVisibility(nav.getChildCount() > 1 ? View.VISIBLE : View.GONE);
         for (BrowseSection section : sections) {
             if (destination(section) != current) continue;

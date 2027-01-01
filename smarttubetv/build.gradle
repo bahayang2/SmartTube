@@ -25,8 +25,8 @@ android {
         applicationId "app.smarttube.bilibili"
         minSdkVersion 26
         targetSdkVersion project.properties.targetSdkVersion
-        versionCode 2527
-        versionName "33.4.31"
+        versionCode 2535
+        versionName "33.4.39"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
 

@@ -17,13 +17,19 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-<merge xmlns:android="http://schemas.android.com/apk/res/android"
-       xmlns:app="http://schemas.android.com/apk/res-auto">
-
-    <include layout="@layout/lb_title_view_logo"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_gravity="center_vertical"
+              android:baselineAligned="false"
+              android:clipChildren="false"
+              android:orientation="horizontal">
 
     <!-- MOD: add additional buttons -->
-    <LinearLayout android:layout_width="wrap_content"
+    <LinearLayout android:layout_width="0dp"
+                  android:layout_weight="1"
+                  android:layout_marginEnd="12dp"
                   android:layout_height="wrap_content"
                   android:orientation="horizontal"
                   android:layout_gravity="center_vertical|start">
@@ -89,4 +95,5 @@
             android:ellipsize="marquee"
             android:visibility="gone" />
     </LinearLayout>
-</merge>
+    <include layout="@layout/lb_title_view_logo"/>
+</LinearLayout>

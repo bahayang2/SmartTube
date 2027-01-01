@@ -1,9 +1,14 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
+import android.content.Context;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
 
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
+import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.GridFragmentHelper;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity;
@@ -14,6 +19,11 @@ public class BrowseActivity extends LeanbackActivity {
 
     private int appliedOverlay;
     private int appliedLayout;
+
+    public static CharSequence homeTitle(Context context) {
+        return new SpannableStringBuilder(context.getText(R.string.phone_brand)).append(" ")
+                .append(BuildConfig.VERSION_NAME, new RelativeSizeSpan(.6f), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {

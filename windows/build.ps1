@@ -18,7 +18,7 @@ $dist = Join-Path $build 'dist'
 $image = Join-Path $build 'image'
 $product = 'SmartTube Bilibili'
 $desktop = Join-Path $image $product
-$version = '33.4.31'
+$version = (Get-Content -LiteralPath "$PSScriptRoot\src\main\resources\smarttube-version.txt" -Raw).Trim()
 $icon = Join-Path $build 'SmartTube.ico'
 $null = New-Item -ItemType Directory -Force -Path $ToolCache, $build, $legal, $dist, $image
 
