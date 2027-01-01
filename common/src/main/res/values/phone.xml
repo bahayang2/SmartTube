@@ -19,6 +19,9 @@
     <string name="phone_swipe_release">Release · %1$s</string>
     <string name="phone_no_previous">No previous video</string>
     <string name="phone_no_next">No next video</string>
+    <string name="phone_app_login">Sign in with the official Bilibili app</string>
+    <string name="phone_app_unavailable">Cannot open Bilibili. Check that the official app is installed or use web sign-in.</string>
+    <string name="phone_app_pending">Confirm in Bilibili, then return here. If no confirmation appears, use web sign-in.</string>
     <string name="phone_qr_hint">Use the Bilibili app on another device to scan this code and confirm sign-in.</string>
     <string name="phone_qr_refresh">Refresh QR code</string>
     <string name="phone_qr_failed">Could not display the QR code. Please try again.</string>

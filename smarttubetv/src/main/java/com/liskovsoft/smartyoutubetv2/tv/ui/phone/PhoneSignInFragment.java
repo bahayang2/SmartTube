@@ -1,5 +1,8 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.phone;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,10 +20,27 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.signin.SignInActivity;
 public final class PhoneSignInFragment extends Fragment implements SignInView {
     private SignInPresenter presenter;
     private ImageView qr;
+    private boolean waitingForApp;
 
     @Override public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup parent, Bundle state) {
         View view = inflater.inflate(R.layout.phone_sign_in, parent, false);
         qr = view.findViewById(R.id.phone_qr);
+        view.findViewById(R.id.phone_app_login).setOnClickListener(v -> {
+            String url = (String) v.getTag();
+            if (url == null) return;
+            TextView message = view.findViewById(R.id.phone_message);
+            for (String app : new String[]{"tv.danmaku.bili", "com.bilibili.app.in", "com.bilibili.app.blue"}) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(app));
+                    waitingForApp = true;
+                    message.setText(R.string.phone_app_pending);
+                    return;
+                } catch (ActivityNotFoundException | SecurityException unavailable) {
+                    // Try the next Bilibili edition, never a browser or an arbitrary URL handler.
+                }
+            }
+            message.setText(R.string.phone_app_unavailable);
+        });
         view.findViewById(R.id.phone_web_login).setOnClickListener(v ->
                 ((SignInActivity) requireActivity()).openWebSignIn());
         view.findViewById(R.id.phone_retry).setOnClickListener(v -> presenter.refreshCode());
@@ -30,15 +50,37 @@ public final class PhoneSignInFragment extends Fragment implements SignInView {
 
     @Override public void onStart() {
         super.onStart();
+        waitingForApp = false;
+        if (presenter != null) return;
         presenter = SignInPresenter.instance(requireContext());
         presenter.setView(this);
         presenter.onViewInitialized();
     }
 
     @Override public void onStop() {
-        presenter.onViewDestroyed();
-        qr.setImageDrawable(null);
+        if (!waitingForApp) releaseLogin();
         super.onStop();
+    }
+
+    @Override public void onDestroyView() {
+        releaseLogin();
+        qr = null;
+        super.onDestroyView();
+    }
+
+    private void releaseLogin() {
+        if (presenter == null) return;
+        presenter.onViewDestroyed();
+        presenter = null;
+        qr.setImageDrawable(null);
+        setAppLink(null);
+    }
+
+    private void setAppLink(String url) {
+        View button = requireView().findViewById(R.id.phone_app_login);
+        button.setTag(url);
+        button.setEnabled(url != null);
+        button.setAlpha(url == null ? 0.5f : 1f);
     }
 
     @Override public void showCode(String title, String description) {
@@ -46,6 +88,7 @@ public final class PhoneSignInFragment extends Fragment implements SignInView {
     }
 
     @Override public void showCode(String title, String description, String url) {
+        setAppLink(url);
         qr.setImageDrawable(null);
         if (url != null) {
             try {

@@ -3,6 +3,11 @@
     android:fillViewport="true">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp">
+        <Button android:id="@+id/phone_app_login" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="52dp" android:layout_marginBottom="12dp" android:paddingHorizontal="16dp"
+            android:text="@string/phone_app_login" android:background="@drawable/phone_surface"
+            android:textColor="?attr/deskFocus" android:textStyle="bold" android:textAllCaps="false"
+            android:enabled="false" />
         <Button android:id="@+id/phone_web_login" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:minHeight="52dp" android:layout_marginBottom="24dp" android:paddingHorizontal="16dp"
             android:text="@string/bili_web_login" android:background="@drawable/phone_surface"

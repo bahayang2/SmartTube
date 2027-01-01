@@ -19,6 +19,9 @@
     <string name="phone_swipe_release">放開切換 · %1$s</string>
     <string name="phone_no_previous">沒有上一部影片</string>
     <string name="phone_no_next">沒有下一部影片</string>
+    <string name="phone_app_login">使用嗶哩嗶哩官方 App 登入</string>
+    <string name="phone_app_unavailable">無法開啟嗶哩嗶哩官方 App，請確認已安裝或改用網頁登入。</string>
+    <string name="phone_app_pending">請在官方 App 確認登入後返回。若未出現確認頁，請改用網頁登入。</string>
     <string name="phone_qr_hint">請用另一台裝置上的 Bilibili App 掃描此 QR Code，並確認登入。</string>
     <string name="phone_qr_refresh">重新取得 QR Code</string>
     <string name="phone_qr_failed">無法顯示 QR Code，請重試。</string>

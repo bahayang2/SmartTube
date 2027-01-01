@@ -19,6 +19,9 @@
     <string name="phone_swipe_release">松开切换 · %1$s</string>
     <string name="phone_no_previous">没有上一个视频</string>
     <string name="phone_no_next">没有下一个视频</string>
+    <string name="phone_app_login">使用哔哩哔哩官方 App 登录</string>
+    <string name="phone_app_unavailable">无法打开哔哩哔哩官方 App，请确认已安装或改用网页登录。</string>
+    <string name="phone_app_pending">请在官方 App 确认登录后返回。若未出现确认页，请改用网页登录。</string>
     <string name="phone_qr_hint">请用另一台设备上的哔哩哔哩 App 扫描此二维码，并确认登录。</string>
     <string name="phone_qr_refresh">重新获取二维码</string>
     <string name="phone_qr_failed">无法显示二维码，请重试。</string>
