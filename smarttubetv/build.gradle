@@ -106,6 +106,9 @@ android {
     }
 
     packagingOptions {
+        // AGP 7.4 cannot align uncompressed native libraries on 16 KB page boundaries.
+        jniLibs.useLegacyPackaging = true
+
         // openvpn module fix: More than one file was found with OS independent path 'META-INF/com.android.tools/proguard/coroutines.pro'
         //exclude 'META-INF/com.android.tools/proguard/coroutines.pro'
         // Not working!
