@@ -18,7 +18,6 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.channel.ChannelActivity;
 
 public final class PhoneChannelFragment extends PhoneFeedFragment implements ChannelView, ChannelUploadsView {
-    private Runnable reload;
     private String channelId;
     private ChannelPresenter creator;
 
@@ -27,14 +26,14 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
         if (requireActivity() instanceof ChannelActivity) {
             creator = ChannelPresenter.instance(requireContext());
             bind(creator, this);
-            reload = creator::refresh;
+            body.refresh = creator::refresh;
             bindChannel(view, creator);
         } else {
             ChannelUploadsPresenter source = ChannelUploadsPresenter.instance(requireContext());
             bind(source, this);
             showTitle(channelTitle(source.getChannel()));
-            action.setOnClickListener(v -> source.refresh());
-            reload = source::refresh;
+            action.setOnClickListener(v -> refreshIfIdle());
+            body.refresh = source::refresh;
         }
     }
 
@@ -58,7 +57,7 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
         } else {
             action.setImageResource(R.drawable.phone_refresh);
             action.setContentDescription(getString(R.string.refresh_section));
-            action.setOnClickListener(v -> reload.run());
+            action.setOnClickListener(v -> refreshIfIdle());
         }
         boolean searchable = isCreator && MainUIData.instance(requireContext()).isChannelSearchBarEnabled();
         view.findViewById(R.id.phone_channel_search).setVisibility(searchable ? View.VISIBLE : View.GONE);
@@ -122,7 +121,7 @@ public final class PhoneChannelFragment extends PhoneFeedFragment implements Cha
 
     private void showPlaceholder(int message) {
         if (isEmpty()) {
-            showMessage(getString(message), getString(R.string.refresh_section), reload);
+            showMessage(getString(message), getString(R.string.refresh_section), this::refreshIfIdle);
         }
     }
 }

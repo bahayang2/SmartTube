@@ -62,7 +62,14 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
         back.setPadding(dp(back, 8), dp(back, 8), dp(back, 8), dp(back, 8));
         back.setContentDescription(getString(R.string.header_home));
         back.setOnClickListener(v -> goHome());
-        action.setOnClickListener(v -> presenter.refresh(false));
+        body.refresh = () -> presenter.refresh(false);
+        body.turnPage = step -> {
+            int index = adjacent(sections, selected, step);
+            if (index < 0) return false;
+            selectSection(index, true);
+            return true;
+        };
+        action.setOnClickListener(v -> refreshIfIdle());
         sectionMenu = view.findViewById(R.id.phone_section_menu);
         sectionMenu.setOnClickListener(v -> {
             if (selected != null) presenter.onSectionLongPressed(selected.getId());
@@ -92,6 +99,15 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
             default:
                 return HOME;
         }
+    }
+
+    static int adjacent(List<BrowseSection> sections, BrowseSection current, int step) {
+        // Group in navigation order, keeping the visible tab order within each group.
+        List<BrowseSection> pages = new ArrayList<>(sections);
+        pages.sort(java.util.Comparator.comparingInt(PhoneBrowseFragment::destination));
+        int index = pages.indexOf(current);
+        int next = index + step;
+        return index < 0 || next < 0 || next >= pages.size() ? -1 : sections.indexOf(pages.get(next));
     }
 
     private BrowseSection first(int destination) {
@@ -258,7 +274,7 @@ public final class PhoneBrowseFragment extends PhoneFeedFragment implements Brow
 
     private void showEmptySection() {
         showMessage(getString(R.string.section_is_empty), getString(R.string.refresh_section),
-                () -> presenter.refresh(false));
+                this::refreshIfIdle);
     }
 
     @Override public void updateSection(SettingsGroup group) {

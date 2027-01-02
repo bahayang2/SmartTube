@@ -276,7 +276,7 @@ final class PhonePlaybackControls implements SeekBar.OnSeekBarChangeListener, Ph
     }
 
     static boolean isNextVideoSwipe(float distance) {
-        return distance < 0;
+        return distance > 0;
     }
 
     private void switchVideo(boolean next) {

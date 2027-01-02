@@ -13,6 +13,7 @@ import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 
+import com.liskovsoft.bilibili.BiliLinks;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.MediaServiceSearchTagProvider;
@@ -39,6 +40,7 @@ public final class PhoneSearchFragment extends PhoneFeedFragment implements Sear
         super.onViewCreated(view, state);
         presenter = SearchPresenter.instance(requireContext());
         bind(presenter, this);
+        body.refresh = this::submit;
         title.setVisibility(View.GONE);
         input = view.findViewById(R.id.search_query_input);
         input.setVisibility(View.VISIBLE);
@@ -77,6 +79,10 @@ public final class PhoneSearchFragment extends PhoneFeedFragment implements Sear
                         .showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
             });
         } else submit();
+    }
+
+    @Override boolean canRefresh() {
+        return submitted && !getSearchText().isEmpty() && !BiliLinks.isLinkInput(getSearchText()) && super.canRefresh();
     }
 
     private void submit() {

@@ -24,6 +24,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 
 public abstract class PhoneFeedFragment extends Fragment {
     PhoneFeedAdapter feed;
+    PhoneFeedLayout body;
     RecyclerView list;
     TextView title;
     ImageButton back, search, action;
@@ -50,6 +51,8 @@ public abstract class PhoneFeedFragment extends Fragment {
         empty = view.findViewById(R.id.phone_empty);
         message = view.findViewById(R.id.phone_message);
         retry = view.findViewById(R.id.phone_retry);
+        body = view.findViewById(R.id.phone_feed_body);
+        body.canRefresh = () -> !(empty.isShown() ? empty : list).canScrollVertically(-1) && canRefresh();
         back.setOnClickListener(v -> requireActivity().onBackPressed());
         search.setOnClickListener(v -> SearchPresenter.instance(requireContext()).startSearch(null));
     }
@@ -95,6 +98,14 @@ public abstract class PhoneFeedFragment extends Fragment {
         input.setTextSize(16 * scale);
         feed.refreshLayout();
         onTextScaleChanged(scale);
+    }
+
+    boolean canRefresh() {
+        return feed.canLoad.getAsBoolean() && !feed.isLoadingPage() && !isProgressBarShowing();
+    }
+
+    void refreshIfIdle() {
+        if (canRefresh()) body.refresh.run();
     }
 
     void onTextScaleChanged(float scale) {}
